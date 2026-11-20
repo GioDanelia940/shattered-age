@@ -1,0 +1,54 @@
+using UnityEngine;
+
+namespace ShatteredAge.Player
+{
+    /// <summary>
+    /// All tunable movement numbers in one asset. Edit it in the Inspector; changes apply
+    /// immediately, even in Play mode, so you can tune feel while playing.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Shattered Age/Player/Movement Settings", fileName = "PlayerMovementSettings")]
+    public sealed class PlayerMovementSettings : ScriptableObject
+    {
+        [Header("Run")]
+        [Tooltip("Top horizontal speed, in units per second.")]
+        [Min(0f)] public float maxRunSpeed = 9f;
+        [Tooltip("Speed gained per second on the ground.")]
+        [Min(0f)] public float groundAcceleration = 90f;
+        [Tooltip("Speed lost per second on the ground when releasing or turning around.")]
+        [Min(0f)] public float groundDeceleration = 120f;
+        [Min(0f)] public float airAcceleration = 60f;
+        [Min(0f)] public float airDeceleration = 45f;
+        [Tooltip("Stick values below this count as no input. Movement is digital: past the deadzone you run at full speed.")]
+        [Range(0f, 1f)] public float moveDeadzone = 0.25f;
+
+        [Header("Jump")]
+        [Tooltip("Height of a full jump (button held), in units. The player is about 2 units tall.")]
+        [Min(0.1f)] public float jumpHeight = 3.2f;
+        [Tooltip("Seconds from take-off to the top of a full jump. Lower = snappier, heavier-feeling jump.")]
+        [Min(0.05f)] public float timeToJumpApex = 0.38f;
+        [Tooltip("Upward speed is multiplied by this when jump is released early. Lower = shorter short-hops.")]
+        [Range(0f, 1f)] public float jumpCutMultiplier = 0.45f;
+        [Tooltip("Gravity multiplier while falling. Higher = less floaty landings.")]
+        [Min(1f)] public float fallGravityMultiplier = 1.8f;
+        [Min(0f)] public float maxFallSpeed = 24f;
+
+        [Header("Forgiveness")]
+        [Tooltip("Seconds after running off a ledge during which jump still works (coyote time).")]
+        [Min(0f)] public float coyoteTime = 0.1f;
+        [Tooltip("Seconds a jump press is remembered before landing (jump buffer).")]
+        [Min(0f)] public float jumpBufferTime = 0.12f;
+
+        [Header("Ground Detection")]
+        [Tooltip("Layers the player can stand on.")]
+        public LayerMask groundLayers;
+        [Min(0.001f)] public float groundCheckDistance = 0.06f;
+        [Tooltip("Steepest surface (degrees) that still counts as ground.")]
+        [Range(0f, 89f)] public float maxGroundAngle = 50f;
+
+        /// <summary>Rising gravity (units/s²) derived from jump height and time to apex.</summary>
+        public float Gravity => 2f * jumpHeight / (timeToJumpApex * timeToJumpApex);
+
+        /// <summary>Take-off speed needed to reach <see cref="jumpHeight"/>.</summary>
+        public float JumpVelocity => Gravity * timeToJumpApex;
+    }
+}
