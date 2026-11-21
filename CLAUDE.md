@@ -26,18 +26,38 @@ Strictly 2D with hand-drawn (not pixel-art) sprites. Placeholder art for now; fi
   ```json
   { "autoMemoryDirectory": "C:/path/to/shattered-age/.claude/memory" }
   ```
-- `.claude/settings.json`: shared settings (permissions, hooks, plugins). Not created yet.
+- `.claude/settings.json`: shared settings. Enables Unity's official plugin `unity@claude-plugins-official` (skills only, no MCP server). Useful skills: `unity-cli`, `create-2d-physics`, `sprite-editor`, `manage-sprite-atlas`, `create-tile-palette-or-rule-tiles`, `urp-postprocessing`, `ui-uitk`, `audio-setup-mixers`. Ignore the monetization, multiplayer, 3D and pixel-art ones.
+- `.claude/skills/unity-pipeline/`: Unity's skill for the Pipeline package, copied in by `unity skill install claude-code --local --skill unity-pipeline`. After upgrading the package, run `unity skill refresh`.
+
+## Unity CLI and the live editor
+The Unity CLI (`unity`, installed with `winget install Unity.CLI`, signed in through the Hub's account) controls the open editor through the `com.unity.pipeline` package. Start with `unity status` and look for state `ready`. If the editor is closed and you need it, `unity open .` then `unity status --until-ready`.
+```
+unity recompile                                     # compile, report errors (~4 s)
+unity command console get --level warn              # read the console
+unity command test run --mode playmode --async-tests true   # then poll: unity command test status --detail summary
+unity command editor.playmode start | stop
+unity command capture game_view --output-path Logs/batch/live-game.png
+unity command scene open --path Assets/_Project/Scenes/Sandbox/MovementSandbox.unity
+unity command script eval --code '<C#>'             # run C# in the editor, e.g. call SandboxBuilder.Build()
+unity command                                       # list every command group
+```
+- Run `unity` from the Bash tool. PowerShell 5.1 breaks quotes inside `--code`.
+- Add `--caller plugin --skill <skill name>` to `unity command` calls (the `unity-cli` skill asks for it) and `--format json` when parsing.
+- While the editor is open, don't hand-edit `.unity`, `.prefab` or `.asset` files: the editor won't see the change. Use `unity command` or an editor script.
+- The editor may open on an untitled scene. Open the sandbox before capturing.
+- If the editor has compile errors at startup it boots into Safe Mode and Pipeline can't connect. `unity status` lists the errors; fix them in the source.
+- A one-time "Pipeline: Failed to refresh descriptor ... (error 5)" warning at editor startup is harmless.
 
 ## Running Unity headless
-Unity allows one editor per project. These commands fail if the project is open in the editor.
+Unity allows one editor per project. These commands fail if the project is open in the editor; use the live commands above instead.
 ```
 tools/unity.sh check                    # import + compile, print errors
 tools/unity.sh test [PlayMode|EditMode] # run tests, print pass/fail summary
 tools/unity.sh exec ShatteredAge.EditorTools.SandboxBuilder.Build   # any static editor method
 tools/unity.sh shot [scene] [out.png]   # render level overview + main-camera view (default Logs/batch/scene.png)
+unity test --mode PlayMode -o Logs/batch/test-results.xml   # CLI alternative; exit 8 means failures, details in the XML
 ```
 Each run takes about 25–40 s. The first run after a package change takes about 2 min. Logs go to `Logs/batch/`.
-When the user has the editor open, edit files only; Unity recompiles when its window gets focus.
 
 ## Conventions
 - Tunable gameplay numbers go in ScriptableObjects, not in code constants.
