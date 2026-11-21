@@ -1,0 +1,2 @@
+- [Commit checkpoints](feedback-commit-checkpoints.md) — commit before new work; never push without an explicit OK
+- [Roadmap](project-roadmap.md) — what's built, what the user still has to decide, what's next
