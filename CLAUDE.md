@@ -17,6 +17,7 @@ Strictly 2D with hand-drawn (not pixel-art) sprites. Placeholder art for now; fi
   - `Scenes/Sandbox/MovementSandbox.unity`: graybox test room. It is the only scene in the build list for now.
 - `Assets/Settings/`: URP assets from the template (`UniversalRP`, `Renderer2D`, the 2D scene template). Leave them where they are.
 - `tools/unity.sh`: headless Unity helper (below).
+- `docs/architecture/decisions.md`: architecture decision log (D1, D2, ...). Change a decision by adding one that supersedes it.
 - `.claude/`: Claude Code setup for this project (below).
 
 ## Claude Code setup
@@ -28,6 +29,8 @@ Strictly 2D with hand-drawn (not pixel-art) sprites. Placeholder art for now; fi
   ```
 - `.claude/settings.json`: shared settings. Enables Unity's official plugin `unity@claude-plugins-official` (skills only, no MCP server). Useful skills: `unity-cli`, `create-2d-physics`, `sprite-editor`, `manage-sprite-atlas`, `create-tile-palette-or-rule-tiles`, `urp-postprocessing`, `ui-uitk`, `audio-setup-mixers`. Ignore the monetization, multiplayer, 3D and pixel-art ones.
 - `.claude/skills/unity-pipeline/`: Unity's skill for the Pipeline package, copied in by `unity skill install claude-code --local --skill unity-pipeline`. After upgrading the package, run `unity skill refresh`.
+- `.claude/skills/architecture/`: our architecture skill (workflow, wiring and data rules, patterns, review checklist) and `systems.md`, the module map. Use it before adding or restructuring systems. Keep `systems.md` current.
+- `.claude/skills/verify/`: our "is it done" check: compile, tests, console, and a live play-mode check with screenshots. Use it at the end of every change.
 
 ## Unity CLI and the live editor
 The Unity CLI (`unity`, installed with `winget install Unity.CLI`, signed in through the Hub's account) controls the open editor through the `com.unity.pipeline` package. Start with `unity status` and look for state `ready`. If the editor is closed and you need it, `unity open .` then `unity status --until-ready`.
@@ -60,7 +63,7 @@ unity test --mode PlayMode -o Logs/batch/test-results.xml   # CLI alternative; e
 Each run takes about 25–40 s. The first run after a package change takes about 2 min. Logs go to `Logs/batch/`.
 
 ## Conventions
-- Tunable gameplay numbers go in ScriptableObjects, not in code constants.
+- Tuning numbers shared between instances go in settings ScriptableObjects. Per-prefab values are serialized fields with tooltips. Never hard-code them, and never keep runtime state in a ScriptableObject (D2).
 - Controllers take intent through properties and methods (`MoveInput`, `JumpHeld`, `PressJump()`). `PlayerInputReader` is the only place that reads devices. Tests, AI and cutscenes drive controllers directly.
 - Domain reload on entering Play mode is OFF (Enter Play Mode Options). Static fields keep their values between plays. Avoid mutable statics, or reset them in `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]`.
 - Unity 6.6 API: `Rigidbody2D.linearVelocity`; `FindAnyObjectByType` / `FindObjectsByType<T>()` (the sort-mode overloads are obsolete).
