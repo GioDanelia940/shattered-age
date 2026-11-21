@@ -39,12 +39,35 @@ namespace ShatteredAge.Player
         float jumpBufferTimer;
         bool jumpPressedSinceLastStep;
         bool jumpRising; // going up from a jump and still allowed to cut it short
+        float controlLockTimer;    // knockback: move and jump input ignored
+        float horizontalLockTimer; // recoil: only move input ignored
+
+        /// <summary>True while knockback is overriding player control.</summary>
+        public bool IsControlLocked => controlLockTimer > 0f;
 
         /// <summary>Request a jump. It happens now if possible, or within the jump buffer window.</summary>
         public void PressJump()
         {
             jumpPressedSinceLastStep = true;
             if (settings != null) jumpBufferTimer = settings.jumpBufferTime;
+        }
+
+        /// <summary>Sets velocity (e.g. when hurt) and ignores move and jump input for a moment.</summary>
+        public void ApplyKnockback(Vector2 velocity, float controlLockSeconds)
+        {
+            body.linearVelocity = velocity;
+            controlLockTimer = Mathf.Max(controlLockTimer, controlLockSeconds);
+            jumpRising = false;
+            jumpBufferTimer = 0f;
+        }
+
+        /// <summary>Sets horizontal speed only (e.g. pushed back by your own attack) and briefly ignores move input.</summary>
+        public void ApplyRecoil(float horizontalSpeed, float seconds)
+        {
+            Vector2 v = body.linearVelocity;
+            v.x = horizontalSpeed;
+            body.linearVelocity = v;
+            horizontalLockTimer = Mathf.Max(horizontalLockTimer, seconds);
         }
 
         void Awake()
@@ -70,6 +93,8 @@ namespace ShatteredAge.Player
 
             float dt = Time.fixedDeltaTime;
             Vector2 v = body.linearVelocity;
+            controlLockTimer -= dt;
+            horizontalLockTimer -= dt;
 
             UpdateGrounded(v, dt);
             v.x = ComputeHorizontalVelocity(v.x, dt);
@@ -100,6 +125,8 @@ namespace ShatteredAge.Player
 
         float ComputeHorizontalVelocity(float vx, float dt)
         {
+            if (controlLockTimer > 0f || horizontalLockTimer > 0f) return vx;
+
             float inputX = Mathf.Abs(MoveInput.x) >= settings.moveDeadzone ? Mathf.Sign(MoveInput.x) : 0f;
             if (inputX != 0f) SetFacing(inputX > 0f ? 1 : -1);
 
@@ -116,7 +143,7 @@ namespace ShatteredAge.Player
             bool wantsJump = jumpPressedSinceLastStep || jumpBufferTimer > 0f;
             jumpPressedSinceLastStep = false;
 
-            if (wantsJump && (IsGrounded || coyoteTimer > 0f))
+            if (wantsJump && controlLockTimer <= 0f && (IsGrounded || coyoteTimer > 0f))
             {
                 vy = settings.JumpVelocity;
                 IsGrounded = false;

@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using ShatteredAge.Combat;
+using UnityEngine;
+
+namespace ShatteredAge.Player
+{
+    public enum AttackDirection { Forward, Up, Down }
+
+    /// <summary>
+    /// Melee attack: startup, active (hitbox out), recovery. Aims up when Up is held, down when Down is held
+    /// in the air, otherwise forward. Each swing hits each target at most once.
+    /// </summary>
+    [RequireComponent(typeof(PlayerController2D))]
+    [DisallowMultipleComponent]
+    public sealed class PlayerCombat : MonoBehaviour
+    {
+        [SerializeField] PlayerCombatSettings settings;
+        [Tooltip("Optional placeholder drawn over the hitbox while it is active (a 1x1-unit sprite).")]
+        [SerializeField] SpriteRenderer slashVisual;
+
+        public event Action<AttackDirection> AttackStarted;
+        public event Action<Health> HitLanded;
+
+        public PlayerCombatSettings Settings
+        {
+            get => settings;
+            set => settings = value;
+        }
+
+        public bool IsAttacking => phase != Phase.Idle;
+        public bool IsHitboxActive => phase == Phase.Active;
+        public AttackDirection CurrentDirection { get; private set; }
+
+        enum Phase { Idle, Startup, Active, Recovery }
+
+        PlayerController2D controller;
+        Rigidbody2D body;
+        Health ownHealth;
+        readonly List<Collider2D> overlaps = new List<Collider2D>(8);
+        readonly HashSet<Health> hitThisSwing = new HashSet<Health>();
+        Phase phase;
+        float phaseTimer;
+        float bufferTimer;
+        bool pressedSinceLastStep;
+        int swingFacing = 1;
+
+        /// <summary>Request an attack. Starts now if possible, or within the attack buffer window.</summary>
+        public void PressAttack()
+        {
+            pressedSinceLastStep = true;
+            if (settings != null) bufferTimer = settings.attackBufferTime;
+        }
+
+        void Awake()
+        {
+            controller = GetComponent<PlayerController2D>();
+            body = GetComponent<Rigidbody2D>();
+            TryGetComponent(out ownHealth);
+            if (slashVisual != null) slashVisual.enabled = false;
+            if (settings == null)
+                Debug.LogError($"{name}: PlayerCombat has no PlayerCombatSettings assigned.", this);
+        }
+
+        void OnDisable()
+        {
+            phase = Phase.Idle;
+            bufferTimer = 0f;
+            pressedSinceLastStep = false;
+            if (slashVisual != null) slashVisual.enabled = false;
+        }
+
+        void FixedUpdate()
+        {
+            if (settings == null) return;
+            float dt = Time.fixedDeltaTime;
+
+            bool wantsAttack = pressedSinceLastStep || bufferTimer > 0f;
+            pressedSinceLastStep = false;
+            bufferTimer -= dt;
+
+            if (phase == Phase.Idle)
+            {
+                bool canAttack = !controller.IsControlLocked && (ownHealth == null || !ownHealth.IsDead);
+                if (wantsAttack && canAttack) Begin();
+            }
+            else
+            {
+                phaseTimer -= dt;
+                AdvancePhases();
+            }
+
+            if (phase == Phase.Active) DealHits();
+            UpdateVisual();
+        }
+
+        void Begin()
+        {
+            bufferTimer = 0f;
+            swingFacing = controller.FacingDirection;
+            CurrentDirection = ChooseDirection();
+            hitThisSwing.Clear();
+            phase = Phase.Startup;
+            phaseTimer = settings.startup;
+            AdvancePhases(); // handles a startup of 0
+            AttackStarted?.Invoke(CurrentDirection);
+        }
+
+        void AdvancePhases()
+        {
+            while (phase != Phase.Idle && phaseTimer <= 0f)
+            {
+                switch (phase)
+                {
+                    case Phase.Startup:
+                        phase = Phase.Active;
+                        phaseTimer += settings.active;
+                        break;
+                    case Phase.Active:
+                        phase = Phase.Recovery;
+                        phaseTimer += settings.recovery;
+                        break;
+                    default:
+                        phase = Phase.Idle;
+                        break;
+                }
+            }
+        }
+
+        AttackDirection ChooseDirection()
+        {
+            float y = controller.MoveInput.y;
+            if (y >= settings.aimThreshold) return AttackDirection.Up;
+            if (y <= -settings.aimThreshold && !controller.IsGrounded) return AttackDirection.Down;
+            return AttackDirection.Forward;
+        }
+
+        void GetHitbox(out Vector2 offset, out Vector2 size)
+        {
+            switch (CurrentDirection)
+            {
+                case AttackDirection.Up:
+                    offset = settings.upOffset;
+                    size = settings.upSize;
+                    break;
+                case AttackDirection.Down:
+                    offset = settings.downOffset;
+                    size = settings.downSize;
+                    break;
+                default:
+                    offset = settings.forwardOffset;
+                    size = settings.forwardSize;
+                    break;
+            }
+            offset.x *= swingFacing;
+        }
+
+        void DealHits()
+        {
+            GetHitbox(out Vector2 offset, out Vector2 size);
+            var filter = new ContactFilter2D { useTriggers = false };
+            filter.SetLayerMask(settings.targetLayers);
+            int count = Physics2D.OverlapBox(body.position + offset, size, 0f, filter, overlaps);
+
+            for (int i = 0; i < count; i++)
+            {
+                Health target = CombatQueries.FindHealth(overlaps[i]);
+                if (target == null || target == ownHealth || !hitThisSwing.Add(target)) continue;
+                if (!target.TryTakeDamage(new DamageInfo(settings.damage, body.position, gameObject))) continue;
+
+                HitLanded?.Invoke(target);
+                if (CurrentDirection == AttackDirection.Forward && settings.forwardHitRecoil > 0f)
+                    controller.ApplyRecoil(-swingFacing * settings.forwardHitRecoil, settings.recoilSeconds);
+            }
+        }
+
+        void UpdateVisual()
+        {
+            if (slashVisual == null) return;
+            bool show = phase == Phase.Active;
+            slashVisual.enabled = show;
+            if (!show) return;
+
+            GetHitbox(out Vector2 offset, out Vector2 size);
+            Transform t = slashVisual.transform;
+            t.localPosition = new Vector3(offset.x, offset.y, t.localPosition.z);
+            t.localScale = new Vector3(size.x, size.y, 1f);
+        }
+
+        void OnDrawGizmosSelected()
+        {
+            if (settings == null) return;
+            Vector3 feet = transform.position;
+            int facing = Application.isPlaying && controller != null ? controller.FacingDirection : 1;
+            Gizmos.color = new Color(1f, 0.4f, 0.2f, 0.8f);
+            Gizmos.DrawWireCube(feet + new Vector3(settings.forwardOffset.x * facing, settings.forwardOffset.y), settings.forwardSize);
+            Gizmos.DrawWireCube(feet + (Vector3)settings.upOffset, settings.upSize);
+            Gizmos.DrawWireCube(feet + (Vector3)settings.downOffset, settings.downSize);
+        }
+    }
+}

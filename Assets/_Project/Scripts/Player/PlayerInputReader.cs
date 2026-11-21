@@ -16,13 +16,16 @@ namespace ShatteredAge.Player
         [SerializeField] string actionMapName = "Gameplay";
 
         PlayerController2D controller;
+        PlayerCombat combat;
         InputActionMap map;
         InputAction move;
         InputAction jump;
+        InputAction attack;
 
         void Awake()
         {
             controller = GetComponent<PlayerController2D>();
+            TryGetComponent(out combat);
 
             InputActionAsset asset = actions != null ? actions : InputSystem.actions;
             if (asset == null)
@@ -35,6 +38,7 @@ namespace ShatteredAge.Player
             map = asset.FindActionMap(actionMapName, throwIfNotFound: true);
             move = map.FindAction("Move", throwIfNotFound: true);
             jump = map.FindAction("Jump", throwIfNotFound: true);
+            attack = map.FindAction("Attack", throwIfNotFound: false);
         }
 
         void OnEnable() => map?.Enable();
@@ -52,6 +56,7 @@ namespace ShatteredAge.Player
             controller.MoveInput = move.ReadValue<Vector2>();
             controller.JumpHeld = jump.IsPressed();
             if (jump.WasPressedThisFrame()) controller.PressJump();
+            if (combat != null && attack != null && attack.WasPressedThisFrame()) combat.PressAttack();
         }
     }
 }

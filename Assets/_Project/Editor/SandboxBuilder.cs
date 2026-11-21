@@ -1,11 +1,15 @@
 using System;
 using System.IO;
+using ShatteredAge.Combat;
+using ShatteredAge.Enemies;
 using ShatteredAge.Player;
+using ShatteredAge.UI;
 using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 namespace ShatteredAge.EditorTools
@@ -22,7 +26,9 @@ namespace ShatteredAge.EditorTools
         const string NoFrictionPath = Root + "/Settings/Physics/NoFriction.physicsMaterial2D";
         const string MovementSettingsPath = Root + "/Settings/Player/PlayerMovementSettings.asset";
         const string InputActionsPath = Root + "/Input/GameControls.inputactions";
+        const string CombatSettingsPath = Root + "/Settings/Player/PlayerCombatSettings.asset";
         const string PlayerPrefabPath = Root + "/Prefabs/Player/Player.prefab";
+        const string CrawlerPrefabPath = Root + "/Prefabs/Enemies/Crawler.prefab";
         public const string SandboxScenePath = Root + "/Scenes/Sandbox/MovementSandbox.unity";
         const string SceneTemplatePath = "Assets/Settings/Scenes/URP2DSceneTemplate.unity";
 
@@ -32,19 +38,25 @@ namespace ShatteredAge.EditorTools
         static readonly Color PlatformColor = new Color(0.47f, 0.52f, 0.62f);
         static readonly Color PlayerColor = new Color(0.95f, 0.58f, 0.24f);
         static readonly Color BackgroundColor = new Color(0.09f, 0.10f, 0.14f);
+        static readonly Color EnemyColor = new Color(0.86f, 0.30f, 0.32f);
 
         [MenuItem("Tools/Shattered Age/Rebuild Movement Sandbox")]
         public static void Build()
         {
+            PhysicsLayerSetup.Apply();
+
             Sprite square = EnsureSprite(SquareSpritePath, 128, 128, new Vector2(0.5f, 0.5f), true, DrawSquare);
             Sprite capsule = EnsureSprite(CapsuleSpritePath, 128, 256, new Vector2(0.5f, 0f), false, DrawCapsule);
             PhysicsMaterial2D noFriction = EnsureNoFriction();
             PlayerMovementSettings movement = EnsureMovementSettings();
+            PlayerCombatSettings combat = EnsureCombatSettings();
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
             if (actions == null) throw new InvalidOperationException("Missing " + InputActionsPath);
 
             GameObject playerPrefab = EnsurePlayerPrefab(capsule, square, noFriction, movement, actions);
-            BuildSandboxScene(square, playerPrefab);
+            AddMissingPlayerCombatParts(square, combat);
+            GameObject crawlerPrefab = EnsureCrawlerPrefab(square);
+            BuildSandboxScene(square, playerPrefab, crawlerPrefab);
             AssetDatabase.SaveAssets();
             Debug.Log("[SandboxBuilder] Movement sandbox built: " + SandboxScenePath);
         }
@@ -186,16 +198,151 @@ namespace ShatteredAge.EditorTools
             return prefab;
         }
 
+        static PlayerCombatSettings EnsureCombatSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<PlayerCombatSettings>(CombatSettingsPath);
+            if (settings != null) return settings;
+            EnsureFolder(Path.GetDirectoryName(CombatSettingsPath));
+            settings = ScriptableObject.CreateInstance<PlayerCombatSettings>();
+            settings.targetLayers = LayerMask.GetMask("Enemy");
+            AssetDatabase.CreateAsset(settings, CombatSettingsPath);
+            return settings;
+        }
+
+        /// <summary>Adds health, attack and damage response to the Player prefab if missing. Leaves existing parts alone.</summary>
+        static void AddMissingPlayerCombatParts(Sprite square, PlayerCombatSettings combat)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
+            try
+            {
+                Transform visual = root.transform.Find("Visual");
+
+                if (!root.TryGetComponent(out Health _))
+                    root.AddComponent<Health>().Configure(5, 1f);
+
+                if (!root.TryGetComponent(out HitFlash _))
+                {
+                    var flash = root.AddComponent<HitFlash>();
+                    var so = new SerializedObject(flash);
+                    SerializedProperty list = so.FindProperty("renderers");
+                    SpriteRenderer[] sprites = visual.GetComponentsInChildren<SpriteRenderer>(true);
+                    list.arraySize = sprites.Length;
+                    for (int i = 0; i < sprites.Length; i++)
+                        list.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                Transform slash = root.transform.Find("SlashVisual");
+                if (slash == null)
+                {
+                    var sr = new GameObject("SlashVisual").AddComponent<SpriteRenderer>();
+                    sr.transform.SetParent(root.transform, false);
+                    sr.sprite = square;
+                    sr.color = new Color(1f, 1f, 1f, 0.35f);
+                    sr.sortingLayerName = "Effects";
+                    sr.enabled = false;
+                    slash = sr.transform;
+                }
+
+                if (!root.TryGetComponent(out PlayerCombat _))
+                {
+                    var attack = root.AddComponent<PlayerCombat>();
+                    var so = new SerializedObject(attack);
+                    so.FindProperty("settings").objectReferenceValue = combat;
+                    so.FindProperty("slashVisual").objectReferenceValue = slash.GetComponent<SpriteRenderer>();
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                if (!root.TryGetComponent(out PlayerDamageResponse _))
+                    root.AddComponent<PlayerDamageResponse>();
+
+                PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        static GameObject EnsureCrawlerPrefab(Sprite square)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(CrawlerPrefabPath);
+            if (existing != null) return existing;
+            EnsureFolder(Path.GetDirectoryName(CrawlerPrefabPath));
+
+            var root = new GameObject("Crawler") { layer = LayerMask.NameToLayer("Enemy") };
+
+            var body = root.AddComponent<Rigidbody2D>();
+            body.gravityScale = 4f;
+            body.freezeRotation = true;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+
+            var box = root.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1.2f, 0.8f);
+            box.offset = new Vector2(0f, 0.4f); // pivot at the feet, like the player
+
+            root.AddComponent<Health>().Configure(3, 0f);
+
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root.transform, false);
+
+            var bodySprite = new GameObject("Body").AddComponent<SpriteRenderer>();
+            bodySprite.transform.SetParent(visual, false);
+            bodySprite.transform.localPosition = new Vector3(0f, 0.4f, 0f);
+            bodySprite.transform.localScale = new Vector3(1.2f, 0.8f, 1f);
+            bodySprite.sprite = square;
+            bodySprite.color = EnemyColor;
+            bodySprite.sortingLayerName = "Characters";
+
+            var eye = new GameObject("FacingMarker").AddComponent<SpriteRenderer>();
+            eye.transform.SetParent(visual, false);
+            eye.transform.localPosition = new Vector3(0.4f, 0.55f, 0f);
+            eye.transform.localScale = new Vector3(0.14f, 0.14f, 1f);
+            eye.sprite = square;
+            eye.color = new Color(0.12f, 0.1f, 0.1f);
+            eye.sortingLayerName = "Characters";
+            eye.sortingOrder = 1;
+
+            var walker = root.AddComponent<PatrolWalker>();
+            walker.GroundLayers = LayerMask.GetMask("Ground", "OneWayPlatform");
+            var walkerSo = new SerializedObject(walker);
+            walkerSo.FindProperty("visual").objectReferenceValue = visual;
+            walkerSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var contact = root.AddComponent<ContactDamage>();
+            contact.TargetLayers = LayerMask.GetMask("Player");
+            var contactSo = new SerializedObject(contact);
+            contactSo.FindProperty("area").objectReferenceValue = box;
+            contactSo.ApplyModifiedPropertiesWithoutUndo();
+
+            root.AddComponent<HitFlash>();
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, CrawlerPrefabPath);
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
         // ---------- Scene ----------
 
-        static void BuildSandboxScene(Sprite square, GameObject playerPrefab)
+        static void BuildSandboxScene(Sprite square, GameObject playerPrefab, GameObject crawlerPrefab)
         {
-            EnsureFolder(Path.GetDirectoryName(SandboxScenePath));
-            if (File.Exists(SandboxScenePath)) AssetDatabase.DeleteAsset(SandboxScenePath);
-            if (!AssetDatabase.CopyAsset(SceneTemplatePath, SandboxScenePath))
-                throw new InvalidOperationException("Could not copy " + SceneTemplatePath);
+            // Reuse the scene file when it exists so its GUID (and anything referencing it) stays stable.
+            bool existed = File.Exists(SandboxScenePath);
+            if (!existed)
+            {
+                EnsureFolder(Path.GetDirectoryName(SandboxScenePath));
+                if (!AssetDatabase.CopyAsset(SceneTemplatePath, SandboxScenePath))
+                    throw new InvalidOperationException("Could not copy " + SceneTemplatePath);
+            }
 
             var scene = EditorSceneManager.OpenScene(SandboxScenePath, OpenSceneMode.Single);
+            if (existed)
+            {
+                // Keep the template's camera and global light; everything else is regenerated below.
+                foreach (GameObject root in scene.GetRootGameObjects())
+                    if (!root.TryGetComponent(out Camera _) && !root.TryGetComponent(out Light2D _))
+                        Object.DestroyImmediate(root);
+            }
             LightingTools.ApplyLightsToAllSortingLayers();
 
             Camera cam = Object.FindAnyObjectByType<Camera>();
@@ -242,8 +389,29 @@ namespace ShatteredAge.EditorTools
             composer.TargetOffset = new Vector3(0f, 1.5f, 0f);
             composer.Damping = new Vector3(0.5f, 0.35f, 0f);
 
+            // Enemies: one on the main floor, one on the top step (ledge turning), one under the low ceiling.
+            Transform enemies = new GameObject("Enemies").transform;
+            PlaceEnemy(crawlerPrefab, enemies, "Crawler_Floor", new Vector2(14f, 0.02f));
+            PlaceEnemy(crawlerPrefab, enemies, "Crawler_TopStep", new Vector2(17f, 7.02f));
+            PlaceEnemy(crawlerPrefab, enemies, "Crawler_UnderCeiling", new Vector2(44f, 0.02f));
+
+            var hud = new GameObject("DebugHud").AddComponent<DebugHud>();
+            var hudSo = new SerializedObject(hud);
+            hudSo.FindProperty("playerHealth").objectReferenceValue = player.GetComponent<Health>();
+            hudSo.ApplyModifiedPropertiesWithoutUndo();
+
             EditorSceneManager.SaveScene(scene);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SandboxScenePath, true) };
+
+            var sceneGuid = new GUID(AssetDatabase.AssetPathToGUID(SandboxScenePath));
+            EditorBuildSettings.scenes = Array.Empty<EditorBuildSettingsScene>(); // force a write even if only the GUID differs
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(sceneGuid, true) };
+        }
+
+        static void PlaceEnemy(GameObject prefab, Transform parent, string name, Vector2 feet)
+        {
+            var enemy = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            enemy.name = name;
+            enemy.transform.position = feet;
         }
 
         static void Block(Transform parent, string name, float xMin, float xMax, float yMin, float yMax,
