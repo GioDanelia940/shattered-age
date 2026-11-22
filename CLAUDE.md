@@ -28,6 +28,10 @@ Strictly 2D with hand-drawn (not pixel-art) sprites. Placeholder art for now; fi
   { "autoMemoryDirectory": "C:/path/to/shattered-age/.claude/memory" }
   ```
 - `.claude/settings.json`: shared settings. Enables Unity's official plugin `unity@claude-plugins-official` (skills only, no MCP server). Useful skills: `unity-cli`, `create-2d-physics`, `sprite-editor`, `manage-sprite-atlas`, `create-tile-palette-or-rule-tiles`, `urp-postprocessing`, `ui-uitk`, `audio-setup-mixers`. Ignore the monetization, multiplayer, 3D and pixel-art ones.
+- `.claude/hooks/`: project hooks, wired in `.claude/settings.json`. They run in Git Bash; review or switch them off with `/hooks`.
+  - `compile-check.sh` (Stop): at the end of Claude's turn, if C#, asmdefs or the package manifest changed since the last clean compile and the editor is open and not playing, runs `unity recompile` and sends any errors back to Claude. State lives in `Logs/claude-hooks/`. It doesn't replace the `verify` skill.
+  - `block-asset-edits.sh` (before Edit/Write): while the editor is open, refuses hand edits to Unity-serialized files (`.unity`, `.prefab`, `.asset`, `.mat`, `.anim`, `.controller`, `.meta` and similar).
+  - `ask-before-publish.sh` (before Bash/PowerShell): `git push`, `gh pr create/merge` and `gh release create` always ask the user first, even in auto mode.
 - `.claude/skills/unity-pipeline/`: Unity's skill for the Pipeline package, copied in by `unity skill install claude-code --local --skill unity-pipeline`. After upgrading the package, run `unity skill refresh`.
 - `.claude/skills/architecture/`: our architecture skill (workflow, wiring and data rules, patterns, review checklist) and `systems.md`, the module map. Use it before adding or restructuring systems. Keep `systems.md` current.
 - `.claude/skills/verify/`: our "is it done" check: compile, tests, console, and a live play-mode check with screenshots. Use it at the end of every change.
@@ -46,10 +50,14 @@ unity command capture game_view --output-path Logs/batch/live-game.png
 unity command scene open --path Assets/_Project/Scenes/Sandbox/MovementSandbox.unity
 unity command script eval --code '<C#>'             # run C# in the editor, e.g. call SandboxBuilder.Build()
 unity command                                       # list every command group
+unity docs Rigidbody2D.Slide --content              # scripting API page as Markdown, for this editor version (offline)
+unity docs --package com.unity.cinemachine --content    # a package's manual, at the version we use
+unity docs toc --manual                             # manual pages and their URLs (manual pages can't be printed; read the URL)
 ```
+- Unity APIs change between versions, so check anything you're unsure of before relying on memory: `unity docs` for the API reference, the package source in `Library/PackageCache/` for packages (Cinemachine, Input System, URP, 2D), and `unity recompile` as the final word.
 - Run `unity` from the Bash tool. PowerShell 5.1 breaks quotes inside `--code`.
 - Add `--caller plugin --skill <skill name>` to `unity command` calls (the `unity-cli` skill asks for it) and `--format json` when parsing.
-- While the editor is open, don't hand-edit `.unity`, `.prefab` or `.asset` files: the editor won't see the change. Use `unity command` or an editor script.
+- While the editor is open, don't hand-edit `.unity`, `.prefab` or `.asset` files: the editor won't see the change. Use `unity command` or an editor script. A hook enforces this.
 - The editor may open on an untitled scene. Open the sandbox before capturing.
 - If the editor has compile errors at startup it boots into Safe Mode and Pipeline can't connect. `unity status` lists the errors; fix them in the source.
 - A one-time "Pipeline: Failed to refresh descriptor ... (error 5)" warning at editor startup is harmless.

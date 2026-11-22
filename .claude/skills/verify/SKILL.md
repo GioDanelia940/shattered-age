@@ -30,6 +30,8 @@ P=ShatteredAge.Player.PlayerController2D
 
 Fix any warnings our own code introduced.
 
+The `compile-check.sh` Stop hook also compiles at the end of each turn when the editor is open, but it skips play mode and a closed editor. Run this step anyway.
+
 ## 2. Tests
 
 Live (the full suite takes about 15 s):
