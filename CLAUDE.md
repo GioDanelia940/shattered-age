@@ -31,6 +31,9 @@ Strictly 2D with hand-drawn (not pixel-art) sprites. Placeholder art for now; fi
 - `.claude/skills/unity-pipeline/`: Unity's skill for the Pipeline package, copied in by `unity skill install claude-code --local --skill unity-pipeline`. After upgrading the package, run `unity skill refresh`.
 - `.claude/skills/architecture/`: our architecture skill (workflow, wiring and data rules, patterns, review checklist) and `systems.md`, the module map. Use it before adding or restructuring systems. Keep `systems.md` current.
 - `.claude/skills/verify/`: our "is it done" check: compile, tests, console, and a live play-mode check with screenshots. Use it at the end of every change.
+- `.claude/skills/playmode-test/`: how we write PlayMode tests (built in code, intent-driven, physics-step waits).
+- `.claude/skills/new-enemy/`: recipe for a new enemy, from brief to component, generated prefab, sandbox placement and tests.
+- `.claude/skills/metroidvania-design/`: design knowledge (gating, abilities, world, enemies, pacing) and level-design numbers from the movement settings. Design decisions go in `docs/design/`, and the user makes them.
 
 ## Unity CLI and the live editor
 The Unity CLI (`unity`, installed with `winget install Unity.CLI`, signed in through the Hub's account) controls the open editor through the `com.unity.pipeline` package. Start with `unity status` and look for state `ready`. If the editor is closed and you need it, `unity open .` then `unity status --until-ready`.
