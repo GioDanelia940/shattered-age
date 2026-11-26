@@ -82,6 +82,8 @@ These come from the tuned assets as of 2026-11-21. Recompute them when movement 
   - wider needs a new ability.
   - Landing 2.5 units higher shortens the carry to about 4.5.
 - **With dash** (5 units in 0.18 s, one per jump): a jump plus a dash at the top carries about 9.4 units, so gaps up to 8 are comfortable and 9 is a challenge. A ground dash and then a jump carries about 11.
+- **With double jump** (full height): about 6 units of total height, so ledges up to 5.5 are reachable.
+- **With wall jump:** any wall can be climbed. Two facing walls about 3 apart are fast (about 3 units per kick); a single wall is slower (over 7 units in 4 s). Sticking is automatic, so any vertical Ground surface the player touches in the air grabs them; leave a gap if a ledge face shouldn't.
 - **Ledges:** ≤ 2.5 high is comfortable (the sandbox staircase); about 3 needs an almost-full jump; above about 3 is unreachable without a new ability.
 - **Short hop:** a quick tap gives roughly 0.8–1.3 units.
 - **Falling:** caps at 24 units/s after about 3.6 units of fall.

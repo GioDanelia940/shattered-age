@@ -20,6 +20,8 @@ namespace ShatteredAge.Player
         PlayerInteractor interactor;
         PlayerHealing healing;
         PlayerDash dash;
+        PlayerDownSlam slam;
+        PlayerAbilities abilities;
         InputActionMap map;
         InputAction move;
         InputAction jump;
@@ -35,6 +37,8 @@ namespace ShatteredAge.Player
             TryGetComponent(out interactor);
             TryGetComponent(out healing);
             TryGetComponent(out dash);
+            TryGetComponent(out slam);
+            TryGetComponent(out abilities);
 
             InputActionAsset asset = actions != null ? actions : InputSystem.actions;
             if (asset == null)
@@ -55,6 +59,16 @@ namespace ShatteredAge.Player
 
         void OnEnable() => map?.Enable();
 
+        /// <summary>Down + Dash in the air is the down slam (when the player has it); otherwise Dash dashes.</summary>
+        void PressDashOrSlam()
+        {
+            bool slamInput = controller.MoveInput.y <= -0.5f && !controller.IsGrounded;
+            if (slamInput && slam != null && abilities != null && abilities.Has(ShatteredAge.Core.AbilityId.DownSlam))
+                slam.PressSlam();
+            else if (dash != null)
+                dash.PressDash();
+        }
+
         void OnDisable()
         {
             map?.Disable();
@@ -71,7 +85,7 @@ namespace ShatteredAge.Player
             if (combat != null && attack != null && attack.WasPressedThisFrame()) combat.PressAttack();
             if (interactor != null && interact != null && interact.WasPressedThisFrame()) interactor.PressInteract();
             if (healing != null && heal != null && heal.WasPressedThisFrame()) healing.PressHeal();
-            if (dash != null && dashAction != null && dashAction.WasPressedThisFrame()) dash.PressDash();
+            if (dashAction != null && dashAction.WasPressedThisFrame()) PressDashOrSlam();
         }
     }
 }

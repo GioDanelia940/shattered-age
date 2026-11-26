@@ -18,7 +18,11 @@ namespace ShatteredAge.Tests
         TestWorld world;
 
         [SetUp]
-        public void SetUp() => world = new TestWorld();
+        public void SetUp()
+        {
+            world = new TestWorld();
+            world.PlayerAbilities.AddRange((AbilityId[])System.Enum.GetValues(typeof(AbilityId)));
+        }
 
         [UnityTearDown]
         public IEnumerator TearDown()

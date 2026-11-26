@@ -29,20 +29,25 @@ Use `metroidvania-design` for what the ability should do, `architecture` for the
 
 ## 3. Where the behaviour goes
 
-- **Bursts that take over movement (dash, down slam):** a separate `sealed` component `Player<Name>` with a `Player<Name>Settings` asset. Copy `PlayerDash`:
+- **Bursts that take over movement (dash, down slam; both built):** a separate `sealed` component `Player<Name>` with a `Player<Name>Settings` asset. Copy `PlayerDash`, or `PlayerDownSlam` for one that ends on landing:
   - Intent `Press<Name>()` with a short buffer; logic in `FixedUpdate`.
   - Drive the body with `PlayerController2D.BeginOverride(velocity)` and `EndOverride(exitVelocity)`. While overridden there's no gravity, input is ignored, `IsControlLocked` is true (no attack or heal), and a jump press stays buffered.
   - End on a timer counted in physics steps. Treat under half a step left as done (`timer <= dt * 0.5f`); float rounding otherwise adds a whole extra step, about 0.56 units on dash.
   - Leave a sensible exit velocity (dash leaves run speed in its direction).
   - Stop on `Health.Damaged`, so knockback or the hazard return takes over.
   - Don't start while dead, control-locked or attacking.
-- **Jump-family abilities (wall jump, double jump):** they change which jump happens when Jump is pressed, so they belong in `PlayerController2D`'s jump logic, gated by `PlayerAbilities`. The priority is ground jump (or coyote), then wall jump, then air jump. Their numbers go in `PlayerMovementSettings` or their own settings asset. *Not built yet: when the first one is built, confirm this placement with the `architecture` skill and update this section.*
+- **Jump-family abilities (wall jump, double jump; built):** they change which jump happens when Jump is pressed, so they live in `PlayerController2D`'s jump logic, gated by `PlayerAbilities`. Copy them:
+  - The priority is ground jump (or coyote), then wall jump, then air jump.
+  - The jump buffer feeds ground and wall jumps only; air jumps need a fresh press.
+  - Their numbers are sections of `PlayerMovementSettings`.
+  - `UpdateWall` runs after `UpdateGrounded` each step; wall state (`IsOnWall`, `WallSide`) refills air jumps, and `PlayerDash` reads `WallSide` to refill the air dash.
+  - Test both feel claims ("single wall slower than zigzag") with two players side by side in one test.
 - **Invulnerability:** use `Health.MakeInvulnerable(seconds)`. Hazards ignore it on purpose. `HitFlash` already blinks the player while invulnerable.
 - **Refills:** air uses refill on landing. Expose `Refill...()` for other triggers, such as wall contact.
 
 ## 4. Input
 
-- Wire the action in `PlayerInputReader` only (D1). The `Gameplay` map already has Dash. For a new action, edit `Input/GameControls.inputactions` as JSON:
+- Wire the action in `PlayerInputReader` only (D1). The `Gameplay` map already has Dash. When two abilities share a button (Down + Dash in the air slams), the reader picks one, checking `PlayerAbilities`, as in `PressDashOrSlam`. For a new action, edit `Input/GameControls.inputactions` as JSON:
   - copy an existing action block and its bindings;
   - give every new id a fresh GUID;
   - keep the file's CRLF line endings;

@@ -52,13 +52,20 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 
 ### Player (built: movement, attack, healing, damage response; planned: abilities)
 `Scripts/Player/`, `ShatteredAge.Player`
-- `PlayerController2D`: run, variable jump, coyote time, jump buffer. Intent: `MoveInput`, `JumpHeld`, `PressJump()`. Also `ApplyKnockback`, `ApplyRecoil`, `IsGrounded`, `FacingDirection`, `Velocity`, `IsControlLocked`, `InputLocked` (roots the player: no move, jump or attack), `Face(direction)`, and the movement override for bursts: `BeginOverride(velocity)`, `EndOverride(exitVelocity)` and `IsOverridden` (no gravity or input; a jump press stays buffered). Events: `Jumped`, `Landed`. Settings: `PlayerMovementSettings`.
+- `PlayerController2D`: run, variable jump, coyote time, jump buffer, and the jump-family abilities, gated by `PlayerAbilities`:
+  - Wall jump: auto-stick on wall contact in the air (a brief hang, then a slide; pressing away lets go), and Jump kicks off. Two walls are fast to climb, a single wall slower.
+  - Double jump (`airJumps`, refilled on landing and on walls).
+  - A jump press picks ground jump (or coyote), then wall jump, then air jump.
+  - State: `IsOnWall`, `WallSide`, `AirJumpsLeft`; events `WallJumped`, `AirJumped`.
+
+  Intent: `MoveInput`, `JumpHeld`, `PressJump()`. Also `ApplyKnockback`, `ApplyRecoil`, `IsGrounded`, `FacingDirection`, `Velocity`, `IsControlLocked`, `InputLocked` (roots the player: no move, jump or attack), `Face(direction)`, and the movement override for bursts: `BeginOverride(velocity)`, `EndOverride(exitVelocity)` and `IsOverridden` (no gravity or input; a jump press stays buffered). Events: `Jumped`, `Landed`. Settings: `PlayerMovementSettings`.
 - `PlayerCombat`: melee with startup, active and recovery phases; aims forward, up, or down in the air. Intent: `PressAttack()`. Events: `AttackStarted(AttackDirection)`, `HitLanded(Health)`. Settings: `PlayerCombatSettings`.
 - `PlayerDamageResponse`: knockback on hurt. A hazard hit (`ReturnsToSafeGround`) instead freezes the player briefly and puts them on `PlayerSafeGround.LastSafePosition`. On death it disables control; then, with `RoomTransitions` set and a `GameSession` running, it raises `session.HandlePlayerDeath(lastSafe)` on the channel; otherwise it returns to `RespawnPoint` (the sandbox, tests). `SetPlayable(true)` re-enables `PlayerInputReader`. Event: `Respawned`.
 - `PlayerHealing`: heal charges. Intent `PressHeal()`. Healing needs the player grounded and below max health; they stand still for `useSeconds` (`InputLocked`), then heal. A hit cancels it and keeps the charge. Refills health and charges on the rested channel. `Charges`, `MaxCharges`, `IsHealing`; events `HealStarted`, `Healed`, `HealCancelled`. Settings: `PlayerHealingSettings` (`Settings/Player/PlayerHealingSettings.asset`).
 - `PlayerSafeGround`: `LastSafePosition`, updated while grounded, with ground under the centre and no hazard overlap.
 - `PlayerAbilities`: `Has(AbilityId)`. It uses the session's unlocks when a `GameSession` runs, otherwise its own list (`SetWithoutSession`; the prefab lists every ability, for the sandbox).
 - `PlayerDash`: intent `PressDash()`. Dashes `distance` in `duration` (no gravity, held direction or facing), invulnerable for `invulnerableSeconds`, with a cooldown, and `airDashes` per time in the air (refilled on landing or with `RefillAirDashes()`). It needs the Dash ability and stops when hit. `IsDashing`, `AirDashesLeft`, `Direction`; events `DashStarted`, `DashEnded`. Settings: `PlayerDashSettings` (`Settings/Player/PlayerDashSettings.asset`).
+- `PlayerDownSlam`: intent `PressSlam()`, in the air only. Plunges at `plungeSpeed` through the controller override. On landing, everything in `impactSize` on `targetLayers` (Enemy, plus Ground for weak floors) takes `damage` once, then the input locks for `recoverySeconds`. It needs the DownSlam ability and stops when hit. `IsSlamming`, `IsRecovering`; events `SlamStarted`, `SlamLanded(count)`. Settings: `PlayerDownSlamSettings`. `PlayerInputReader` sends Down + Dash in the air here when the player has the slam, and to the dash otherwise.
 - `PlayerInteractor`: intent `PressInteract()`. On the next physics step it uses the nearest `IInteractable` trigger it overlaps on `InteractableLayers`.
 - `PlayerInputReader`: the only device reader (D1). Reads the `Gameplay` map: Move, Jump (K / Space / south button), Attack (J), Dash (Left Shift / right trigger), Interact (E), Heal (Q / left shoulder). Map and Pause exist but aren't wired yet.
 - Abilities: unlocks live in `GameSession`. Bursts (dash, slam) are separate components that use the controller override; jump-family abilities (wall jump, double jump) go in the controller's jump logic. The `new-ability` skill has the recipe.
@@ -77,6 +84,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `CurrencyReward`: adds `Amount` to the session when its `Health` dies.
 - `StayDefeatedUntilRest`: with a `PersistentId`, deactivates itself in `Awake` if the session remembers it as defeated, and records the kill on death (`Permanent` for bosses).
 - `CurrencyMarker` (Core scene): shows `GameSession.Dropped` when it's in the current room, and gives it back when the player walks in (not during a transition, and not when the player arrives inside it).
+- `WeakFloor`: a Ground-layer block with `Health` that deactivates when it dies; only the slam reaches it. The builder adds `PersistentId` and a permanent `StayDefeatedUntilRest` so it stays broken.
 - `AbilityPickup`: unlocks its `AbilityId` in the session when the player walks in. It's hidden while the player has the ability.
 - Will own: gates, item pickups, levers, breakable walls, platforms.
 - Depends on: Combat, Core. Talks to Player through channels and physics layers.

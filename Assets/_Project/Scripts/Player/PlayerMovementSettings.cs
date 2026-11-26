@@ -45,6 +45,30 @@ namespace ShatteredAge.Player
         [Tooltip("Steepest surface (degrees) that still counts as ground.")]
         [Range(0f, 89f)] public float maxGroundAngle = 50f;
 
+        [Header("Wall Jump (needs the WallJump ability)")]
+        [Tooltip("Seconds the player hangs still after sticking to a wall, before sliding down.")]
+        [Min(0f)] public float wallStickTime = 0.12f;
+        [Tooltip("Fastest slide down a wall, in units/s. No need to hold toward the wall.")]
+        [Min(0f)] public float wallSlideMaxSpeed = 3f;
+        [Tooltip("Seconds of pressing away from the wall before letting go of it.")]
+        [Min(0f)] public float wallDetachTime = 0.12f;
+        [Tooltip("Seconds after letting go or kicking off before a wall can be grabbed again.")]
+        [Min(0f)] public float wallRegrabCooldown = 0.15f;
+        [Tooltip("Speed away from the wall when kicking off, units/s. The upward speed is a full jump's.")]
+        [Min(0f)] public float wallJumpSpeed = 9f;
+        [Tooltip("Seconds after a kick-off during which move input is ignored. Longer = a single wall is harder to climb (steering back takes longer).")]
+        [Min(0f)] public float wallJumpSteeringLock = 0.1f;
+        [Tooltip("Seconds after leaving a wall during which a wall jump still works.")]
+        [Min(0f)] public float wallCoyoteTime = 0.1f;
+        [Tooltip("How far beside the body a wall is detected, in units.")]
+        [Min(0.01f)] public float wallCheckDistance = 0.08f;
+
+        [Header("Double Jump (needs the DoubleJump ability)")]
+        [Tooltip("Extra jumps per time in the air. Refilled on landing and on touching a wall the player can use.")]
+        [Min(0)] public int airJumps = 1;
+        [Tooltip("Air jump take-off speed as a fraction of the ground jump's. 1 = full height.")]
+        [Range(0.3f, 1.5f)] public float airJumpVelocityMultiplier = 1f;
+
         /// <summary>Rising gravity (units/s²) derived from jump height and time to apex.</summary>
         public float Gravity => 2f * jumpHeight / (timeToJumpApex * timeToJumpApex);
 

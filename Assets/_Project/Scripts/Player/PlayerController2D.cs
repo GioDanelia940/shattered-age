@@ -1,13 +1,19 @@
 using System;
 using System.Collections.Generic;
+using ShatteredAge.Core;
 using UnityEngine;
 
 namespace ShatteredAge.Player
 {
     /// <summary>
-    /// Side-view movement: run, jump, variable jump height, coyote time and jump buffering.
-    /// It does not read devices itself. Whatever drives it (PlayerInputReader, tests, cutscenes)
-    /// sets <see cref="MoveInput"/> and <see cref="JumpHeld"/> and calls <see cref="PressJump"/>.
+    /// Side-view movement: run, jump, variable jump height, coyote time and jump buffering, plus the jump-family
+    /// abilities when <see cref="PlayerAbilities"/> has them. Wall jump: touching a wall in the air sticks to it
+    /// (a short hang, then a slide down, no need to hold toward it; pressing away lets go), and Jump kicks off it.
+    /// Zigzagging between two walls climbs fast; a single wall can be climbed by steering straight back after each
+    /// kick, which is slower. Double jump: one more jump in the air. A jump press picks, in order: ground jump (or
+    /// coyote), wall jump, air jump. It does not read devices itself. Whatever drives it
+    /// (PlayerInputReader, tests, cutscenes) sets <see cref="MoveInput"/> and <see cref="JumpHeld"/> and calls
+    /// <see cref="PressJump"/>.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(CapsuleCollider2D))]
     [DisallowMultipleComponent]
@@ -19,6 +25,8 @@ namespace ShatteredAge.Player
 
         public event Action Jumped;
         public event Action Landed;
+        public event Action WallJumped;
+        public event Action AirJumped;
 
         public PlayerMovementSettings Settings
         {
@@ -32,9 +40,25 @@ namespace ShatteredAge.Player
         public int FacingDirection { get; private set; } = 1;
         public Vector2 Velocity => body.linearVelocity;
 
+        /// <summary>-1 or +1: the side of the wall the player is stuck to (wall jump ability). 0 if none.</summary>
+        public int WallSide { get; private set; }
+
+        /// <summary>Stuck to a wall in the air: hanging briefly, then sliding down at the wall-slide speed.</summary>
+        public bool IsOnWall { get; private set; }
+
+        /// <summary>Air jumps left before landing or touching a usable wall.</summary>
+        public int AirJumpsLeft { get; private set; }
+
         Rigidbody2D body;
         CapsuleCollider2D bodyCollider;
+        PlayerAbilities abilities;
         readonly List<RaycastHit2D> groundHits = new List<RaycastHit2D>(4);
+        readonly List<RaycastHit2D> wallHits = new List<RaycastHit2D>(4);
+        float wallCoyoteTimer; // a wall jump still works this long after leaving a wall
+        int wallCoyoteSide;
+        float wallStickTimer;  // hang time left after sticking
+        float wallDetachTimer; // how long the player has been pressing away from the wall
+        float wallRegrabTimer; // no grabbing walls until this runs out (after a kick-off or letting go)
         float coyoteTimer;
         float jumpBufferTimer;
         bool jumpPressedSinceLastStep;
@@ -109,6 +133,7 @@ namespace ShatteredAge.Player
         {
             body = GetComponent<Rigidbody2D>();
             bodyCollider = GetComponent<CapsuleCollider2D>();
+            TryGetComponent(out abilities);
 
             body.freezeRotation = true;
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
@@ -141,10 +166,12 @@ namespace ShatteredAge.Player
             }
 
             UpdateGrounded(v, dt);
+            UpdateWall(dt);
             v.x = ComputeHorizontalVelocity(v.x, dt);
-            v.y = ComputeVerticalVelocity(v.y, dt);
+            v = ComputeVerticalVelocity(v, dt);
 
-            float gravity = settings.Gravity * (v.y < 0f ? settings.fallGravityMultiplier : 1f);
+            bool hanging = IsOnWall && wallStickTimer > 0f;
+            float gravity = hanging ? 0f : settings.Gravity * (v.y < 0f ? settings.fallGravityMultiplier : 1f);
             body.gravityScale = gravity / Mathf.Max(0.0001f, Mathf.Abs(Physics2D.gravity.y));
             body.linearVelocity = v;
         }
@@ -159,6 +186,8 @@ namespace ShatteredAge.Player
             {
                 coyoteTimer = settings.coyoteTime;
                 jumpRising = false;
+                AirJumpsLeft = settings.airJumps;
+                IsOnWall = false;
                 if (!wasGrounded) Landed?.Invoke();
             }
             else
@@ -170,6 +199,7 @@ namespace ShatteredAge.Player
         float ComputeHorizontalVelocity(float vx, float dt)
         {
             if (controlLockTimer > 0f || horizontalLockTimer > 0f) return vx;
+            if (IsOnWall) return WallSide; // a gentle push keeps the player against the wall
 
             float inputX = !InputLocked && Mathf.Abs(MoveInput.x) >= settings.moveDeadzone ? Mathf.Sign(MoveInput.x) : 0f;
             if (inputX != 0f) SetFacing(inputX > 0f ? 1 : -1);
@@ -182,19 +212,94 @@ namespace ShatteredAge.Player
             return Mathf.MoveTowards(vx, inputX * settings.maxRunSpeed, rate * dt);
         }
 
-        float ComputeVerticalVelocity(float vy, float dt)
+        /// <summary>
+        /// Sticks to a wall the player touches in the air (needs the wall jump ability), keeps them on it, and lets go
+        /// after they press away for a moment. Being on a wall refills the air jumps and starts the wall-jump coyote window.
+        /// </summary>
+        void UpdateWall(float dt)
         {
-            bool wantsJump = jumpPressedSinceLastStep || jumpBufferTimer > 0f;
-            jumpPressedSinceLastStep = false;
-
-            if (wantsJump && !IsControlLocked && (IsGrounded || coyoteTimer > 0f))
+            WallSide = 0;
+            wallCoyoteTimer -= dt;
+            wallRegrabTimer -= dt;
+            if (IsGrounded || !HasAbility(AbilityId.WallJump) || controlLockTimer > 0f || InputLocked)
             {
-                vy = settings.JumpVelocity;
+                IsOnWall = false; // landing, knockback and healing all take the player off the wall
+                if (IsGrounded) wallCoyoteTimer = 0f;
+                return;
+            }
+
+            int side = TouchingWall(FacingDirection) ? FacingDirection : TouchingWall(-FacingDirection) ? -FacingDirection : 0;
+            if (side == 0 || wallRegrabTimer > 0f)
+            {
+                IsOnWall = false;
+                return;
+            }
+
+            bool justStuck = !IsOnWall;
+            IsOnWall = true;
+            WallSide = side;
+            wallCoyoteSide = side;
+            wallCoyoteTimer = settings.wallCoyoteTime;
+            AirJumpsLeft = settings.airJumps;
+            if (justStuck)
+            {
+                wallStickTimer = settings.wallStickTime;
+                wallDetachTimer = 0f;
+                jumpRising = false;
+                SetFacing(-side); // face out, ready to kick off or attack away from the wall
+            }
+            else
+            {
+                wallStickTimer -= dt;
+            }
+
+            bool pressingAway = !InputLocked && Mathf.Abs(MoveInput.x) >= settings.moveDeadzone && Mathf.Sign(MoveInput.x) == -side;
+            wallDetachTimer = pressingAway ? wallDetachTimer + dt : 0f;
+            if (wallDetachTimer >= settings.wallDetachTime)
+            {
+                IsOnWall = false; // the coyote window still allows a wall jump
+                WallSide = 0;
+                wallRegrabTimer = settings.wallRegrabCooldown;
+            }
+        }
+
+        Vector2 ComputeVerticalVelocity(Vector2 v, float dt)
+        {
+            bool freshPress = jumpPressedSinceLastStep;
+            bool wantsJump = freshPress || jumpBufferTimer > 0f; // the buffer feeds ground and wall jumps, not air jumps
+            jumpPressedSinceLastStep = false;
+            bool free = !IsControlLocked;
+
+            if (wantsJump && free && (IsGrounded || coyoteTimer > 0f))
+            {
+                v.y = settings.JumpVelocity;
                 IsGrounded = false;
                 coyoteTimer = 0f;
                 jumpBufferTimer = 0f;
                 jumpRising = true;
                 Jumped?.Invoke();
+            }
+            else if (wantsJump && free && CanWallJump(out int wall))
+            {
+                v.x = -wall * settings.wallJumpSpeed;
+                v.y = settings.JumpVelocity;
+                WallSide = 0;
+                IsOnWall = false;
+                wallCoyoteTimer = 0f;
+                wallRegrabTimer = settings.wallRegrabCooldown;
+                horizontalLockTimer = Mathf.Max(horizontalLockTimer, settings.wallJumpSteeringLock);
+                jumpBufferTimer = 0f;
+                jumpRising = true;
+                SetFacing(-wall);
+                WallJumped?.Invoke();
+            }
+            else if (freshPress && free && AirJumpsLeft > 0 && HasAbility(AbilityId.DoubleJump))
+            {
+                v.y = settings.JumpVelocity * settings.airJumpVelocityMultiplier;
+                AirJumpsLeft--;
+                jumpBufferTimer = 0f;
+                jumpRising = true;
+                AirJumped?.Invoke();
             }
             else
             {
@@ -203,18 +308,43 @@ namespace ShatteredAge.Player
 
             if (jumpRising)
             {
-                if (vy <= 0f)
+                if (v.y <= 0f)
                 {
                     jumpRising = false;
                 }
                 else if (!JumpHeld)
                 {
-                    vy *= settings.jumpCutMultiplier;
+                    v.y *= settings.jumpCutMultiplier;
                     jumpRising = false;
                 }
             }
 
-            return Mathf.Max(vy, -settings.maxFallSpeed);
+            if (IsOnWall)
+            {
+                jumpRising = false;
+                v.y = wallStickTimer > 0f ? 0f : Mathf.Max(Mathf.Min(v.y, 0f), -settings.wallSlideMaxSpeed); // hang, then slide
+            }
+            v.y = Mathf.Max(v.y, -settings.maxFallSpeed);
+            return v;
+        }
+
+        bool CanWallJump(out int wall)
+        {
+            wall = WallSide != 0 ? WallSide : wallCoyoteTimer > 0f ? wallCoyoteSide : 0;
+            return wall != 0 && HasAbility(AbilityId.WallJump);
+        }
+
+        bool HasAbility(AbilityId ability) => abilities != null && abilities.Has(ability);
+
+        /// <summary>A near-vertical surface on the ground layers within wallCheckDistance on that side.</summary>
+        bool TouchingWall(int side)
+        {
+            var filter = new ContactFilter2D { useTriggers = false };
+            filter.SetLayerMask(settings.groundLayers);
+            int count = bodyCollider.Cast(Vector2.right * side, filter, wallHits, settings.wallCheckDistance);
+            for (int i = 0; i < count; i++)
+                if (Mathf.Abs(wallHits[i].normal.x) > 0.9f) return true;
+            return false;
         }
 
         bool CheckGround()

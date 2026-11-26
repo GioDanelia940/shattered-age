@@ -27,22 +27,31 @@ Already built: run, variable jump, coyote time, jump buffer, the directional mel
 - **Taught in:** the dash room. Its first gap is too wide to jump, with safe ground below.
 - **Feedback:** a short afterimage trail (placeholder) and a whoosh later.
 
-## Wall jump: slide down walls and kick off them
+## Wall jump: stick to walls, slide down them and kick off them
 
-- **Input:** Jump while sliding on a wall.
+*Built 2026-11-26* (in `PlayerController2D`, tuned in the Wall Jump section of `PlayerMovementSettings`). Its room is `TestingGround_WallJump`.
+
+- **Input:** Jump while on a wall.
+- **Sticking** (the user's direction, 2026-11-26, replacing their earlier "two walls only" choice):
+  - Touching a wall in the air sticks to it automatically: the player stops, hangs for 0.12 s, then slides down at up to 3 units/s.
+  - They don't need to hold toward the wall to stay on it; pressing away for 0.12 s lets go.
+  - The player faces away from the wall, ready to kick off.
 - **Numbers:**
-  - Pressing toward a wall in the air slides you down it at 3 units/s at most.
-  - The kick-off sends you away from the wall at 9 units/s, at full jump speed upward.
-  - Steering is locked for 0.15 s after the kick-off so you clear the wall.
-  - Touching a wall refills the air dash.
-- **Opens:** vertical shafts taller than about 3 units (a jump's limit), built with two facing walls.
-- **Two walls to zigzag** (user's choice): a single wall can't be climbed. After kicking off one wall, the player can only wall-jump again from a wall on the other side, until they land.
+  - The kick-off sends the player away at 9 units/s, at full jump speed upward.
+  - Steering is locked for 0.1 s after a kick-off, and the wall can't be re-grabbed for 0.15 s.
+  - Being on a wall refills the air dash and the air jump.
+- **Climbing:**
+  - Zigzagging between two facing walls is the easy, fast way up: about 3 units per kick.
+  - A single wall can be climbed too, but it's slower and needs steering straight back after each kick: past 7 units in 4 s, against at least 1.5 times that for two walls (both checked by tests).
+- **Opens:** anything taller than a jump (about 3 units) that has a wall: shafts, cliffs, tall ledges beside walls.
 - **Combat use:** escaping upward and attacking from walls.
 - **Combos:** dash off a wall across a gap.
-- **Taught in:** the wall-jump room, a shaft with the exit at the top.
+- **Taught in:** the wall-jump room: a shaft to zigzag up (fast) to a top ledge with a rest point, plus a single-wall climb on the room's left wall to a ledge at 18.
 - **Feedback:** dust while sliding, a puff at the kick-off.
 
 ## Double jump: a second jump in mid-air
+
+*Built 2026-11-26* (in `PlayerController2D`, Double Jump section of `PlayerMovementSettings`). Its room is `TestingGround_DoubleJump`.
 
 - **Input:** Jump again in the air.
 - **Numbers:**
@@ -52,10 +61,12 @@ Already built: run, variable jump, coyote time, jump buffer, the directional mel
 - **Opens:** ledges of about 3.5–5.5 units (out of reach today) and higher routes in old rooms. It overlaps wall jump a little; wall jump still owns tall shafts.
 - **Combat use:** dodging over ground attacks; staying in the air to keep using the down attack.
 - **Combos:** jump, double jump and dash for the longest reach.
-- **Taught in:** the double-jump room, with a ledge too high for one jump.
+- **Taught in:** the double-jump room: a step 5 units tall (one jump reaches about 3), then a platform at 9 that only a double jump from the step reaches.
 - **Feedback:** a small burst under the feet.
 
 ## Down slam: plunge straight down
+
+*Built 2026-11-26* (`PlayerDownSlam`, tuned in `Settings/Player/PlayerDownSlamSettings.asset`). Its room is `TestingGround_DownSlam`. Weak floors are `WeakFloor` blocks: Ground layer, 1 HP, and they stay broken.
 
 - **Input:** Down + Dash in the air (user's choice): the dash button plunges while Down is held in the air.
 - **Numbers:**
@@ -66,5 +77,5 @@ Already built: run, variable jump, coyote time, jump buffer, the directional mel
 - **Opens:** weak floors, leading to routes down and secrets; heavy pressure plates later.
 - **Combat use:** a big hit from above, and a quick way down out of trouble.
 - **Combos:** double jump for height, then slam for more force (later, damage could grow with fall height).
-- **Taught in:** the down-slam room, which has a weak floor over the way on.
+- **Taught in:** the down-slam room: steps up to a deck over a closed chamber, with part of the deck a weak floor. A Crawler waits inside, and a step under the hole is the way back up.
 - **Feedback:** screen shake and a dust ring on landing.

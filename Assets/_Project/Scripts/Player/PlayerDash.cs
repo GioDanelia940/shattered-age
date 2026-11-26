@@ -92,7 +92,7 @@ namespace ShatteredAge.Player
                 return;
             }
 
-            if (controller.IsGrounded) RefillAirDashes();
+            if (controller.IsGrounded || controller.WallSide != 0) RefillAirDashes(); // landing, or a usable wall
             cooldownTimer -= dt;
 
             bool wantsDash = pressed || bufferTimer > 0f;

@@ -30,6 +30,7 @@ namespace ShatteredAge.EditorTools
         const string RestedChannelPath = Root + "/Settings/Events/Rested.asset";
         const string HealingSettingsPath = Root + "/Settings/Player/PlayerHealingSettings.asset";
         const string DashSettingsPath = Root + "/Settings/Player/PlayerDashSettings.asset";
+        const string SlamSettingsPath = Root + "/Settings/Player/PlayerDownSlamSettings.asset";
 
         public const string Hub = "TestingGround_Hub";
         public const string MovementWing = "TestingGround_Movement";
@@ -37,8 +38,11 @@ namespace ShatteredAge.EditorTools
         public const string EnemiesWing = "TestingGround_Enemies";
         public const string WorldWing = "TestingGround_World";
         public const string DashRoom = "TestingGround_Dash";
+        public const string WallJumpRoom = "TestingGround_WallJump";
+        public const string DoubleJumpRoom = "TestingGround_DoubleJump";
+        public const string DownSlamRoom = "TestingGround_DownSlam";
 
-        const float RoomHeight = 16f; // floor top at y = 0, ceiling from 15 to 16
+        const float RoomHeight = 16f; // default: floor top at y = 0, ceiling from 15 to 16
         const float WingWidth = 40f;
 
         static readonly Color DoorColor = new Color(0.17f, 0.14f, 0.13f);
@@ -47,13 +51,14 @@ namespace ShatteredAge.EditorTools
         static readonly Color HazardColor = new Color(0.62f, 0.12f, 0.2f);
         static readonly Color CurrencyColor = new Color(1f, 0.82f, 0.25f);
         static readonly Color PickupColor = new Color(0.45f, 1f, 0.85f);
+        static readonly Color WeakFloorColor = new Color(0.58f, 0.5f, 0.4f);
 
         [MenuItem("Tools/Shattered Age/Rebuild Testing Ground")]
         public static void Build()
         {
             SandboxBuilder.SharedAssets shared = SandboxBuilder.EnsureSharedAssets();
             RoomTransitionChannel channel = EnsureChannel();
-            AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings(), EnsureDashSettings());
+            AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings(), EnsureDashSettings(), EnsureSlamSettings());
             AddMissingEnemyRoomParts();
 
             var scenes = new List<string> { CoreScenePath };
@@ -63,6 +68,9 @@ namespace ShatteredAge.EditorTools
             scenes.Add(BuildRoom(EnemiesWing, WingWidth, shared, channel, BuildEnemiesWing));
             scenes.Add(BuildRoom(WorldWing, WingWidth, shared, channel, BuildWorldWing));
             scenes.Add(BuildRoom(DashRoom, 52f, shared, channel, BuildDashRoom));
+            scenes.Add(BuildRoom(WallJumpRoom, 34f, shared, channel, BuildWallJumpRoom, height: 30f));
+            scenes.Add(BuildRoom(DoubleJumpRoom, 40f, shared, channel, BuildDoubleJumpRoom));
+            scenes.Add(BuildRoom(DownSlamRoom, 36f, shared, channel, BuildDownSlamRoom));
             BuildCoreScene(shared.Player, channel); // last, so the editor ends with Core open, ready to play
 
             BuildList.PutFirst(scenes);
@@ -102,6 +110,12 @@ namespace ShatteredAge.EditorTools
 
             r.Door(10f, new RoomTransitionRequest(DashRoom, "from-movement"));
             r.Spawn("from-dash", 10f);
+            r.Door(16f, new RoomTransitionRequest(WallJumpRoom, "from-movement"));
+            r.Spawn("from-walljump", 16f);
+            r.Door(22f, new RoomTransitionRequest(DoubleJumpRoom, "from-movement"));
+            r.Spawn("from-doublejump", 22f);
+            r.Door(28f, new RoomTransitionRequest(DownSlamRoom, "from-movement"));
+            r.Spawn("from-downslam", 28f);
 
             // Ledges for feeling jump height: 1.5 is easy, 3 needs an almost full jump.
             r.Block("Ledge_Top1.5", 31f, 34f, 0f, 1.5f, SandboxBuilder.PlatformColor);
@@ -146,6 +160,61 @@ namespace ShatteredAge.EditorTools
             r.Enemy("Crawler_Platform", new Vector2(23f, 3.02f));
         }
 
+        /// <summary>
+        /// Wall jump: a shaft 3 units wide and about 24 tall, entered through a gap at the bottom of its left wall.
+        /// Zigzagging up it is the fast way to the top ledge, which has a rest point. The room's own left wall is a
+        /// single-wall climb (slower, steer back after each kick) to a ledge at 18. Dropping back down the shaft
+        /// leads to the door, so nothing can trap the player.
+        /// </summary>
+        static void BuildWallJumpRoom(RoomBuild r)
+        {
+            r.Shell(leftOpen: false, rightOpen: false);
+            r.Door(4f, new RoomTransitionRequest(MovementWing, "from-walljump"));
+            r.Spawn("from-movement", 4f, isDefault: true);
+            r.Pickup(8f, AbilityId.WallJump);
+
+            r.Block("Ledge_SingleWallClimb", 1f, 5f, 18f, 18.5f, SandboxBuilder.PlatformColor);
+            r.Block("Shaft_LeftWall", 13f, 14f, 3f, 27f, SandboxBuilder.PlatformColor); // gap below it is the way in
+            r.Block("Upper_Block", 17f, 33f, 0f, 24f, SandboxBuilder.GroundColor);     // its left face is the shaft's right wall
+            r.Spawn("top", 28f, 24f);
+            r.RestPoint(28f, "top", 24f);
+        }
+
+        /// <summary>
+        /// Double jump: a step 5 units tall (one jump reaches about 3, two about 6), then a platform at 9 that only a
+        /// double jump from the step reaches. The way back is over the same step.
+        /// </summary>
+        static void BuildDoubleJumpRoom(RoomBuild r)
+        {
+            r.Shell(leftOpen: false, rightOpen: false);
+            r.Door(4f, new RoomTransitionRequest(MovementWing, "from-doublejump"));
+            r.Spawn("from-movement", 4f, isDefault: true);
+            r.Pickup(8f, AbilityId.DoubleJump);
+
+            r.Block("Step_Top5", 14f, 24f, 0f, 5f, SandboxBuilder.GroundColor);
+            r.Block("Platform_Top9", 30f, 35f, 8.5f, 9f, SandboxBuilder.PlatformColor);
+        }
+
+        /// <summary>
+        /// Down slam: steps up to a deck (top 5) over a closed chamber. Part of the deck is a weak floor that only the
+        /// slam breaks (it stays broken). Inside the chamber is a Crawler, and a step under the hole is the way back up.
+        /// </summary>
+        static void BuildDownSlamRoom(RoomBuild r)
+        {
+            r.Shell(leftOpen: false, rightOpen: false);
+            r.Door(4f, new RoomTransitionRequest(MovementWing, "from-downslam"));
+            r.Spawn("from-movement", 4f, isDefault: true);
+            r.Pickup(8f, AbilityId.DownSlam);
+
+            r.Block("Step_Top2.5", 12f, 15f, 0f, 2.5f, SandboxBuilder.PlatformColor);
+            r.Block("Chamber_LeftWall", 18f, 19f, 0f, 4.5f, SandboxBuilder.GroundColor);
+            r.Block("Deck_Left", 18f, 23f, 4.5f, 5f, SandboxBuilder.GroundColor);
+            r.WeakFloor("Deck_Weak", 23f, 29f, 4.5f, 5f);
+            r.Block("Deck_Right", 29f, 35f, 4.5f, 5f, SandboxBuilder.GroundColor);
+            r.Block("Chamber_StepUnderHole", 25f, 27f, 0f, 2.5f, SandboxBuilder.PlatformColor);
+            r.Enemy("Crawler_Chamber", new Vector2(32f, 0.02f));
+        }
+
         static void BuildWorldWing(RoomBuild r)
         {
             r.Shell(leftOpen: false, rightOpen: false, (24f, 28f)); // a pit at x = 24..28
@@ -161,7 +230,7 @@ namespace ShatteredAge.EditorTools
         }
 
         static string BuildRoom(string name, float width, SandboxBuilder.SharedAssets shared,
-            RoomTransitionChannel channel, Action<RoomBuild> content)
+            RoomTransitionChannel channel, Action<RoomBuild> content, float height = RoomHeight)
         {
             string path = $"{RoomsFolder}/{name}.unity";
             Scene scene = OpenFreshScene(path, keepCamera: false, keepLight: true);
@@ -172,11 +241,11 @@ namespace ShatteredAge.EditorTools
             var room = root.AddComponent<Room>();
             var bounds = root.AddComponent<BoxCollider2D>();
             bounds.isTrigger = true;
-            bounds.offset = new Vector2(width * 0.5f, (RoomHeight - 2f) * 0.5f); // y from -2 to RoomHeight
-            bounds.size = new Vector2(width, RoomHeight + 2f);
+            bounds.offset = new Vector2(width * 0.5f, (height - 2f) * 0.5f); // y from -2 to height
+            bounds.size = new Vector2(width, height + 2f);
             room.Bounds = bounds;
 
-            var build = new RoomBuild(name, room, width, shared, channel);
+            var build = new RoomBuild(name, room, width, height, shared, channel);
             content(build);
             room.DefaultSpawn = build.DefaultSpawn;
 
@@ -303,6 +372,17 @@ namespace ShatteredAge.EditorTools
             return settings;
         }
 
+        static PlayerDownSlamSettings EnsureSlamSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<PlayerDownSlamSettings>(SlamSettingsPath);
+            if (settings != null) return settings;
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(SlamSettingsPath));
+            settings = ScriptableObject.CreateInstance<PlayerDownSlamSettings>();
+            settings.targetLayers = LayerMask.GetMask("Enemy", "Ground"); // Ground for weak floors
+            AssetDatabase.CreateAsset(settings, SlamSettingsPath);
+            return settings;
+        }
+
         static PlayerHealingSettings EnsureHealingSettings()
         {
             var settings = AssetDatabase.LoadAssetAtPath<PlayerHealingSettings>(HealingSettingsPath);
@@ -321,7 +401,7 @@ namespace ShatteredAge.EditorTools
 
         /// <summary>Adds the interactor, healing, safe-ground tracking, abilities, dash and the room respawn hook to the Player prefab if missing.</summary>
         static void AddMissingPlayerRoomParts(RoomTransitionChannel channel, EventChannel rested, PlayerHealingSettings healingSettings,
-            PlayerDashSettings dashSettings)
+            PlayerDashSettings dashSettings, PlayerDownSlamSettings slamSettings)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
             try
@@ -348,6 +428,9 @@ namespace ShatteredAge.EditorTools
 
                 if (!root.TryGetComponent(out PlayerDash dash)) dash = root.AddComponent<PlayerDash>();
                 if (dash.Settings == null) dash.Settings = dashSettings;
+
+                if (!root.TryGetComponent(out PlayerDownSlam slam)) slam = root.AddComponent<PlayerDownSlam>();
+                if (slam.Settings == null) slam.Settings = slamSettings;
 
                 PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
             }
@@ -404,6 +487,7 @@ namespace ShatteredAge.EditorTools
             const float ExitOpening = 4f; // height of an open edge, enough for the 1.9-unit player
 
             public readonly float Width;
+            public readonly float Height;
             public RoomSpawnPoint DefaultSpawn { get; private set; }
 
             readonly string roomName;
@@ -415,11 +499,13 @@ namespace ShatteredAge.EditorTools
             readonly RoomTransitionChannel channel;
             readonly int ground;
 
-            public RoomBuild(string roomName, Room room, float width, SandboxBuilder.SharedAssets shared, RoomTransitionChannel channel)
+            public RoomBuild(string roomName, Room room, float width, float height, SandboxBuilder.SharedAssets shared,
+                RoomTransitionChannel channel)
             {
                 this.roomName = roomName;
                 this.room = room;
                 Width = width;
+                Height = height;
                 this.shared = shared;
                 this.channel = channel;
                 ground = LayerMask.NameToLayer("Ground");
@@ -445,9 +531,9 @@ namespace ShatteredAge.EditorTools
                     floorStart = right;
                 }
                 Block(floorGaps.Length == 0 ? "Floor" : "Floor_" + part, floorStart, Width, -2f, 0f, c);
-                Block("Ceiling", 0f, Width, RoomHeight - 1f, RoomHeight, c);
-                Block("Wall_Left", 0f, 1f, leftOpen ? ExitOpening : 0f, RoomHeight - 1f, c);
-                Block("Wall_Right", Width - 1f, Width, rightOpen ? ExitOpening : 0f, RoomHeight - 1f, c);
+                Block("Ceiling", 0f, Width, Height - 1f, Height, c);
+                Block("Wall_Left", 0f, 1f, leftOpen ? ExitOpening : 0f, Height - 1f, c);
+                Block("Wall_Right", Width - 1f, Width, rightOpen ? ExitOpening : 0f, Height - 1f, c);
 
                 // Invisible stoppers past an open edge, so the player can't walk off the room's end.
                 if (leftOpen) Stopper("Stopper_Left", -1f);
@@ -492,23 +578,24 @@ namespace ShatteredAge.EditorTools
                 sprite.sortingOrder = -1;
             }
 
-            public void Spawn(string id, float x, bool isDefault = false)
+            /// <summary>A spawn point with feet at (x, floor), the floor being y = 0 unless given.</summary>
+            public void Spawn(string id, float x, float floor = 0f, bool isDefault = false)
             {
                 var go = new GameObject("Spawn_" + id);
                 go.transform.SetParent(room.transform, false);
-                go.transform.position = new Vector3(x, 0.02f, 0f);
+                go.transform.position = new Vector3(x, floor + 0.02f, 0f);
                 var spawn = go.AddComponent<RoomSpawnPoint>();
                 spawn.Id = id;
                 spawns[id] = spawn;
                 if (isDefault) DefaultSpawn = spawn;
             }
 
-            /// <summary>A rest point standing at the spawn point <paramref name="spawnId"/> (create the spawn first).</summary>
-            public void RestPoint(float x, string spawnId)
+            /// <summary>A rest point standing on <paramref name="floor"/> at the spawn point <paramref name="spawnId"/> (create the spawn first).</summary>
+            public void RestPoint(float x, string spawnId, float floor = 0f)
             {
                 var go = new GameObject("RestPoint") { layer = LayerMask.NameToLayer("Interactable") };
                 go.transform.SetParent(level, false);
-                go.transform.position = new Vector3(x, 0f, 0f);
+                go.transform.position = new Vector3(x, floor, 0f);
                 var trigger = go.AddComponent<BoxCollider2D>();
                 trigger.isTrigger = true;
                 trigger.size = new Vector2(2f, 3f);
@@ -569,6 +656,29 @@ namespace ShatteredAge.EditorTools
                 sprite.color = PickupColor;
                 sprite.sortingLayerName = "Effects";
                 go.AddComponent<AbilityPickup>().Configure(ability, sprite, LayerMask.GetMask("Player"));
+            }
+
+            /// <summary>
+            /// A floor block that the down slam breaks: Ground layer, 1 HP, and remembered as broken for good
+            /// (id "&lt;room&gt;/&lt;name&gt;").
+            /// </summary>
+            public void WeakFloor(string name, float xMin, float xMax, float yMin, float yMax)
+            {
+                var size = new Vector2(xMax - xMin, yMax - yMin);
+                var go = new GameObject(name) { layer = ground };
+                go.transform.SetParent(level, false);
+                go.transform.position = new Vector3((xMin + xMax) * 0.5f, (yMin + yMax) * 0.5f, 0f);
+                go.AddComponent<BoxCollider2D>().size = size;
+                var sprite = go.AddComponent<SpriteRenderer>();
+                sprite.sprite = shared.Square;
+                sprite.drawMode = SpriteDrawMode.Tiled;
+                sprite.size = size;
+                sprite.color = WeakFloorColor;
+                sprite.sortingLayerName = "Midground";
+                go.AddComponent<Health>().Configure(1, 0f);
+                go.AddComponent<PersistentId>().Id = roomName + "/" + name;
+                go.AddComponent<StayDefeatedUntilRest>().Permanent = true;
+                go.AddComponent<global::ShatteredAge.World.WeakFloor>();
             }
 
             /// <summary>A Crawler with a stable id ("&lt;room&gt;/&lt;name&gt;") so it stays defeated until the player rests.</summary>
