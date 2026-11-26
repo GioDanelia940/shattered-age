@@ -23,6 +23,7 @@ namespace ShatteredAge.Player
         PlayerDownSlam slam;
         PlayerAbilities abilities;
         PlayerGuard guard;
+        PlayerRanged ranged;
         InputActionMap map;
         InputAction move;
         InputAction jump;
@@ -31,6 +32,7 @@ namespace ShatteredAge.Player
         InputAction heal;
         InputAction dashAction;
         InputAction parry;
+        InputAction rangedAction;
 
         void Awake()
         {
@@ -42,6 +44,7 @@ namespace ShatteredAge.Player
             TryGetComponent(out slam);
             TryGetComponent(out abilities);
             TryGetComponent(out guard);
+            TryGetComponent(out ranged);
 
             InputActionAsset asset = actions != null ? actions : InputSystem.actions;
             if (asset == null)
@@ -59,6 +62,7 @@ namespace ShatteredAge.Player
             heal = map.FindAction("Heal", throwIfNotFound: false);
             dashAction = map.FindAction("Dash", throwIfNotFound: false);
             parry = map.FindAction("Parry", throwIfNotFound: false);
+            rangedAction = map.FindAction("Ranged", throwIfNotFound: false);
         }
 
         void OnEnable() => map?.Enable();
@@ -95,6 +99,7 @@ namespace ShatteredAge.Player
             if (interactor != null && interact != null && interact.WasPressedThisFrame()) interactor.PressInteract();
             if (healing != null && heal != null && heal.WasPressedThisFrame()) healing.PressHeal();
             if (dashAction != null && dashAction.WasPressedThisFrame()) PressDashOrSlam();
+            if (ranged != null && rangedAction != null && rangedAction.WasPressedThisFrame()) ranged.PressShoot();
             if (guard != null && parry != null)
             {
                 guard.ParryHeld = parry.IsPressed();

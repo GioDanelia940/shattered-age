@@ -59,6 +59,8 @@ namespace ShatteredAge.DebugTools
             if (session != null)
             {
                 if (GUILayout.Button("+100 currency")) session.AddCurrency(100);
+                if (playerHealth != null && playerHealth.TryGetComponent(out ShatteredAge.Player.PlayerRanged ranged) && GUILayout.Button("Fill shot meter"))
+                    ranged.AddMeter(1f);
                 GUILayout.Label("Abilities");
                 foreach (AbilityId ability in Enum.GetValues(typeof(AbilityId)))
                 {

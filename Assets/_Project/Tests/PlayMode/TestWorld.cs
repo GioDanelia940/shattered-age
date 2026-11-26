@@ -25,6 +25,7 @@ namespace ShatteredAge.Tests
         public PlayerDash Dash;
         public PlayerDownSlam Slam;
         public PlayerGuard Guard;
+        public PlayerRanged Ranged;
         public Health Health;
         public Rigidbody2D Body;
 
@@ -50,6 +51,7 @@ namespace ShatteredAge.Tests
         public readonly PlayerDashSettings Dash;
         public readonly PlayerDownSlamSettings Slam;
         public readonly PlayerGuardSettings Guard;
+        public readonly PlayerRangedSettings Ranged;
 
         /// <summary>Abilities the next created players have (no GameSession). Empty by default: plain movement.</summary>
         public readonly List<AbilityId> PlayerAbilities = new List<AbilityId>();
@@ -76,6 +78,9 @@ namespace ShatteredAge.Tests
             Slam = Track(ScriptableObject.CreateInstance<PlayerDownSlamSettings>());
             Slam.targetLayers = (1 << EnemyLayer) | (1 << GroundLayer);
             Guard = Track(ScriptableObject.CreateInstance<PlayerGuardSettings>());
+            Ranged = Track(ScriptableObject.CreateInstance<PlayerRangedSettings>());
+            Ranged.targetLayers = 1 << EnemyLayer;
+            Ranged.blockingLayers = 1 << GroundLayer;
         }
 
         /// <summary>Destroys every object and asset this world created.</summary>
@@ -144,6 +149,10 @@ namespace ShatteredAge.Tests
             slam.Settings = Slam;
             var guard = go.AddComponent<PlayerGuard>();
             guard.Settings = Guard;
+            var ranged = go.AddComponent<PlayerRanged>();
+            ranged.Settings = Ranged;
+            ranged.ShotPrefab = CreatePlayerShotTemplate();
+            ranged.Fired += shot => Track(shot.gameObject);
             go.SetActive(true);
 
             return new TestPlayer
@@ -159,6 +168,7 @@ namespace ShatteredAge.Tests
                 Dash = dash,
                 Slam = slam,
                 Guard = guard,
+                Ranged = ranged,
                 Health = health,
                 Body = go.GetComponent<Rigidbody2D>(),
             };
@@ -267,6 +277,21 @@ namespace ShatteredAge.Tests
             circle.radius = 0.25f;
             go.AddComponent<Health>().Configure(1, 0f);
             return go.AddComponent<Projectile>();
+        }
+
+        /// <summary>An inactive player-shot template (a trigger on PlayerHitbox, 0.75 s lifetime, about 12 units at default speed).</summary>
+        public Projectile CreatePlayerShotTemplate()
+        {
+            var go = Track(new GameObject("TestPlayerShot") { layer = LayerMask.NameToLayer("PlayerHitbox") });
+            go.SetActive(false);
+            go.AddComponent<Rigidbody2D>();
+            var circle = go.AddComponent<CircleCollider2D>();
+            circle.isTrigger = true;
+            circle.radius = 0.25f;
+            go.AddComponent<Health>().Configure(1, 0f);
+            var shot = go.AddComponent<Projectile>();
+            shot.Configure(1, 0.75f);
+            return shot;
         }
 
         /// <summary>A Shooter (3 HP) that fires clones of <paramref name="shot"/>; every shot it fires is tracked for cleanup.</summary>

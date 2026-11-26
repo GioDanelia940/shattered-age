@@ -56,7 +56,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
   - `Launch(velocity, source, targets, blockers)`.
   - Each step it moves, then uses physics queries: blockers break it; the first Health on its target layers takes `damage`, and the shot is used up.
   - When a hit on a target comes back `Parried`, the shot reflects (`Reflect(newTargets, reflector)`) at the layer of whoever fired it. `Velocity`, `Source`, `IsReflected`.
-  - Its lifetime ends it.
+  - Its lifetime ends it. `Configure(damage, lifetime)` for builders and tests.
 - Depends on: Core only.
 
 ### Player (built: movement, attack, healing, damage response; planned: abilities)
@@ -79,12 +79,15 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
   - **Blocking** sets `controller.SpeedMultiplier` and `combat.Suppressed`. Front hits are reduced by `blockDamageReduction`, with a push back.
   - **Perfect parry:** a press within `parryWindow` before a front hit parries it. The source's `IParryable`s are stunned, and its `Health` is made vulnerable (`stunnedDamageMultiplier`).
   - Events `Blocked`, `Parried`. It sets `Health.Guard`.
+- `PlayerRanged`: intent `PressShoot()`. Fires a clone of `ShotPrefab` (`Prefabs/Combat/PlayerShot.prefab`, PlayerHitbox layer) the way the player faces.
+  - The `Meter` (0 to 1) fills by `meterPerHit` on `PlayerCombat.HitLanded`; a shot costs `meterPerShot`.
+  - `ShotsAvailable`, `ShotsMax`, `AddMeter`; event `Fired`. Settings: `PlayerRangedSettings`.
 - `PlayerSafeGround`: `LastSafePosition`, updated while grounded, with ground under the centre and no hazard overlap.
 - `PlayerAbilities`: `Has(AbilityId)`. It uses the session's unlocks when a `GameSession` runs, otherwise its own list (`SetWithoutSession`; the prefab lists every ability, for the sandbox).
 - `PlayerDash`: intent `PressDash()`. Dashes `distance` in `duration` (no gravity, held direction or facing), invulnerable for `invulnerableSeconds`, with a cooldown, and `airDashes` per time in the air (refilled on landing or with `RefillAirDashes()`). It needs the Dash ability and stops when hit. `IsDashing`, `AirDashesLeft`, `Direction`; events `DashStarted`, `DashEnded`. Settings: `PlayerDashSettings` (`Settings/Player/PlayerDashSettings.asset`).
 - `PlayerDownSlam`: intent `PressSlam()`, in the air only. Plunges at `plungeSpeed` through the controller override. On landing, everything in `impactSize` on `targetLayers` (Enemy, plus Ground for weak floors) takes `damage` once, then the input locks for `recoverySeconds`. It needs the DownSlam ability and stops when hit. `IsSlamming`, `IsRecovering`; events `SlamStarted`, `SlamLanded(count)`. Settings: `PlayerDownSlamSettings`. Its hits are tagged `Heavy | FromAbove`. `PlayerInputReader` sends Down + Dash in the air here when the player has the slam, and to the dash otherwise.
 - `PlayerInteractor`: intent `PressInteract()`. On the next physics step it uses the nearest `IInteractable` trigger it overlaps on `InteractableLayers`.
-- `PlayerInputReader`: the only device reader (D1). Reads the `Gameplay` map: Move, Jump (K / Space / south button), Attack (J), Dash (Left Shift / right trigger), Parry (L / left trigger), Interact (E), Heal (Q / left shoulder). Map and Pause exist but aren't wired yet.
+- `PlayerInputReader`: the only device reader (D1). Reads the `Gameplay` map: Move, Jump (K / Space / south button), Attack (J), Dash (Left Shift / right trigger), Parry (L / left trigger), Ranged (I / right shoulder), Interact (E), Heal (Q / left shoulder). Map and Pause exist but aren't wired yet.
 - Abilities: unlocks live in `GameSession`. Bursts (dash, slam) are separate components that use the controller override; jump-family abilities (wall jump, double jump) go in the controller's jump logic. The `new-ability` skill has the recipe.
 - Depends on: Combat, Core.
 

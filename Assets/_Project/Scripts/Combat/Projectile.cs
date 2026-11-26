@@ -35,6 +35,13 @@ namespace ShatteredAge.Combat
         float age;
         bool spent;
 
+        /// <summary>Set up from code (tests, builders): damage, and seconds before it disappears (its range is speed times this).</summary>
+        public void Configure(int shotDamage, float seconds)
+        {
+            damage = Mathf.Max(0, shotDamage);
+            lifetime = Mathf.Max(0.1f, seconds);
+        }
+
         /// <summary>Sends it flying. Called by whoever spawns it.</summary>
         public void Launch(Vector2 velocity, GameObject source, LayerMask targets, LayerMask blockers)
         {

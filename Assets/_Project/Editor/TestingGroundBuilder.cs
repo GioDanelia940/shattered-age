@@ -33,6 +33,8 @@ namespace ShatteredAge.EditorTools
         const string DashSettingsPath = Root + "/Settings/Player/PlayerDashSettings.asset";
         const string SlamSettingsPath = Root + "/Settings/Player/PlayerDownSlamSettings.asset";
         const string GuardSettingsPath = Root + "/Settings/Player/PlayerGuardSettings.asset";
+        const string RangedSettingsPath = Root + "/Settings/Player/PlayerRangedSettings.asset";
+        const string PlayerShotPrefabPath = Root + "/Prefabs/Combat/PlayerShot.prefab";
         const string ChargerPrefabPath = Root + "/Prefabs/Enemies/Charger.prefab";
         const string ShooterPrefabPath = Root + "/Prefabs/Enemies/Shooter.prefab";
         const string ArmouredPrefabPath = Root + "/Prefabs/Enemies/Armoured.prefab";
@@ -64,6 +66,7 @@ namespace ShatteredAge.EditorTools
         static readonly Color ArmouredColor = new Color(0.45f, 0.5f, 0.6f);
         static readonly Color ArmourPlateColor = new Color(0.25f, 0.28f, 0.34f);
         static readonly Color EnemyShotColor = new Color(1f, 0.45f, 0.2f);
+        static readonly Color PlayerShotColor = new Color(0.45f, 0.95f, 1f);
 
         [MenuItem("Tools/Shattered Age/Rebuild Testing Ground")]
         public static void Build()
@@ -72,6 +75,7 @@ namespace ShatteredAge.EditorTools
             RoomTransitionChannel channel = EnsureChannel();
             AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings(), EnsureDashSettings(), EnsureSlamSettings(),
                 EnsureGuardSettings(), shared.Square);
+            AddMissingPlayerRanged(EnsureRangedSettings(), EnsurePlayerShotPrefab(shared.Square));
             AddMissingEnemyRoomParts();
             EnsureChargerPrefab(shared.Square);
             EnsureShooterPrefab(shared.Square, EnsureEnemyShotPrefab(shared.Square));
@@ -336,6 +340,7 @@ namespace ShatteredAge.EditorTools
             var hudSo = new SerializedObject(hud);
             hudSo.FindProperty("playerHealth").objectReferenceValue = health;
             hudSo.FindProperty("playerHealing").objectReferenceValue = player.GetComponent<PlayerHealing>();
+            hudSo.FindProperty("playerRanged").objectReferenceValue = player.GetComponent<PlayerRanged>();
             hudSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Dropped currency waits here; it lives in Core so it survives room loads.
@@ -390,6 +395,62 @@ namespace ShatteredAge.EditorTools
             settings = ScriptableObject.CreateInstance<PlayerDashSettings>();
             AssetDatabase.CreateAsset(settings, DashSettingsPath);
             return settings;
+        }
+
+        static PlayerRangedSettings EnsureRangedSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<PlayerRangedSettings>(RangedSettingsPath);
+            if (settings != null) return settings;
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(RangedSettingsPath));
+            settings = ScriptableObject.CreateInstance<PlayerRangedSettings>();
+            settings.targetLayers = LayerMask.GetMask("Enemy");
+            settings.blockingLayers = LayerMask.GetMask("Ground");
+            AssetDatabase.CreateAsset(settings, RangedSettingsPath);
+            return settings;
+        }
+
+        /// <summary>The player's shot: a trigger on PlayerHitbox, 0.75 s lifetime (about 12 units at 16 units/s). Kept if it exists.</summary>
+        static Projectile EnsurePlayerShotPrefab(Sprite square)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerShotPrefabPath);
+            if (existing != null) return existing.GetComponent<Projectile>();
+
+            var root = new GameObject("PlayerShot") { layer = LayerMask.NameToLayer("PlayerHitbox") };
+            root.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
+            var circle = root.AddComponent<CircleCollider2D>();
+            circle.isTrigger = true;
+            circle.radius = 0.25f;
+            root.AddComponent<Health>().Configure(1, 0f);
+            root.AddComponent<Projectile>().Configure(1, 0.75f);
+            var sprite = new GameObject("Visual").AddComponent<SpriteRenderer>();
+            sprite.transform.SetParent(root.transform, false);
+            sprite.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            sprite.transform.localScale = new Vector3(0.4f, 0.4f, 1f);
+            sprite.sprite = square;
+            sprite.color = PlayerShotColor;
+            sprite.sortingLayerName = "Effects";
+
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(PlayerShotPrefabPath));
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PlayerShotPrefabPath);
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<Projectile>();
+        }
+
+        /// <summary>Adds the ranged attack to the Player prefab if missing.</summary>
+        static void AddMissingPlayerRanged(PlayerRangedSettings settings, Projectile shot)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
+            try
+            {
+                if (!root.TryGetComponent(out PlayerRanged ranged)) ranged = root.AddComponent<PlayerRanged>();
+                if (ranged.Settings == null) ranged.Settings = settings;
+                if (ranged.ShotPrefab == null) ranged.ShotPrefab = shot;
+                PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
         }
 
         static PlayerGuardSettings EnsureGuardSettings()

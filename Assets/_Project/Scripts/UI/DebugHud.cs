@@ -13,6 +13,7 @@ namespace ShatteredAge.UI
     {
         [SerializeField] Health playerHealth;
         [SerializeField] PlayerHealing playerHealing;
+        [SerializeField] PlayerRanged playerRanged;
         [SerializeField] bool showControls = true;
 
         GUIStyle big;
@@ -28,6 +29,8 @@ namespace ShatteredAge.UI
                 string hp = playerHealth.IsDead ? "DEAD" : $"HP {playerHealth.Current} / {playerHealth.Max}";
                 if (playerHealing != null)
                     hp += $"    Heals {playerHealing.Charges} / {playerHealing.MaxCharges}" + (playerHealing.IsHealing ? "  (healing...)" : "");
+                if (playerRanged != null)
+                    hp += $"    Shots {playerRanged.ShotsAvailable} / {playerRanged.ShotsMax}";
                 GUI.Label(new Rect(24, 16, 900, 40), hp, big);
             }
 
@@ -51,7 +54,7 @@ namespace ShatteredAge.UI
             if (showControls)
             {
                 GUI.Label(new Rect(24, y, 1100, 24),
-                    "Move: A/D or arrows   Jump: K or Space   Attack: J (hold W/S to aim; hold J to charge)   Dash: Shift (+Down in the air: slam)   Parry: L (hold to block)   Interact: E   Heal: Q",
+                    "Move: A/D or arrows   Jump: K or Space   Attack: J (hold W/S to aim; hold J to charge)   Dash: Shift (+Down in the air: slam)   Parry: L (hold to block)   Shoot: I   Interact: E   Heal: Q",
                     small);
             }
         }

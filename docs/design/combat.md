@@ -37,7 +37,9 @@ Already built: a directional melee attack (forward; up; down in the air) dealing
 
 ## Ranged attack: a projectile
 
+*Built 2026-11-26* (`PlayerRanged`, tuned in `Settings/Player/PlayerRangedSettings.asset`). Shoot is on I, or the right shoulder on a gamepad (user's choice). Shots are `Prefabs/Combat/PlayerShot.prefab`: cyan diamonds, 16 units/s for 0.75 s (about 12 units). The HUD shows "Shots n / 3", and the debug menu can fill the meter. Armour blocks shots from the front, because they aren't heavy.
+
 - **Numbers:** a straight shot of about 12 units, dealing 1 damage. It hits switches and enemies out of reach.
 - **A meter filled by hits** (user's choice): each melee hit that lands fills a sixth of the meter, and a shot costs a third, so 2 hits pay for a shot and the meter holds 3. Resting doesn't refill it.
-- **Input:** still open; the user picks the button when the ranged attack is built.
+- **Input:** I, or the right shoulder (user's choice).
 - **Feedback:** a muzzle flash and a trail.

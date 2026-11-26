@@ -48,7 +48,7 @@ Before each ability is built, it gets an entry in `abilities.md` with its number
    3. block and perfect parry (done 2026-11-26);
    4. charged attack (done 2026-11-26);
    5. Armoured (done 2026-11-26, in the combat wing);
-   6. ranged attack (meter);
+   6. ranged attack (meter; done 2026-11-26);
    7. Flyer.
 
    New enemies go in the enemies wing; the combat moves get rooms off the combat wing.
