@@ -144,7 +144,7 @@ namespace ShatteredAge.Player
             {
                 Health target = CombatQueries.FindHealth(overlaps[i]);
                 if (target == null || target == health || !hit.Add(target)) continue;
-                target.TryTakeDamage(new DamageInfo(settings.damage, feet, gameObject));
+                target.TryTakeDamage(new DamageInfo(settings.damage, feet, gameObject, false, HitTags.Heavy | HitTags.FromAbove));
             }
             return hit.Count;
         }

@@ -87,7 +87,11 @@ namespace ShatteredAge.Player
             controller.MoveInput = move.ReadValue<Vector2>();
             controller.JumpHeld = jump.IsPressed();
             if (jump.WasPressedThisFrame()) controller.PressJump();
-            if (combat != null && attack != null && attack.WasPressedThisFrame()) combat.PressAttack();
+            if (combat != null && attack != null)
+            {
+                combat.AttackHeld = attack.IsPressed();
+                if (attack.WasPressedThisFrame()) combat.PressAttack();
+            }
             if (interactor != null && interact != null && interact.WasPressedThisFrame()) interactor.PressInteract();
             if (healing != null && heal != null && heal.WasPressedThisFrame()) healing.PressHeal();
             if (dashAction != null && dashAction.WasPressedThisFrame()) PressDashOrSlam();

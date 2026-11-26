@@ -474,6 +474,27 @@ namespace ShatteredAge.EditorTools
                 }
                 if (guard.Settings == null) guard.Settings = guardSettings;
 
+                // A glow behind the player while charging the heavy attack.
+                if (root.TryGetComponent(out PlayerCombat combat))
+                {
+                    var combatSo = new SerializedObject(combat);
+                    SerializedProperty glowProperty = combatSo.FindProperty("chargeVisual");
+                    if (glowProperty.objectReferenceValue == null)
+                    {
+                        var glow = new GameObject("ChargeGlow").AddComponent<SpriteRenderer>();
+                        glow.transform.SetParent(root.transform, false);
+                        glow.transform.localPosition = new Vector3(0f, 1f, 0f);
+                        glow.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                        glow.sprite = square;
+                        glow.color = new Color(1f, 0.85f, 0.35f, 0.3f);
+                        glow.sortingLayerName = "Characters";
+                        glow.sortingOrder = -1;
+                        glow.enabled = false;
+                        glowProperty.objectReferenceValue = glow;
+                        combatSo.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                }
+
                 PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
             }
             finally

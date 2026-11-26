@@ -21,6 +21,12 @@ Already built: a directional melee attack (forward; up; down in the air) dealing
 
 ## Charged attack: a slow, heavy hit
 
+*Built 2026-11-26* (in `PlayerCombat`, tuned in the Charged Attack section of `Settings/Player/PlayerCombatSettings.asset`).
+- The charge builds only after the normal swing ends, so a full charge takes about 0.3 + 0.6 s from the press.
+- A hit, a block or anything else that locks control cancels it.
+- Placeholder feedback: a glow behind the player that grows and turns bright when full.
+- Heavy hits are tagged `Heavy`, and down attacks `FromAbove` (the slam is both), for the Armoured enemy.
+
 - **Hold Attack** (user's choice):
   - Pressing Attack swings normally at once, so attacks stay responsive.
   - Keep holding and a charge builds (0.6 s); releasing a full charge swings a heavy hit.

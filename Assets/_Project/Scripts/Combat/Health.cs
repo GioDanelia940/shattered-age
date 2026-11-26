@@ -124,7 +124,7 @@ namespace ShatteredAge.Combat
             Current = Mathf.Max(0, Current - amount);
             invulnerableUntil = Time.time + invulnerabilityAfterHit;
             Changed?.Invoke(Current, maxHealth);
-            Damaged?.Invoke(amount == hit.Amount ? hit : new DamageInfo(amount, hit.SourcePosition, hit.Source, hit.ReturnsToSafeGround));
+            Damaged?.Invoke(amount == hit.Amount ? hit : hit.WithAmount(amount));
             if (Current == 0) Died?.Invoke();
             return outcome;
         }

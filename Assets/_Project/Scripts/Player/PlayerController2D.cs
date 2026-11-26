@@ -75,6 +75,9 @@ namespace ShatteredAge.Player
         /// <summary>Scales the top run speed (blocking moves at half speed). 1 = normal.</summary>
         public float SpeedMultiplier { get; set; } = 1f;
 
+        /// <summary>Scales the top run speed while charging an attack. Multiplies with <see cref="SpeedMultiplier"/>.</summary>
+        public float AttackSpeedMultiplier { get; set; } = 1f;
+
         /// <summary>True while knockback, <see cref="InputLocked"/> or a movement override is overriding player control.</summary>
         public bool IsControlLocked => controlLockTimer > 0f || InputLocked || IsOverridden;
 
@@ -212,7 +215,7 @@ namespace ShatteredAge.Player
             bool turningAround = inputX != 0f && Mathf.Abs(vx) > 0.01f && Mathf.Sign(vx) != inputX;
             float rate = inputX == 0f || turningAround ? decel : accel;
 
-            return Mathf.MoveTowards(vx, inputX * settings.maxRunSpeed * SpeedMultiplier, rate * dt);
+            return Mathf.MoveTowards(vx, inputX * settings.maxRunSpeed * SpeedMultiplier * AttackSpeedMultiplier, rate * dt);
         }
 
         /// <summary>
