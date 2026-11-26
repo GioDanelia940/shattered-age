@@ -28,6 +28,15 @@ namespace ShatteredAge.Enemies
 
         public int Direction { get; private set; } = 1;
 
+        /// <summary>While true, it doesn't walk or turn (another behaviour, like a lunge, is moving the body).</summary>
+        public bool Paused { get; set; }
+
+        /// <summary>True for a moment after being hit.</summary>
+        public bool IsStunned => stunTimer > 0f;
+
+        /// <summary>True if a wall is right ahead, or (when turning at ledges) the floor ends ahead.</summary>
+        public bool PathBlockedAhead => ShouldTurn();
+
         public LayerMask GroundLayers
         {
             get => groundLayers;
@@ -69,6 +78,7 @@ namespace ShatteredAge.Enemies
                 stunTimer -= Time.fixedDeltaTime;
                 return;
             }
+            if (Paused) return;
 
             bool grounded = IsGrounded();
             if (grounded && ShouldTurn())

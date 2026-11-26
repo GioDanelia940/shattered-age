@@ -209,6 +209,26 @@ namespace ShatteredAge.Tests
             return walker;
         }
 
+        /// <summary>A Charger: a walker (4 HP, contact damage) with the lunge attack, facing right.</summary>
+        public Lunger CreateCharger(Vector2 feet)
+        {
+            var go = Track(new GameObject("TestCharger") { layer = EnemyLayer });
+            go.SetActive(false);
+            go.transform.position = feet;
+            go.AddComponent<Rigidbody2D>().gravityScale = 4f;
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1.4f, 1f);
+            box.offset = new Vector2(0f, 0.5f);
+            go.AddComponent<Health>().Configure(4, 0f);
+            var walker = go.AddComponent<PatrolWalker>();
+            walker.GroundLayers = 1 << GroundLayer;
+            go.AddComponent<ContactDamage>().TargetLayers = 1 << PlayerLayer;
+            var lunger = go.AddComponent<Lunger>();
+            lunger.Configure(1 << PlayerLayer, 1 << GroundLayer);
+            go.SetActive(true);
+            return lunger;
+        }
+
         // ---------- Waiting (in physics steps) ----------
 
         /// <summary>Number of physics steps in <paramref name="seconds"/>.</summary>

@@ -42,7 +42,16 @@ Before each ability is built, it gets an entry in `abilities.md` with its number
    - Double jump: done 2026-11-26, in `TestingGround_DoubleJump` (a 5-unit step, a platform at 9).
    - Down slam: done 2026-11-26, in `TestingGround_DownSlam` (a weak floor in a deck over a chamber).
    - The `new-ability` skill was written right after dash.
-4. **Enemies, then combat:** enemies with telegraphed attacks first, because parry needs attacks to deflect. Then parry, charged attack and ranged attack.
+4. **Enemies, then combat** (specs in `enemies.md` and `combat.md`, decided 2026-11-26), in this order:
+   1. Charger (done 2026-11-26, in the enemies wing);
+   2. Shooter, with projectiles;
+   3. block and perfect parry;
+   4. charged attack;
+   5. Armoured;
+   6. ranged attack (meter);
+   7. Flyer.
+
+   New enemies go in the enemies wing; the combat moves get rooms off the combat wing.
 5. **World:** moving and crumbling platforms, then secrets (breakable walls, which the charged attack and down slam can also open).
 6. **Equippable skills and passives.**
 

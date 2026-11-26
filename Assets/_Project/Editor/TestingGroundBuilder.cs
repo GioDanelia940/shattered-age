@@ -4,6 +4,7 @@ using System.IO;
 using ShatteredAge.Combat;
 using ShatteredAge.Core;
 using ShatteredAge.DebugTools;
+using ShatteredAge.Enemies;
 using ShatteredAge.Player;
 using ShatteredAge.UI;
 using ShatteredAge.World;
@@ -31,6 +32,7 @@ namespace ShatteredAge.EditorTools
         const string HealingSettingsPath = Root + "/Settings/Player/PlayerHealingSettings.asset";
         const string DashSettingsPath = Root + "/Settings/Player/PlayerDashSettings.asset";
         const string SlamSettingsPath = Root + "/Settings/Player/PlayerDownSlamSettings.asset";
+        const string ChargerPrefabPath = Root + "/Prefabs/Enemies/Charger.prefab";
 
         public const string Hub = "TestingGround_Hub";
         public const string MovementWing = "TestingGround_Movement";
@@ -52,6 +54,8 @@ namespace ShatteredAge.EditorTools
         static readonly Color CurrencyColor = new Color(1f, 0.82f, 0.25f);
         static readonly Color PickupColor = new Color(0.45f, 1f, 0.85f);
         static readonly Color WeakFloorColor = new Color(0.58f, 0.5f, 0.4f);
+        static readonly Color ChargerColor = new Color(0.62f, 0.36f, 0.86f);
+        static readonly Color TelegraphColor = new Color(1f, 0.9f, 0.2f);
 
         [MenuItem("Tools/Shattered Age/Rebuild Testing Ground")]
         public static void Build()
@@ -60,6 +64,7 @@ namespace ShatteredAge.EditorTools
             RoomTransitionChannel channel = EnsureChannel();
             AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings(), EnsureDashSettings(), EnsureSlamSettings());
             AddMissingEnemyRoomParts();
+            EnsureChargerPrefab(shared.Square);
 
             var scenes = new List<string> { CoreScenePath };
             scenes.Add(BuildRoom(Hub, 60f, shared, channel, BuildHub));
@@ -155,6 +160,7 @@ namespace ShatteredAge.EditorTools
             r.Spawn("from-hub", 3f, isDefault: true);
 
             r.Block("Platform", 20f, 26f, 2.5f, 3f, SandboxBuilder.PlatformColor);
+            r.Charger("Charger_Floor", new Vector2(9f, 0.02f));
             r.Enemy("Crawler_Floor_1", new Vector2(16f, 0.02f));
             r.Enemy("Crawler_Floor_2", new Vector2(31f, 0.02f));
             r.Enemy("Crawler_Platform", new Vector2(23f, 3.02f));
@@ -457,6 +463,76 @@ namespace ShatteredAge.EditorTools
             }
         }
 
+        /// <summary>
+        /// The Charger (docs/design/enemies.md): a walker with a telegraphed lunge. Placeholder art: a purple body and a
+        /// yellow marker over its head during the windup. Kept if it exists; delete it to regenerate.
+        /// </summary>
+        static GameObject EnsureChargerPrefab(Sprite square)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(ChargerPrefabPath);
+            if (existing != null) return existing;
+
+            var root = new GameObject("Charger") { layer = LayerMask.NameToLayer("Enemy") };
+            var body = root.AddComponent<Rigidbody2D>();
+            body.gravityScale = 4f;
+            body.freezeRotation = true;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            var box = root.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1.4f, 1f);
+            box.offset = new Vector2(0f, 0.5f); // pivot at the feet
+            root.AddComponent<Health>().Configure(4, 0f);
+
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root.transform, false);
+            var bodySprite = new GameObject("Body").AddComponent<SpriteRenderer>();
+            bodySprite.transform.SetParent(visual, false);
+            bodySprite.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+            bodySprite.transform.localScale = new Vector3(1.4f, 1f, 1f);
+            bodySprite.sprite = square;
+            bodySprite.color = ChargerColor;
+            bodySprite.sortingLayerName = "Characters";
+            var eye = new GameObject("FacingMarker").AddComponent<SpriteRenderer>();
+            eye.transform.SetParent(visual, false);
+            eye.transform.localPosition = new Vector3(0.5f, 0.72f, 0f);
+            eye.transform.localScale = new Vector3(0.14f, 0.14f, 1f);
+            eye.sprite = square;
+            eye.color = new Color(0.12f, 0.1f, 0.1f);
+            eye.sortingLayerName = "Characters";
+            eye.sortingOrder = 1;
+
+            var telegraph = new GameObject("Telegraph").AddComponent<SpriteRenderer>();
+            telegraph.transform.SetParent(root.transform, false);
+            telegraph.transform.localPosition = new Vector3(0f, 1.6f, 0f);
+            telegraph.transform.localScale = new Vector3(0.25f, 0.55f, 1f);
+            telegraph.sprite = square;
+            telegraph.color = TelegraphColor;
+            telegraph.sortingLayerName = "Effects";
+            telegraph.gameObject.SetActive(false);
+
+            var walker = root.AddComponent<PatrolWalker>();
+            walker.GroundLayers = LayerMask.GetMask("Ground", "OneWayPlatform");
+            var walkerSo = new SerializedObject(walker);
+            walkerSo.FindProperty("visual").objectReferenceValue = visual;
+            walkerSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var contact = root.AddComponent<ContactDamage>();
+            contact.TargetLayers = LayerMask.GetMask("Player");
+            var contactSo = new SerializedObject(contact);
+            contactSo.FindProperty("area").objectReferenceValue = box;
+            contactSo.ApplyModifiedPropertiesWithoutUndo();
+
+            root.AddComponent<HitFlash>();
+            root.AddComponent<Lunger>().Configure(LayerMask.GetMask("Player"), LayerMask.GetMask("Ground"), telegraph.gameObject);
+            root.AddComponent<CurrencyReward>().Amount = 20;
+            root.AddComponent<PersistentId>();
+            root.AddComponent<StayDefeatedUntilRest>();
+
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(ChargerPrefabPath));
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, ChargerPrefabPath);
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
         /// <summary>Opens the scene (copying the URP 2D template if it doesn't exist) and removes everything but what to keep.</summary>
         static Scene OpenFreshScene(string path, bool keepCamera, bool keepLight)
         {
@@ -682,9 +758,15 @@ namespace ShatteredAge.EditorTools
             }
 
             /// <summary>A Crawler with a stable id ("&lt;room&gt;/&lt;name&gt;") so it stays defeated until the player rests.</summary>
-            public void Enemy(string name, Vector2 feet)
+            public void Enemy(string name, Vector2 feet) => Place(shared.Crawler, name, feet);
+
+            /// <summary>A Charger with a stable id.</summary>
+            public void Charger(string name, Vector2 feet) =>
+                Place(AssetDatabase.LoadAssetAtPath<GameObject>(ChargerPrefabPath), name, feet);
+
+            void Place(GameObject prefab, string name, Vector2 feet)
             {
-                GameObject enemy = SandboxBuilder.PlaceEnemy(shared.Crawler, actors, name, feet);
+                GameObject enemy = SandboxBuilder.PlaceEnemy(prefab, actors, name, feet);
                 if (!enemy.TryGetComponent(out PersistentId id)) return;
                 var so = new SerializedObject(id); // records a proper prefab-instance override
                 so.FindProperty("id").stringValue = roomName + "/" + name;

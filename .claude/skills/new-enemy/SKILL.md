@@ -39,7 +39,9 @@ Copy `PatrolWalker`'s shape:
 - **Sensing the world:** raycasts against a serialized `groundLayers` mask. For a wall, check the hit normal; for a ledge, probe ahead and down.
 - **Sensing the player:** a physics query on a serialized Player mask, such as `OverlapCircle` for range plus a raycast against ground for line of sight. Never reference Player types (`systems.md`).
 - **Attacks:**
-  - A phase enum (Idle, Windup, Active, Recovery) advanced in `FixedUpdate`, like `PlayerCombat`.
+  - Second reference: `Lunger` (the Charger). It adds an attack to a `PatrolWalker` through the walker's `Paused`, `IsStunned` and `PathBlockedAhead` hooks, rather than copying its patrol.
+  - A phase enum (Idle, Windup, Active, Recovery) advanced in `FixedUpdate`, like `PlayerCombat` and `Lunger`. End each timed phase when under half a step is left (`timer <= dt * 0.5f`).
+  - The placeholder telegraph is a bright child sprite (inactive) that the behaviour turns on during the windup.
   - A visible telegraph during Windup.
   - Hits through `Physics2D.OverlapBox` with the Player mask and `new DamageInfo(damage, sourcePosition, gameObject)`, once per attack (a `HashSet<Health>`, as in `PlayerCombat`).
   - Projectiles get their own component on layer EnemyHitbox (11), which collides only with Player.
@@ -50,7 +52,7 @@ Copy `PatrolWalker`'s shape:
 
 ## 4. Placeholder prefab (generated)
 
-Add `Ensure<Name>Prefab(Sprite square)` to `Editor/SandboxBuilder.cs` next to `EnsureCrawlerPrefab`, and mirror it:
+Add `Ensure<Name>Prefab(Sprite square)`, mirroring `EnsureCrawlerPrefab` (in `Editor/SandboxBuilder.cs`) or `EnsureChargerPrefab` (in `Editor/TestingGroundBuilder.cs`, where new enemies go). Place it in a room with a `RoomBuild` method like `r.Charger(name, feet)`, which loads the prefab by path and sets its `PersistentId`. The prefab needs:
 - **Root:** on the Enemy layer.
 - **`Rigidbody2D`:** `gravityScale` 4 for walkers (0 for flyers), `freezeRotation`, `Interpolate`.
 - **Body collider:** pivot at the feet, so the offset y is half the height.
