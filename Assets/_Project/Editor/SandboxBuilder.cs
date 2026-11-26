@@ -21,27 +21,51 @@ namespace ShatteredAge.EditorTools
     public static class SandboxBuilder
     {
         const string Root = "Assets/_Project";
-        const string SquareSpritePath = Root + "/Art/Placeholder/Square.png";
+        internal const string SquareSpritePath = Root + "/Art/Placeholder/Square.png";
         const string CapsuleSpritePath = Root + "/Art/Placeholder/Capsule.png";
         const string NoFrictionPath = Root + "/Settings/Physics/NoFriction.physicsMaterial2D";
         const string MovementSettingsPath = Root + "/Settings/Player/PlayerMovementSettings.asset";
         const string InputActionsPath = Root + "/Input/GameControls.inputactions";
         const string CombatSettingsPath = Root + "/Settings/Player/PlayerCombatSettings.asset";
-        const string PlayerPrefabPath = Root + "/Prefabs/Player/Player.prefab";
+        internal const string PlayerPrefabPath = Root + "/Prefabs/Player/Player.prefab";
         const string CrawlerPrefabPath = Root + "/Prefabs/Enemies/Crawler.prefab";
         public const string SandboxScenePath = Root + "/Scenes/Sandbox/MovementSandbox.unity";
-        const string SceneTemplatePath = "Assets/Settings/Scenes/URP2DSceneTemplate.unity";
+        internal const string SceneTemplatePath = "Assets/Settings/Scenes/URP2DSceneTemplate.unity";
 
         const int PixelsPerUnit = 128;
 
-        static readonly Color GroundColor = new Color(0.34f, 0.36f, 0.42f);
-        static readonly Color PlatformColor = new Color(0.47f, 0.52f, 0.62f);
+        internal static readonly Color GroundColor = new Color(0.34f, 0.36f, 0.42f);
+        internal static readonly Color PlatformColor = new Color(0.47f, 0.52f, 0.62f);
         static readonly Color PlayerColor = new Color(0.95f, 0.58f, 0.24f);
-        static readonly Color BackgroundColor = new Color(0.09f, 0.10f, 0.14f);
-        static readonly Color EnemyColor = new Color(0.86f, 0.30f, 0.32f);
+        internal static readonly Color BackgroundColor = new Color(0.09f, 0.10f, 0.14f);
+        internal static readonly Color EnemyColor = new Color(0.86f, 0.30f, 0.32f);
 
         [MenuItem("Tools/Shattered Age/Rebuild Movement Sandbox")]
         public static void Build()
+        {
+            SharedAssets shared = EnsureSharedAssets();
+            BuildSandboxScene(shared.Square, shared.Player, shared.Crawler);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[SandboxBuilder] Movement sandbox built: " + SandboxScenePath);
+        }
+
+        /// <summary>The placeholder assets every generated scene uses.</summary>
+        internal readonly struct SharedAssets
+        {
+            public readonly Sprite Square;
+            public readonly GameObject Player;
+            public readonly GameObject Crawler;
+
+            public SharedAssets(Sprite square, GameObject player, GameObject crawler)
+            {
+                Square = square;
+                Player = player;
+                Crawler = crawler;
+            }
+        }
+
+        /// <summary>Applies the physics layer rules and makes sure the placeholder art, settings and prefabs exist.</summary>
+        internal static SharedAssets EnsureSharedAssets()
         {
             PhysicsLayerSetup.Apply();
 
@@ -56,9 +80,7 @@ namespace ShatteredAge.EditorTools
             GameObject playerPrefab = EnsurePlayerPrefab(capsule, square, noFriction, movement, actions);
             AddMissingPlayerCombatParts(square, combat);
             GameObject crawlerPrefab = EnsureCrawlerPrefab(square);
-            BuildSandboxScene(square, playerPrefab, crawlerPrefab);
-            AssetDatabase.SaveAssets();
-            Debug.Log("[SandboxBuilder] Movement sandbox built: " + SandboxScenePath);
+            return new SharedAssets(square, playerPrefab, crawlerPrefab);
         }
 
         // ---------- Placeholder art ----------
@@ -402,19 +424,17 @@ namespace ShatteredAge.EditorTools
 
             EditorSceneManager.SaveScene(scene);
 
-            var sceneGuid = new GUID(AssetDatabase.AssetPathToGUID(SandboxScenePath));
-            EditorBuildSettings.scenes = Array.Empty<EditorBuildSettingsScene>(); // force a write even if only the GUID differs
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(sceneGuid, true) };
+            BuildList.Add(SandboxScenePath);
         }
 
-        static void PlaceEnemy(GameObject prefab, Transform parent, string name, Vector2 feet)
+        internal static void PlaceEnemy(GameObject prefab, Transform parent, string name, Vector2 feet)
         {
             var enemy = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
             enemy.name = name;
             enemy.transform.position = feet;
         }
 
-        static void Block(Transform parent, string name, float xMin, float xMax, float yMin, float yMax,
+        internal static void Block(Transform parent, string name, float xMin, float xMax, float yMin, float yMax,
             int layer, Sprite sprite, Color color)
         {
             var size = new Vector2(xMax - xMin, yMax - yMin);
@@ -434,7 +454,7 @@ namespace ShatteredAge.EditorTools
 
         // ---------- Helpers ----------
 
-        static void EnsureFolder(string path)
+        internal static void EnsureFolder(string path)
         {
             path = path.Replace('\\', '/');
             if (AssetDatabase.IsValidFolder(path)) return;

@@ -1,11 +1,11 @@
 using System.Collections;
-using System.Collections.Generic;
 using NUnit.Framework;
 using ShatteredAge.Combat;
 using ShatteredAge.Enemies;
 using ShatteredAge.Player;
 using UnityEngine;
 using UnityEngine.TestTools;
+using static ShatteredAge.Tests.TestWorld;
 
 namespace ShatteredAge.Tests
 {
@@ -15,40 +15,18 @@ namespace ShatteredAge.Tests
     /// </summary>
     public class CombatTests
     {
-        readonly List<Object> spawned = new List<Object>();
-        PlayerMovementSettings movement;
+        TestWorld world;
         PlayerCombatSettings attack;
-        int groundLayer, playerLayer, enemyLayer;
-
-        sealed class TestPlayer
-        {
-            public PlayerController2D Controller;
-            public PlayerCombat Combat;
-            public Health Health;
-            public Rigidbody2D Body;
-        }
 
         [SetUp]
         public void SetUp()
         {
-            groundLayer = LayerMask.NameToLayer("Ground");
-            playerLayer = LayerMask.NameToLayer("Player");
-            enemyLayer = LayerMask.NameToLayer("Enemy");
-            Assert.That(groundLayer >= 0 && playerLayer >= 0 && enemyLayer >= 0, "Ground/Player/Enemy layers missing.");
-
-            movement = Track(ScriptableObject.CreateInstance<PlayerMovementSettings>());
-            movement.groundLayers = 1 << groundLayer;
-            attack = Track(ScriptableObject.CreateInstance<PlayerCombatSettings>());
-            attack.targetLayers = 1 << enemyLayer;
+            world = new TestWorld();
+            attack = world.Attack;
         }
 
         [TearDown]
-        public void TearDown()
-        {
-            foreach (Object o in spawned)
-                if (o != null) Object.Destroy(o);
-            spawned.Clear();
-        }
+        public void TearDown() => world.Cleanup();
 
         // ---------- Health ----------
 
@@ -241,88 +219,11 @@ namespace ShatteredAge.Tests
 
         // ---------- Helpers ----------
 
-        T Track<T>(T obj) where T : Object
-        {
-            spawned.Add(obj);
-            return obj;
-        }
-
-        void CreateBlock(Vector2 center, Vector2 size)
-        {
-            var go = Track(new GameObject("TestBlock") { layer = groundLayer });
-            go.transform.position = center;
-            go.AddComponent<BoxCollider2D>().size = size;
-        }
-
-        void CreateGround(float left, float right, float top = 0f) =>
-            CreateBlock(new Vector2((left + right) * 0.5f, top - 0.5f), new Vector2(right - left, 1f));
-
-        Health CreateTarget(Vector2 center)
-        {
-            var go = Track(new GameObject("TestTarget") { layer = enemyLayer });
-            go.transform.position = center;
-            go.AddComponent<BoxCollider2D>().size = Vector2.one;
-            var health = go.AddComponent<Health>();
-            health.Configure(10, 0f);
-            return health;
-        }
-
-        TestPlayer CreatePlayer(Vector2 feet)
-        {
-            var go = Track(new GameObject("TestPlayer") { layer = playerLayer });
-            go.SetActive(false); // so Awake runs after everything is assigned
-            go.transform.position = feet;
-            var collider = go.AddComponent<CapsuleCollider2D>();
-            collider.size = new Vector2(0.8f, 1.9f);
-            collider.offset = new Vector2(0f, 0.95f);
-            var health = go.AddComponent<Health>();
-            health.Configure(5, 1f);
-            var controller = go.AddComponent<PlayerController2D>();
-            controller.Settings = movement;
-            var combat = go.AddComponent<PlayerCombat>();
-            combat.Settings = attack;
-            go.AddComponent<PlayerDamageResponse>();
-            go.SetActive(true);
-
-            return new TestPlayer
-            {
-                Controller = controller,
-                Combat = combat,
-                Health = health,
-                Body = go.GetComponent<Rigidbody2D>(),
-            };
-        }
-
-        PatrolWalker CreateWalker(Vector2 feet)
-        {
-            var go = Track(new GameObject("TestWalker") { layer = enemyLayer });
-            go.SetActive(false);
-            go.transform.position = feet;
-            go.AddComponent<Rigidbody2D>().gravityScale = 4f;
-            var box = go.AddComponent<BoxCollider2D>();
-            box.size = new Vector2(1.2f, 0.8f);
-            box.offset = new Vector2(0f, 0.4f);
-            go.AddComponent<Health>().Configure(3, 0f);
-            var walker = go.AddComponent<PatrolWalker>();
-            walker.GroundLayers = 1 << groundLayer;
-            go.AddComponent<ContactDamage>().TargetLayers = 1 << playerLayer;
-            go.SetActive(true);
-            return walker;
-        }
-
-        static IEnumerator WaitUntilGrounded(PlayerController2D controller)
-        {
-            for (int guard = Steps(1f); guard > 0 && !controller.IsGrounded; guard--)
-                yield return new WaitForFixedUpdate();
-            Assert.That(controller.IsGrounded, Is.True, "player never touched the ground");
-        }
-
-        static IEnumerator WaitSeconds(float seconds)
-        {
-            for (int i = 0; i < Steps(seconds); i++)
-                yield return new WaitForFixedUpdate();
-        }
-
-        static int Steps(float seconds) => Mathf.CeilToInt(seconds / Time.fixedDeltaTime);
+        T Track<T>(T obj) where T : Object => world.Track(obj);
+        void CreateBlock(Vector2 center, Vector2 size) => world.CreateBlock(center, size);
+        void CreateGround(float left, float right, float top = 0f) => world.CreateGround(left, right, top);
+        Health CreateTarget(Vector2 center) => world.CreateTarget(center);
+        TestPlayer CreatePlayer(Vector2 feet) => world.CreatePlayer(feet);
+        PatrolWalker CreateWalker(Vector2 feet) => world.CreateWalker(feet);
     }
 }

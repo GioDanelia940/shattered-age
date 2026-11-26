@@ -6,7 +6,7 @@ description: Shattered Age architecture, covering the module map, dependency rul
 # Architecture
 
 Three sources, in order of authority:
-1. `docs/architecture/decisions.md`: the decisions (D1–D11) and why. Binding until superseded.
+1. `docs/architecture/decisions.md`: the decisions (D1–D12) and why. Binding until superseded.
 2. [systems.md](systems.md): modules, their status, allowed dependencies, public types and events.
 3. `CLAUDE.md`: the short conventions loaded every session.
 
@@ -25,7 +25,7 @@ Three sources, in order of authority:
 | Situation | Use | Example |
 |---|---|---|
 | A component reacts to something on the same object or prefab | C# event on the source; subscribe in `OnEnable`, unsubscribe in `OnDisable` (D3) | `PlayerDamageResponse` on `Health.Damaged` |
-| Many systems, possibly in other scenes, react to a game-wide moment | Event channel asset (D7) | planned: player died, ability unlocked, room entered |
+| Many systems, possibly in other scenes, react to a game-wide moment | Event channel asset (D7) | `RoomTransitionChannel`: exits, doors, death and the debug menu ask the `RoomLoader` to move the player |
 | A component commands a sibling or something it owns | Direct call through a reference cached in `Awake` | `controller.ApplyKnockback(...)` |
 | Input, AI, a test or a cutscene drives a controller | Intent API: properties and `PressX()` (D1) | `PressJump()`, `PressAttack()` |
 | An object in a room scene needs progress state | `GameSession.Current` (D9) | planned: is this door already open |

@@ -54,7 +54,7 @@ unity command test status $C -- --detail failures   # when anything failed
 
 Do this step when behaviour, feel or visuals changed. Tests prove the numbers; this shows that the game looks and plays right. It needs live mode. Headless can only render a still image: `tools/unity.sh shot [scene] [out.png]`.
 
-**Set up.**
+**Set up.** Use `MovementSandbox` for movement and combat in isolation. Use `Scenes/Core.unity` (or a room scene, which loads Core under it) for rooms, transitions, respawning and anything that needs `GameSession`. Read the state with `ShatteredAge.Core.GameSession.Current.CurrentRoom`. To move between rooms, raise the `RoomTransitionChannel` held by the `RoomLoader`, or use the debug menu.
 ```bash
 unity command scene list_open $C            # if MovementSandbox isn't the open scene:
 unity command scene open $C -- --path Assets/_Project/Scenes/Sandbox/MovementSandbox.unity

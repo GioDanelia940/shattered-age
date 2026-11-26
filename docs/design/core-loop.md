@@ -1,0 +1,38 @@
+# Core loop
+
+Currency, death, healing, rest points and enemy respawning. The user decided the rules on 2026-11-26, including three proposals of mine they accepted. Numbers marked *starting value* are tuning defaults; they go into settings assets and get tuned by playing.
+
+## Currency (decided)
+
+- **One resource** serves as both currency and exp. It's earned from enemies and found in the world, and spent at shops and on upgrades (both come later).
+- Its name is open.
+
+## Death (decided: drop and recover)
+
+- Everything the player carries drops where they died, as a marker.
+- Touching the marker gives it all back.
+- Dying again before reaching it loses it for good: the new death's marker replaces the old one.
+- If the death happens somewhere unreachable (a pit, a hazard), the marker goes to the last safe ground instead.
+- Otherwise, dying works like resting at the last rest point. The player comes back there with full health and full heal charges, and regular enemies come back. This is the genre's usual rule, and it keeps "only when resting" from leaving rooms empty after a death.
+
+## Healing (decided: charges refilled at rest points)
+
+- The player has a few heal charges. Using one takes a moment, during which the player can't move or attack.
+- Charges refill only at rest points (and on death, which counts as a rest). Upgrades add charges later.
+- *Starting values:* 2 charges; each heals 2 of the player's 5 HP; using one takes 0.8 s.
+- Getting hit while healing cancels it without spending the charge.
+- A new Heal input, on Q on the keyboard and the left shoulder button on a gamepad.
+
+## Rest points (decided)
+
+- Interact to rest. Resting:
+  - refills health and heal charges;
+  - sets this rest point as the respawn;
+  - brings back defeated regular enemies everywhere (bosses stay dead).
+- Saving to disk happens here once saving exists (D8).
+
+## Enemies coming back (decided: only when resting)
+
+- Defeated regular enemies stay dead when the player leaves and re-enters a room, until the player rests.
+- The game remembers defeated enemies per room by a stable id (D8's `PersistentId`).
+- Bosses never come back.

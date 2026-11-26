@@ -1,13 +1,15 @@
 using System;
 using System.Collections;
 using ShatteredAge.Combat;
+using ShatteredAge.Core;
 using UnityEngine;
 
 namespace ShatteredAge.Player
 {
     /// <summary>
-    /// What happens to the player when Health changes: knockback when hurt; on death, controls off,
-    /// then respawn at <see cref="RespawnPoint"/> with full health.
+    /// What happens to the player when Health changes: knockback when hurt; on death, controls off, then
+    /// respawn with full health. With a running GameSession and a room channel, the player is sent to the
+    /// session's respawn room; otherwise (sandbox, tests) back to <see cref="RespawnPoint"/>.
     /// </summary>
     [RequireComponent(typeof(PlayerController2D), typeof(Health))]
     [DisallowMultipleComponent]
@@ -21,11 +23,19 @@ namespace ShatteredAge.Player
 
         [Header("Death")]
         [SerializeField, Min(0f)] float respawnDelay = 1f;
+        [Tooltip("Used to respawn in the GameSession's respawn room. Leave empty in scenes without rooms.")]
+        [SerializeField] RoomTransitionChannel roomTransitions;
 
         public event Action Respawned;
 
-        /// <summary>Where the player comes back after dying. Defaults to the start position; checkpoints will set it.</summary>
+        /// <summary>Where the player comes back after dying when there's no room system. Defaults to the start position.</summary>
         public Vector2 RespawnPoint { get; set; }
+
+        public RoomTransitionChannel RoomTransitions
+        {
+            get => roomTransitions;
+            set => roomTransitions = value;
+        }
 
         PlayerController2D controller;
         Health health;
@@ -69,8 +79,16 @@ namespace ShatteredAge.Player
             SetPlayable(false);
             yield return new WaitForSeconds(respawnDelay);
 
-            body.position = RespawnPoint;
-            transform.position = RespawnPoint;
+            GameSession session = GameSession.Current;
+            if (roomTransitions != null && session != null && session.Respawn.IsValid)
+            {
+                roomTransitions.Raise(session.Respawn); // the RoomLoader freezes and places the player
+            }
+            else
+            {
+                body.position = RespawnPoint;
+                transform.position = RespawnPoint;
+            }
             health.ResetToFull();
             SetPlayable(true);
             Respawned?.Invoke();

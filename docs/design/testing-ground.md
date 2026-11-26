@@ -26,8 +26,16 @@ Before each ability is built, it gets an entry in `abilities.md` with its number
 
 ## Build order (proposed)
 
-1. **Foundation:** the room system (Core scene, room loading with a transition, edge exits and doors, spawn points, a camera kept inside each room), progress held in memory by `GameSession`, the hub with empty wings, and the debug menu. Shared test helpers (`TestWorld`) are extracted first.
-2. **Core loop:** rest points (heal and set the respawn; saving to disk comes with D8), hazards with safe-ground respawn, and healing.
+1. **Foundation (done 2026-11-26):** the room system (Core scene, room loading with a fade, edge exits and doors, spawn points, a camera kept inside each room), progress held in memory by `GameSession`, the hub with four mostly empty wings, and the debug menu. Shared test helpers (`TestWorld`) were extracted first. The combat wing has three training dummies and the enemies wing three Crawlers.
+2. **Core loop** (rules in `core-loop.md`):
+   - currency dropped by enemies, with a HUD counter;
+   - rest points (heal, refill charges, set the respawn, bring enemies back);
+   - enemies that stay dead until a rest;
+   - dropping currency on death and recovering it;
+   - healing charges with a Heal input;
+   - hazards with safe-ground respawn.
+
+   Saving to disk comes with D8.
 3. **Movement abilities:** dash, wall jump, double jump, down slam, each with its room and its locks. The `new-ability` skill gets written right after dash.
 4. **Enemies, then combat:** enemies with telegraphed attacks first, because parry needs attacks to deflect. Then parry, charged attack and ranged attack.
 5. **World:** moving and crumbling platforms, then secrets (breakable walls, which the charged attack and down slam can also open).

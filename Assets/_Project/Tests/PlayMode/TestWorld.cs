@@ -1,0 +1,180 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using NUnit.Framework;
+using ShatteredAge.Combat;
+using ShatteredAge.Enemies;
+using ShatteredAge.Player;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace ShatteredAge.Tests
+{
+    /// <summary>The parts of a test player, built by <see cref="TestWorld.CreatePlayer"/>.</summary>
+    public sealed class TestPlayer
+    {
+        public GameObject GameObject;
+        public PlayerController2D Controller;
+        public PlayerCombat Combat;
+        public PlayerDamageResponse DamageResponse;
+        public PlayerInteractor Interactor;
+        public Health Health;
+        public Rigidbody2D Body;
+
+        /// <summary>Feet position (the pivot).</summary>
+        public Vector2 Feet => Body.position;
+    }
+
+    /// <summary>
+    /// Builds test worlds in code with default settings (D11) and destroys everything it made.
+    /// Create one in [SetUp] and call <see cref="Cleanup"/> in [TearDown].
+    /// </summary>
+    public sealed class TestWorld
+    {
+        public readonly int GroundLayer;
+        public readonly int PlayerLayer;
+        public readonly int EnemyLayer;
+        public readonly int InteractableLayer;
+        public readonly PlayerMovementSettings Movement;
+        public readonly PlayerCombatSettings Attack;
+
+        readonly List<Object> spawned = new List<Object>();
+
+        public TestWorld()
+        {
+            GroundLayer = LayerMask.NameToLayer("Ground");
+            PlayerLayer = LayerMask.NameToLayer("Player");
+            EnemyLayer = LayerMask.NameToLayer("Enemy");
+            InteractableLayer = LayerMask.NameToLayer("Interactable");
+            Assert.That(GroundLayer >= 0 && PlayerLayer >= 0 && EnemyLayer >= 0 && InteractableLayer >= 0,
+                "Ground/Player/Enemy/Interactable layers missing from Tags and Layers.");
+
+            Movement = Track(ScriptableObject.CreateInstance<PlayerMovementSettings>());
+            Movement.groundLayers = 1 << GroundLayer;
+            Attack = Track(ScriptableObject.CreateInstance<PlayerCombatSettings>());
+            Attack.targetLayers = 1 << EnemyLayer;
+        }
+
+        /// <summary>Destroys every object and asset this world created.</summary>
+        public void Cleanup()
+        {
+            foreach (Object o in spawned)
+                if (o != null) Object.Destroy(o);
+            spawned.Clear();
+        }
+
+        /// <summary>Registers an object to be destroyed in <see cref="Cleanup"/>.</summary>
+        public T Track<T>(T obj) where T : Object
+        {
+            spawned.Add(obj);
+            return obj;
+        }
+
+        // ---------- Geometry ----------
+
+        public GameObject CreateBlock(Vector2 center, Vector2 size)
+        {
+            var go = Track(new GameObject("TestBlock") { layer = GroundLayer });
+            go.transform.position = center;
+            go.AddComponent<BoxCollider2D>().size = size;
+            return go;
+        }
+
+        /// <summary>A 1-unit-thick floor from <paramref name="left"/> to <paramref name="right"/> with its top at <paramref name="top"/>.</summary>
+        public GameObject CreateGround(float left, float right, float top = 0f) =>
+            CreateBlock(new Vector2((left + right) * 0.5f, top - 0.5f), new Vector2(right - left, 1f));
+
+        // ---------- Actors ----------
+
+        /// <summary>A player with the real collider shape, movement, attack, health (5 HP, 1 s invulnerability), damage response and interactor.</summary>
+        public TestPlayer CreatePlayer(Vector2 feet)
+        {
+            var go = Track(new GameObject("TestPlayer") { layer = PlayerLayer });
+            go.SetActive(false); // so Awake runs after everything is assigned
+            go.transform.position = feet;
+            var collider = go.AddComponent<CapsuleCollider2D>();
+            collider.size = new Vector2(0.8f, 1.9f);
+            collider.offset = new Vector2(0f, 0.95f);
+            var health = go.AddComponent<Health>();
+            health.Configure(5, 1f);
+            var controller = go.AddComponent<PlayerController2D>();
+            controller.Settings = Movement;
+            var combat = go.AddComponent<PlayerCombat>();
+            combat.Settings = Attack;
+            var damageResponse = go.AddComponent<PlayerDamageResponse>();
+            var interactor = go.AddComponent<PlayerInteractor>();
+            interactor.InteractableLayers = 1 << InteractableLayer;
+            go.SetActive(true);
+
+            return new TestPlayer
+            {
+                GameObject = go,
+                Controller = controller,
+                Combat = combat,
+                DamageResponse = damageResponse,
+                Interactor = interactor,
+                Health = health,
+                Body = go.GetComponent<Rigidbody2D>(),
+            };
+        }
+
+        /// <summary>Spawns a player with its feet just above y = 0 and waits until it stands on the ground.</summary>
+        public IEnumerator CreatePlayerOnGround(float x, Action<TestPlayer> created)
+        {
+            TestPlayer player = CreatePlayer(new Vector2(x, 0.02f));
+            created(player);
+            yield return WaitUntilGrounded(player.Controller);
+        }
+
+        /// <summary>A 1×1 box on the Enemy layer with 10 HP and no invulnerability.</summary>
+        public Health CreateTarget(Vector2 center)
+        {
+            var go = Track(new GameObject("TestTarget") { layer = EnemyLayer });
+            go.transform.position = center;
+            go.AddComponent<BoxCollider2D>().size = Vector2.one;
+            var health = go.AddComponent<Health>();
+            health.Configure(10, 0f);
+            return health;
+        }
+
+        /// <summary>A walker shaped like the Crawler: 3 HP, contact damage against the Player layer.</summary>
+        public PatrolWalker CreateWalker(Vector2 feet)
+        {
+            var go = Track(new GameObject("TestWalker") { layer = EnemyLayer });
+            go.SetActive(false);
+            go.transform.position = feet;
+            go.AddComponent<Rigidbody2D>().gravityScale = 4f;
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1.2f, 0.8f);
+            box.offset = new Vector2(0f, 0.4f);
+            go.AddComponent<Health>().Configure(3, 0f);
+            var walker = go.AddComponent<PatrolWalker>();
+            walker.GroundLayers = 1 << GroundLayer;
+            go.AddComponent<ContactDamage>().TargetLayers = 1 << PlayerLayer;
+            go.SetActive(true);
+            return walker;
+        }
+
+        // ---------- Waiting (in physics steps) ----------
+
+        /// <summary>Number of physics steps in <paramref name="seconds"/>.</summary>
+        public static int Steps(float seconds) => Mathf.CeilToInt(seconds / Time.fixedDeltaTime);
+
+        public static IEnumerator WaitSeconds(float seconds)
+        {
+            for (int i = 0; i < Steps(seconds); i++)
+                yield return new WaitForFixedUpdate();
+        }
+
+        /// <summary>Waits physics steps until <paramref name="condition"/> holds, then asserts it did within <paramref name="maxSeconds"/>.</summary>
+        public static IEnumerator WaitUntil(Func<bool> condition, float maxSeconds, string failMessage)
+        {
+            for (int guard = Steps(maxSeconds); guard > 0 && !condition(); guard--)
+                yield return new WaitForFixedUpdate();
+            Assert.That(condition(), Is.True, failMessage);
+        }
+
+        public static IEnumerator WaitUntilGrounded(PlayerController2D controller) =>
+            WaitUntil(() => controller.IsGrounded, 1f, "player never touched the ground");
+    }
+}

@@ -19,5 +19,5 @@ Decisions are the user's. Open questions stay open until the user picks.
 - How many biomes, their themes, and the order the player reaches them.
 - What a transition between biomes is: a passage room that blends the two, a gate, a lift, or something else.
 - Whether rooms snap to a grid of map cells (it decides how the map gets built).
-- Save points and the death penalty.
+- Rest points and the death penalty are decided in `core-loop.md`; where rest points go in the world is still open.
 - The gating table, once the abilities are chosen.

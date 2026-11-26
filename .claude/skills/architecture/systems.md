@@ -1,6 +1,6 @@
 # Systems map
 
-Modules, what each owns, what each may depend on, and their public surface. Update this file whenever a module gains a type, an event or a status change. Decisions referenced (D1–D11) are in `docs/architecture/decisions.md`.
+Modules, what each owns, what each may depend on, and their public surface. Update this file whenever a module gains a type, an event or a status change. Decisions referenced (D1–D12) are in `docs/architecture/decisions.md`.
 
 ## Dependency rules
 
@@ -10,7 +10,7 @@ Player  ──▶ Combat ──▶ Core
 Enemies ──▶ Combat
 World   ──▶ Combat
 every runtime module ──▶ Core
-Editor tools, Tests ──▶ anything
+DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 ```
 
 - Combat knows nothing about Player, Enemies or World.
@@ -21,10 +21,17 @@ Editor tools, Tests ──▶ anything
 
 ## Modules
 
-### Core (planned)
+### Core (built: rooms, session, channels; planned: saving, PersistentId)
 `Scripts/Core/`, `ShatteredAge.Core`
-- Owns: event channels (D7), `GameSession` with progress state and save/load (D8, D9), `PersistentId`, room loading and the Core scene bootstrap (D6).
-- Depends on: nothing in our code.
+- `EventChannel<T>` (base `EventChannelBase`): channel assets (D7). Event `Raised`, `Raise(value)`. All listeners are dropped at `SubsystemRegistration`. Make a sealed subclass per payload.
+- `RoomTransitionChannel` (asset `Settings/Events/RoomTransitions.asset`) carrying `RoomTransitionRequest` (room scene name plus spawn id; an empty spawn means the room's default). Raised by exits, doors, death and the debug menu.
+- `GameSession`: the one global accessor, `GameSession.Current` (D9). Holds `CurrentRoom` and `Respawn`, with `SetRespawn`, `NotifyRoomEntered` and `Configure`. In memory only until saving (D8).
+- `Room`: root of a room scene. `Id` (the scene name), `Bounds` (trigger on RoomBounds, used by the camera confiner), `DefaultSpawn`, `FindSpawn(id)`, and static `FindIn(scene)`. `RoomSpawnPoint`: `Id`, feet position.
+- `RoomLoader` (Core scene): handles transition requests. It freezes the player (Rigidbody2D constraints), fades out, unloads the old room, loads the new one additively and makes it the active scene, then places the player, re-targets `CinemachineConfiner2D` and snaps the camera, and fades in. A same-room request only moves the player. If loading fails, it goes back to the previous room. `CurrentRoom`, `IsTransitioning`, event `RoomEntered(Room)`, `SceneSource` (`IRoomSceneSource`; tests swap it). Pressing Play in a room scene starts in that room.
+- `ScreenFader`: IMGUI full-screen fade (placeholder), `Alpha`, `FadeTo(target, seconds)`.
+- `CoreSceneBootstrap`: when the first scene loaded is a room, loads `Core` additively.
+- `IInteractable`: `Interact(GameObject interactor)`. Implemented by World objects; triggers sit on the Interactable layer.
+- Depends on: nothing in our code (Cinemachine for the camera hooks).
 
 ### Combat (built)
 `Scripts/Combat/`, `ShatteredAge.Combat`
@@ -39,8 +46,9 @@ Editor tools, Tests ──▶ anything
 `Scripts/Player/`, `ShatteredAge.Player`
 - `PlayerController2D`: run, variable jump, coyote time, jump buffer. Intent: `MoveInput`, `JumpHeld`, `PressJump()`. Also `ApplyKnockback`, `ApplyRecoil`, `IsGrounded`, `FacingDirection`, `Velocity`, `IsControlLocked`. Events: `Jumped`, `Landed`. Settings: `PlayerMovementSettings`.
 - `PlayerCombat`: melee with startup, active and recovery phases; aims forward, up, or down in the air. Intent: `PressAttack()`. Events: `AttackStarted(AttackDirection)`, `HitLanded(Health)`. Settings: `PlayerCombatSettings`.
-- `PlayerDamageResponse`: knockback on hurt; on death disables control, then respawns at `RespawnPoint` with full health. Event: `Respawned`. Checkpoints will set `RespawnPoint`, through a channel once World exists.
-- `PlayerInputReader`: the only device reader (D1). Reads the `Gameplay` map: Move, Jump, Attack. Dash, Interact, Map and Pause exist but aren't wired yet.
+- `PlayerDamageResponse`: knockback on hurt; on death disables control and then respawns with full health. With `RoomTransitions` set and a `GameSession` running, it raises the session's `Respawn` on the channel; otherwise it returns to `RespawnPoint` (the sandbox, tests). Event: `Respawned`.
+- `PlayerInteractor`: intent `PressInteract()`. On the next physics step it uses the nearest `IInteractable` trigger it overlaps on `InteractableLayers`.
+- `PlayerInputReader`: the only device reader (D1). Reads the `Gameplay` map: Move, Jump, Attack, Interact. Dash, Map and Pause exist but aren't wired yet.
 - Abilities (planned): unlock state lives in `GameSession` progress. Behaviour is components or controller methods on the player, gated by unlock state.
 - Depends on: Combat, Core.
 
@@ -49,14 +57,21 @@ Editor tools, Tests ──▶ anything
 - `PatrolWalker`: walks, turns at walls and ledges, knocked back and stunned when hit, destroyed after dying. Needs `Health`. Prefab: `Prefabs/Enemies/Crawler.prefab` (with `ContactDamage` and `HitFlash`).
 - Depends on: Combat, Core.
 
-### World (planned)
+### World (built: exits, doors; planned: the rest)
 `Scripts/World/`, `ShatteredAge.World`
-- Will own: room bounds and transitions, doors and gates, checkpoints and save points, hazards (built on `ContactDamage`), pickups, interactables (layer 13), breakable walls.
-- Depends on: Combat, Core. Talks to Player through channels.
+- `RoomExit`: an open room edge. When the player enters its box (a Player-layer query, no collider), it raises its `Destination` once per entry. A player who arrives inside doesn't trigger it.
+- `Door`: `IInteractable` with a trigger on the Interactable layer; raises its `Destination`.
+- Will own: gates, rest points (checkpoints), hazards (built on `ContactDamage`), pickups, levers, breakable walls, platforms.
+- Depends on: Combat, Core. Talks to Player through channels and physics layers.
+
+### DebugTools (built; development builds only)
+`Scripts/DebugTools/`, `ShatteredAge.DebugTools`
+- `DebugMenu`: IMGUI menu at the top right. Jumps to any room in the build list under `/Scenes/Rooms/`, refills health, toggles `Health.Invincible`. Disables itself outside development builds (D12).
+- Depends on: anything runtime. Nothing depends on it.
 
 ### UI (built: placeholder)
 `Scripts/UI/`, `ShatteredAge.UI`
-- `DebugHud`: IMGUI health readout and controls hint. To be replaced by real UI (probably UI Toolkit; the `ui-uitk` skill applies).
+- `DebugHud`: IMGUI health readout, current room (from `GameSession`) and controls hint. To be replaced by real UI (probably UI Toolkit; the `ui-uitk` skill applies).
 - Will own: HUD, map screen, pause and menus.
 - Depends on: anything runtime, read only.
 
@@ -66,9 +81,9 @@ Editor tools, Tests ──▶ anything
 
 ### Editor tools (built)
 `Editor/`, `ShatteredAge.EditorTools` (assembly `ShatteredAge.Editor`)
-- `SandboxBuilder` (rebuilds `MovementSandbox` and generates missing placeholder assets), `PhysicsLayerSetup` (collision matrix), `LightingTools`, `BatchTools` (headless screenshots).
+- `SandboxBuilder` (rebuilds `MovementSandbox`; `EnsureSharedAssets()` generates missing placeholder art, settings and prefabs), `TestingGroundBuilder` (rebuilds the Core scene and the testing-ground rooms, puts them first in the build list), `BuildList` (edits the build list without dropping scenes), `PhysicsLayerSetup` (collision matrix), `LightingTools`, `BatchTools` (headless screenshots).
 - Menu items live under *Tools > Shattered Age*.
 
 ### Tests (built)
 `Tests/PlayMode/`, `ShatteredAge.Tests` (assembly `ShatteredAge.Tests.PlayMode`)
-- `PlayerMovementTests`, `CombatTests`. Conventions in D11.
+- `TestWorld` (shared builders and physics-step waits), `PlayerMovementTests`, `CombatTests`, `RoomTransitionTests` (rooms built as runtime scenes through a fake `IRoomSceneSource`). Conventions in D11 and the `playmode-test` skill.

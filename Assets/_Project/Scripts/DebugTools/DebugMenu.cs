@@ -1,0 +1,69 @@
+using System.Collections.Generic;
+using System.IO;
+using ShatteredAge.Combat;
+using ShatteredAge.Core;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace ShatteredAge.DebugTools
+{
+    /// <summary>
+    /// Development-only menu drawn with IMGUI: jump to any room, refill health, toggle invincibility.
+    /// Click "Debug" at the top right. Switched off in release builds (D12).
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class DebugMenu : MonoBehaviour
+    {
+        [SerializeField] RoomTransitionChannel transitions;
+        [SerializeField] Health playerHealth;
+        [Tooltip("Scenes in the build list whose path contains this are listed as rooms.")]
+        [SerializeField] string roomsFolder = "/Scenes/Rooms/";
+
+        readonly List<string> rooms = new List<string>();
+        bool open;
+        Vector2 scroll;
+
+        void Awake()
+        {
+            if (!Debug.isDebugBuild)
+            {
+                enabled = false;
+                return;
+            }
+            for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+            {
+                string path = SceneUtility.GetScenePathByBuildIndex(i);
+                if (path.Contains(roomsFolder)) rooms.Add(Path.GetFileNameWithoutExtension(path));
+            }
+        }
+
+        void OnGUI()
+        {
+            const float width = 280f;
+            GUILayout.BeginArea(new Rect(Screen.width - width - 16f, 16f, width, Screen.height - 32f));
+            if (GUILayout.Button(open ? "Close debug menu" : "Debug")) open = !open;
+            if (open) DrawMenu();
+            GUILayout.EndArea();
+        }
+
+        void DrawMenu()
+        {
+            GUILayout.BeginVertical(GUI.skin.box);
+            if (playerHealth != null)
+            {
+                if (GUILayout.Button("Refill health") && !playerHealth.IsDead) playerHealth.ResetToFull();
+                playerHealth.Invincible = GUILayout.Toggle(playerHealth.Invincible, " Invincible");
+            }
+
+            GUILayout.Label("Go to room");
+            scroll = GUILayout.BeginScrollView(scroll);
+            foreach (string room in rooms)
+            {
+                if (GUILayout.Button(room) && transitions != null)
+                    transitions.Raise(new RoomTransitionRequest(room, string.Empty));
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndVertical();
+        }
+    }
+}

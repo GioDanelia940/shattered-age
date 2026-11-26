@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: d31fd6f8-6ec1-4baf-9211-2f743a9736dc
-  modified: 2026-11-26T10:42:10.864Z
+  modified: 2026-11-26T11:26:15.908Z
 ---
 
 State on 2026-11-21:
@@ -18,7 +18,12 @@ State on 2026-11-21:
 - Also written 2026-11-21: `playmode-test`, `new-enemy` and `metroidvania-design`.
 - Hooks added 2026-11-22 (`.claude/hooks/`): a compile check at the end of each turn, a block on hand edits to Unity-serialized files while the editor is open, and a forced prompt before publishing to GitHub. The user picked these from a list that also offered pre-approving read-only commands and testing skill triggering; those two weren't done.
 - Still to write, each right after doing the task once by hand: `new-ability` (after the first ability, probably dash), `game-feel` (after the core abilities), `new-room` (after the room system), `art-import` (when real art arrives).
-- Known follow-up: test helpers are duplicated in `PlayerMovementTests` and `CombatTests`. The `playmode-test` skill says to extract a shared `TestWorld` before the next test class.
+- Phase 1 of the testing ground (the foundation) was built and verified on 2026-11-26: the room system, Core scene, hub with four wings, debug menu and `TestWorld` test helpers. 25 tests pass. Next is phase 2, the core loop. The user decided its rules on 2026-11-26 (`docs/design/core-loop.md`):
+  - one currency that is also exp;
+  - on death, currency is dropped and can be recovered;
+  - healing charges are refilled at rest points;
+  - regular enemies come back only when resting.
+  - the user also accepted my three proposals: death acts like a rest, getting hit cancels a heal without spending the charge, and Heal is on Q and the left shoulder button.
 
 **Why:** The user said there is "a lot of work to do, mechanics, levels etc." and wants to set the direction themselves.
 

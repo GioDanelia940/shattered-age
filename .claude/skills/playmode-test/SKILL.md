@@ -5,9 +5,11 @@ description: Write reliable PlayMode tests for Shattered Age gameplay (movement,
 
 # PlayMode tests
 
-Tests live in `Assets/_Project/Tests/PlayMode/` (assembly `ShatteredAge.Tests.PlayMode`, namespace `ShatteredAge.Tests`). The convention is decision D11. Copy the existing examples:
+Tests live in `Assets/_Project/Tests/PlayMode/` (assembly `ShatteredAge.Tests.PlayMode`, namespace `ShatteredAge.Tests`). The convention is decision D11. Build on `TestWorld.cs` and copy the existing examples:
+- `TestWorld.cs`: the shared builders (`CreateGround`, `CreateBlock`, `CreatePlayer`, `CreatePlayerOnGround`, `CreateTarget`, `CreateWalker`), cleanup (`Track`, `Cleanup`) and physics-step waits (`Steps`, `WaitSeconds`, `WaitUntil`, `WaitUntilGrounded`). Add a builder here when a second test class needs it.
 - `PlayerMovementTests.cs`: one controller, physics results.
-- `CombatTests.cs`: health, attacks, enemies, respawn. It also holds the most complete helpers.
+- `CombatTests.cs`: health, attacks, enemies, respawn.
+- `RoomTransitionTests.cs`: systems that load scenes. Rooms are built as runtime scenes (`SceneManager.CreateScene`) behind a fake `IRoomSceneSource`, and unloaded in `[UnityTearDown]`.
 
 ## What to test
 
@@ -19,13 +21,13 @@ Tests live in `Assets/_Project/Tests/PlayMode/` (assembly `ShatteredAge.Tests.Pl
 ## Rules
 
 1. **Build the world in code.** Never load scenes, prefabs or settings assets. Settings come from `ScriptableObject.CreateInstance` with their default values, so tuning the game never breaks tests.
-2. **Configure before `Awake`:** create the GameObject inactive, add components, assign settings and masks, then `SetActive(true)`. See `CreatePlayer` in `CombatTests`.
+2. **Configure before `Awake` and `OnEnable`:** create the GameObject inactive, add components, assign settings and masks, then `SetActive(true)`. See `TestWorld.CreatePlayer`.
 3. **Use the real shapes.**
    - Player: `CapsuleCollider2D` 0.8 × 1.9, offset (0, 0.95), feet at the pivot.
    - Ground: top at y = 0.
    - Spawn the player with feet at y = 0.02, then wait until grounded before acting.
 4. **Layers:** look them up by name (`LayerMask.NameToLayer`) and assert in `SetUp` that they exist. Build masks from them (`1 << groundLayer`). The project's collision matrix applies here too: the player and enemies pass through each other.
-5. **Track and clean up:** add every GameObject and every created ScriptableObject to a `spawned` list, and destroy them all in `TearDown`.
+5. **Track and clean up:** pass every GameObject and created ScriptableObject through `world.Track(...)`, and call `world.Cleanup()` in `TearDown`. Unload any scenes you created in `[UnityTearDown]`.
 6. **Count time in physics steps.**
    - Physics advances in `FixedUpdate` steps of `Time.fixedDeltaTime` (0.02 s). Wait with `yield return new WaitForFixedUpdate()` loops: `WaitSeconds(s)` runs `Steps(s)` fixed updates.
    - Use `WaitForSeconds` only for timers that are themselves coroutines, such as the respawn delay.
@@ -41,58 +43,42 @@ Tests live in `Assets/_Project/Tests/PlayMode/` (assembly `ShatteredAge.Tests.Pl
 
 ```csharp
 using System.Collections;
-using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using static ShatteredAge.Tests.TestWorld;
 
 namespace ShatteredAge.Tests
 {
     /// <summary>What this covers. Built in code with default settings, so tuning the game never breaks these.</summary>
     public class SomethingTests
     {
-        readonly List<Object> spawned = new List<Object>();
-        int groundLayer, playerLayer, enemyLayer;
+        TestWorld world;
 
         [SetUp]
-        public void SetUp()
-        {
-            groundLayer = LayerMask.NameToLayer("Ground");
-            playerLayer = LayerMask.NameToLayer("Player");
-            enemyLayer = LayerMask.NameToLayer("Enemy");
-            Assert.That(groundLayer >= 0 && playerLayer >= 0 && enemyLayer >= 0, "Ground/Player/Enemy layers missing.");
-            // settings = Track(ScriptableObject.CreateInstance<...Settings>()); set its masks here
-        }
+        public void SetUp() => world = new TestWorld(); // asserts the layers exist; world.Movement / world.Attack are default settings
 
         [TearDown]
-        public void TearDown()
-        {
-            foreach (Object o in spawned)
-                if (o != null) Object.Destroy(o);
-            spawned.Clear();
-        }
+        public void TearDown() => world.Cleanup();
 
         [UnityTest]
         public IEnumerator Situation_ExpectedResult()
         {
             // Arrange: ground, actors (inactive -> configure -> active), wait until grounded.
-            // Act: set intent, then wait N physics steps or until a condition (guarded).
-            // Assert: against settings, with tolerance and a message.
-            yield return null;
-        }
+            world.CreateGround(-10f, 10f);
+            TestPlayer player = null;
+            yield return world.CreatePlayerOnGround(0f, created => player = created);
 
-        T Track<T>(T obj) where T : Object { spawned.Add(obj); return obj; }
-        static int Steps(float seconds) => Mathf.CeilToInt(seconds / Time.fixedDeltaTime);
+            // Act: set intent, then wait N physics steps or until a condition (guarded).
+            player.Controller.MoveInput = Vector2.right;
+            yield return WaitUntil(() => player.Feet.x > 3f, 1f, "player never ran 3 units");
+
+            // Assert: against settings, with tolerance and a message.
+            Assert.That(player.Controller.Velocity.x, Is.EqualTo(world.Movement.maxRunSpeed).Within(0.05f), "should run at max speed");
+        }
     }
 }
 ```
-
-## Shared helpers: extract before the third copy
-
-`PlayerMovementTests` and `CombatTests` each carry their own copies of `CreateGround`, the player spawner, `WaitSeconds`, `Steps` and `Track`. Before writing the next test class that needs them:
-1. Move them into `Tests/PlayMode/TestWorld.cs`. It should be a small class that owns the `spawned` list and offers `CreateGround`, `CreateBlock`, `CreatePlayer`, `CreateTarget` and `CreateWalker`, plus static `Steps`, `WaitSeconds` and `WaitUntilGrounded`.
-2. Switch both existing classes to it and run the full suite.
-3. Then write the new tests on top of it.
 
 ## Running
 

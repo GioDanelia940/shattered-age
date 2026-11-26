@@ -24,6 +24,9 @@ namespace ShatteredAge.Combat
         public bool IsDead => Current <= 0;
         public bool IsInvulnerable => Time.time < invulnerableUntil;
 
+        /// <summary>While true, no damage lands at all (debug menu, cutscenes).</summary>
+        public bool Invincible { get; set; }
+
         float invulnerableUntil = float.NegativeInfinity;
 
         void Awake() => Current = maxHealth;
@@ -39,7 +42,7 @@ namespace ShatteredAge.Combat
         /// <returns>True if the hit landed: target alive, not invulnerable, damage above zero.</returns>
         public bool TryTakeDamage(in DamageInfo hit)
         {
-            if (IsDead || IsInvulnerable || hit.Amount <= 0) return false;
+            if (IsDead || IsInvulnerable || Invincible || hit.Amount <= 0) return false;
 
             Current = Mathf.Max(0, Current - hit.Amount);
             invulnerableUntil = Time.time + invulnerabilityAfterHit;

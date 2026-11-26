@@ -201,6 +201,7 @@ GameObject:
   - component: {fileID: 1503728628405658254}
   - component: {fileID: 3629684073744277166}
   - component: {fileID: 4673149586233620045}
+  - component: {fileID: 611806690373096057}
   m_Layer: 8
   m_Name: Player
   m_TagString: Player
@@ -380,6 +381,22 @@ MonoBehaviour:
   knockbackVelocity: {x: 7, y: 7}
   controlLockSeconds: 0.25
   respawnDelay: 1
+  roomTransitions: {fileID: 11400000, guid: d9daf2e172c5a0e46ae965b9e1d74ac9, type: 2}
+--- !u!114 &611806690373096057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5731287529940018740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be3e4ff507e4dd742935e790a105b67a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerInteractor
+  interactableLayers:
+    serializedVersion: 2
+    m_Bits: 8192
 --- !u!1 &5985321777979414480
 GameObject:
   m_ObjectHideFlags: 0
