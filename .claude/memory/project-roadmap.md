@@ -5,12 +5,14 @@ metadata:
   node_type: memory
   type: project
   originSessionId: d31fd6f8-6ec1-4baf-9211-2f743a9736dc
-  modified: 2026-11-22T14:43:01.074Z
+  modified: 2026-11-26T10:42:10.864Z
 ---
 
 State on 2026-11-21:
 - Built: movement (run, variable jump, coyote time, jump buffer) and basic combat (directional attack, health, knockback, i-frames, death and respawn, the Crawler patrol enemy). The test level is `MovementSandbox`.
 - Waiting on the user: their list of mechanics and abilities, which drives the next features.
+- Direction set by the user on 2026-11-26 (recorded in `docs/design/world.md`): the philosophy of Hollow Knight and Blasphemous, meaning large biomes separated by transitions and abilities that reopen earlier sections. Production order: first a testing-ground hub where every mechanic is built and tested, then areas.
+- Testing ground chosen 2026-11-26 (`docs/design/testing-ground.md`, D12): a hub of room scenes on the real room system. Mechanics chosen: dash, wall jump, double jump, down slam; healing, parry, charged attack, ranged attack; rest points, hazards, secrets, platforms. Equippable skills and passives come later. The build order in that doc is my proposal; the first phase is the room system.
 - Tooling done 2026-11-21: Unity's official Claude plugin (skills), the Unity CLI with the Pipeline package for live editor control, and the `unity-pipeline` skill. Researched community Unity MCP servers (CoplayDev, CoderGamester, IvanMurzak) and generic game-dev skills; we're keeping the MCP servers as a fallback and skipping the skills.
 - Skills written 2026-11-21: `architecture` (plus `docs/architecture/decisions.md`, D1–D11) and `verify`. The user accepted my defaults for rooms (D6), event channels (D7), JSON saves (D8) and no DI framework (D9) with a quick "ok" rather than a discussion, so revisit them if the user brings them up.
 - Also written 2026-11-21: `playmode-test`, `new-enemy` and `metroidvania-design`.

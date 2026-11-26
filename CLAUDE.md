@@ -18,6 +18,7 @@ Strictly 2D with hand-drawn (not pixel-art) sprites. Placeholder art for now; fi
 - `Assets/Settings/`: URP assets from the template (`UniversalRP`, `Renderer2D`, the 2D scene template). Leave them where they are.
 - `tools/unity.sh`: headless Unity helper (below).
 - `docs/architecture/decisions.md`: architecture decision log (D1, D2, ...). Change a decision by adding one that supersedes it.
+- `docs/design/`: game design decisions, which the user makes. `world.md` holds the world structure and production order; `testing-ground.md` holds the testing-ground plan (the current phase).
 - `.claude/`: Claude Code setup for this project (below).
 
 ## Claude Code setup
