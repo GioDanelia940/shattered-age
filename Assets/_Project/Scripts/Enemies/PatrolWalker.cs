@@ -37,6 +37,12 @@ namespace ShatteredAge.Enemies
         /// <summary>True if a wall is right ahead, or (when turning at ledges) the floor ends ahead.</summary>
         public bool PathBlockedAhead => ShouldTurn();
 
+        public float MoveSpeed
+        {
+            get => moveSpeed;
+            set => moveSpeed = Mathf.Max(0f, value);
+        }
+
         public LayerMask GroundLayers
         {
             get => groundLayers;

@@ -31,7 +31,7 @@ State on 2026-11-21:
   - The ranged attack is paid from a meter filled by hits; its button is still open, so ask when building it.
   - Build order: Charger, Shooter, block/parry, charged attack, Armoured, ranged attack, Flyer.
   - The Charger and the Shooter were built and verified on 2026-11-26 (72 tests pass). `Projectile` lives in Combat; attacks destroy shots, and `Reflect()` is ready for the parry.
-  - Block and perfect parry were built and verified on 2026-11-26, using the proposed numbers and L / left trigger (81 tests pass). The charged attack was built the same day: 86 tests pass headless. The editor had been closed by then, so there was no live check; offer one when the editor is open. Next is the Armoured enemy: normal front hits bounce off; hits tagged Heavy or FromAbove, and hits from behind, land.
+  - Block and perfect parry were built and verified on 2026-11-26, using the proposed numbers and L / left trigger (81 tests pass). The charged attack was built the same day: 86 tests pass headless. The editor had been closed by then, so there was no live check; offer one when the editor is open. The Armoured enemy followed the same day (89 tests pass headless). Next is the ranged attack, paid from a meter filled by hits; ask the user which button it goes on (L is Parry; free keys include I, O and U). The editor is still closed, so charged attack and Armoured haven't had a live check.
 
 **Why:** The user said there is "a lot of work to do, mechanics, levels etc." and wants to set the direction themselves.
 

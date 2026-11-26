@@ -35,6 +35,7 @@ namespace ShatteredAge.EditorTools
         const string GuardSettingsPath = Root + "/Settings/Player/PlayerGuardSettings.asset";
         const string ChargerPrefabPath = Root + "/Prefabs/Enemies/Charger.prefab";
         const string ShooterPrefabPath = Root + "/Prefabs/Enemies/Shooter.prefab";
+        const string ArmouredPrefabPath = Root + "/Prefabs/Enemies/Armoured.prefab";
         const string EnemyShotPrefabPath = Root + "/Prefabs/Combat/EnemyShot.prefab";
 
         public const string Hub = "TestingGround_Hub";
@@ -60,6 +61,8 @@ namespace ShatteredAge.EditorTools
         static readonly Color ChargerColor = new Color(0.62f, 0.36f, 0.86f);
         static readonly Color TelegraphColor = new Color(1f, 0.9f, 0.2f);
         static readonly Color ShooterColor = new Color(0.3f, 0.72f, 0.5f);
+        static readonly Color ArmouredColor = new Color(0.45f, 0.5f, 0.6f);
+        static readonly Color ArmourPlateColor = new Color(0.25f, 0.28f, 0.34f);
         static readonly Color EnemyShotColor = new Color(1f, 0.45f, 0.2f);
 
         [MenuItem("Tools/Shattered Age/Rebuild Testing Ground")]
@@ -73,6 +76,7 @@ namespace ShatteredAge.EditorTools
             EnsureChargerPrefab(shared.Square);
             EnsureShooterPrefab(shared.Square, EnsureEnemyShotPrefab(shared.Square));
             EnsureAttacksHitShots();
+            EnsureArmouredPrefab(shared.Square);
 
             var scenes = new List<string> { CoreScenePath };
             scenes.Add(BuildRoom(Hub, 60f, shared, channel, BuildHub));
@@ -159,6 +163,7 @@ namespace ShatteredAge.EditorTools
             r.Dummy("Dummy_Floor_1", new Vector2(12f, 0f), new Vector2(1f, 2f));
             r.Dummy("Dummy_Floor_2", new Vector2(18f, 0f), new Vector2(1f, 2f));
             r.Dummy("Dummy_High", new Vector2(26f, 2.2f), new Vector2(1f, 1f)); // in reach of the up attack
+            r.Armoured("Armoured_1", new Vector2(6f, 0.02f)); // front blocks normal hits: charge, hit from behind or from above
         }
 
         static void BuildEnemiesWing(RoomBuild r)
@@ -679,6 +684,66 @@ namespace ShatteredAge.EditorTools
             Object.DestroyImmediate(root);
         }
 
+        /// <summary>
+        /// The Armoured enemy (docs/design/enemies.md): a slow walker whose front stops normal hits. Placeholder art: a
+        /// slate body with a darker plate on its front. Kept if it exists; delete it to regenerate.
+        /// </summary>
+        static void EnsureArmouredPrefab(Sprite square)
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(ArmouredPrefabPath) != null) return;
+
+            var root = new GameObject("Armoured") { layer = LayerMask.NameToLayer("Enemy") };
+            var body = root.AddComponent<Rigidbody2D>();
+            body.gravityScale = 4f;
+            body.freezeRotation = true;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            var box = root.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1.4f, 1.4f);
+            box.offset = new Vector2(0f, 0.7f);
+            root.AddComponent<Health>().Configure(5, 0f);
+
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root.transform, false);
+            var bodySprite = new GameObject("Body").AddComponent<SpriteRenderer>();
+            bodySprite.transform.SetParent(visual, false);
+            bodySprite.transform.localPosition = new Vector3(0f, 0.7f, 0f);
+            bodySprite.transform.localScale = new Vector3(1.4f, 1.4f, 1f);
+            bodySprite.sprite = square;
+            bodySprite.color = ArmouredColor;
+            bodySprite.sortingLayerName = "Characters";
+            var plate = new GameObject("FrontPlate").AddComponent<SpriteRenderer>();
+            plate.transform.SetParent(visual, false);
+            plate.transform.localPosition = new Vector3(0.62f, 0.75f, 0f);
+            plate.transform.localScale = new Vector3(0.3f, 1.5f, 1f);
+            plate.sprite = square;
+            plate.color = ArmourPlateColor;
+            plate.sortingLayerName = "Characters";
+            plate.sortingOrder = 1;
+
+            var walker = root.AddComponent<PatrolWalker>();
+            walker.GroundLayers = LayerMask.GetMask("Ground", "OneWayPlatform");
+            walker.MoveSpeed = 1.5f;
+            var walkerSo = new SerializedObject(walker);
+            walkerSo.FindProperty("visual").objectReferenceValue = visual;
+            walkerSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var contact = root.AddComponent<ContactDamage>();
+            contact.TargetLayers = LayerMask.GetMask("Player");
+            var contactSo = new SerializedObject(contact);
+            contactSo.FindProperty("area").objectReferenceValue = box;
+            contactSo.ApplyModifiedPropertiesWithoutUndo();
+
+            root.AddComponent<HitFlash>();
+            root.AddComponent<ArmouredFront>();
+            root.AddComponent<CurrencyReward>().Amount = 25;
+            root.AddComponent<PersistentId>();
+            root.AddComponent<StayDefeatedUntilRest>();
+
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(ArmouredPrefabPath));
+            PrefabUtility.SaveAsPrefabAsset(root, ArmouredPrefabPath);
+            Object.DestroyImmediate(root);
+        }
+
         /// <summary>The player's swing also hits shots (EnemyHitbox), so it can destroy them.</summary>
         static void EnsureAttacksHitShots()
         {
@@ -915,6 +980,10 @@ namespace ShatteredAge.EditorTools
 
             /// <summary>A Crawler with a stable id ("&lt;room&gt;/&lt;name&gt;") so it stays defeated until the player rests.</summary>
             public void Enemy(string name, Vector2 feet) => Place(shared.Crawler, name, feet);
+
+            /// <summary>An Armoured walker with a stable id.</summary>
+            public void Armoured(string name, Vector2 feet) =>
+                Place(AssetDatabase.LoadAssetAtPath<GameObject>(ArmouredPrefabPath), name, feet);
 
             /// <summary>A Shooter with a stable id.</summary>
             public void Shooter(string name, Vector2 feet) =>

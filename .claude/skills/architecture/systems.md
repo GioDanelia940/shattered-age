@@ -71,7 +71,8 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `PlayerCombat`: melee with startup, active and recovery phases; aims forward, up, or down in the air. Its query includes triggers and targets Enemy plus EnemyHitbox, so swings destroy shots.
   - Charged attack: `AttackHeld` (set each frame by the reader). Holding while idle after a swing charges (`IsCharging`, `ChargeProgress`, `IsCharged`). Releasing a full charge swings a heavy forward hit (`IsHeavy`, `heavyDamage`, `heavyReachMultiplier`, heavy timings; event `HeavyStarted`).
   - Charging sets `controller.AttackSpeedMultiplier`.
-  - Hits are tagged `Heavy` (charged) or `FromAbove` (down attack). Intent: `PressAttack()`. Events: `AttackStarted(AttackDirection)`, `HitLanded(Health)`. Settings: `PlayerCombatSettings`.
+  - Hits are tagged `Heavy` (charged) or `FromAbove` (down attack).
+  - Uses `Health.TakeHit`; a `Blocked` outcome (armour) raises `HitBlocked` and bounces the player back by `blockedHitRecoil`. Intent: `PressAttack()`. Events: `AttackStarted(AttackDirection)`, `HitLanded(Health)`. Settings: `PlayerCombatSettings`.
 - `PlayerDamageResponse`: knockback on hurt. A hazard hit (`ReturnsToSafeGround`) instead freezes the player briefly and puts them on `PlayerSafeGround.LastSafePosition`. On death it disables control; then, with `RoomTransitions` set and a `GameSession` running, it raises `session.HandlePlayerDeath(lastSafe)` on the channel; otherwise it returns to `RespawnPoint` (the sandbox, tests). `SetPlayable(true)` re-enables `PlayerInputReader`. Event: `Respawned`.
 - `PlayerHealing`: heal charges. Intent `PressHeal()`. Healing needs the player grounded and below max health; they stand still for `useSeconds` (`InputLocked`), then heal. A hit cancels it and keeps the charge. Refills health and charges on the rested channel. `Charges`, `MaxCharges`, `IsHealing`; events `HealStarted`, `Healed`, `HealCancelled`. Settings: `PlayerHealingSettings` (`Settings/Player/PlayerHealingSettings.asset`).
 - `PlayerGuard`: block and perfect parry. Intent: `ParryHeld` (hold to block) and `PressParry()`. Settings: `PlayerGuardSettings`.
@@ -91,6 +92,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 `Scripts/Enemies/`, `ShatteredAge.Enemies`
 - `PatrolWalker`: walks, turns at walls and ledges, knocked back and stunned when hit, destroyed after dying. Needs `Health`. Hooks for other behaviours: `Paused`, `IsStunned`, `PathBlockedAhead`.
 - `Lunger` (the Charger, `Prefabs/Enemies/Charger.prefab`): added to a `PatrolWalker`. It senses the player in front (a box on `playerLayers`, plus a line of sight against `sightBlockers`), pauses the walker, shows the `telegraph` during `windupSeconds`, lunges `lungeDistance` at `lungeSpeed` (stopping at walls and ledges), recovers, then cools down. `CurrentPhase` is Patrol, Windup, Lunge or Recovery. Its damage is the body's `ContactDamage`.
+- `ArmouredFront` (the Armoured, `Prefabs/Enemies/Armoured.prefab`): added to a `PatrolWalker`; sets `Health.Guard` so hits from the side it faces are blocked unless tagged `Heavy` or `FromAbove`. `PatrolWalker.MoveSpeed` is settable.
 - `Shooter` (`Prefabs/Enemies/Shooter.prefab`): stands still and faces the visible player within `detectRadius` (with line of sight).
   - Cycle: windup (shows the `telegraph`), then it fires a clone of `projectilePrefab` at the player's centre (`EnemyShot.prefab`), then cools down.
   - A hit during the windup interrupts the shot.

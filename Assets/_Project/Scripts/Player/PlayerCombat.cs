@@ -25,6 +25,8 @@ namespace ShatteredAge.Player
 
         public event Action<AttackDirection> AttackStarted;
         public event Action<Health> HitLanded;
+        /// <summary>A swing hit something that blocked it (armour): no damage, and the player bounces back.</summary>
+        public event Action<Health> HitBlocked;
         public event Action HeavyStarted;
 
         /// <summary>Set each frame by whatever drives the player: is Attack held?</summary>
@@ -248,7 +250,15 @@ namespace ShatteredAge.Player
                 if (target == null || target == ownHealth || !hitThisSwing.Add(target)) continue;
                 int damage = IsHeavy ? settings.heavyDamage : settings.damage;
                 HitTags tags = IsHeavy ? HitTags.Heavy : CurrentDirection == AttackDirection.Down ? HitTags.FromAbove : HitTags.None;
-                if (!target.TryTakeDamage(new DamageInfo(damage, body.position, gameObject, false, tags))) continue;
+                HitOutcome outcome = target.TakeHit(new DamageInfo(damage, body.position, gameObject, false, tags));
+                if (outcome == HitOutcome.Blocked)
+                {
+                    HitBlocked?.Invoke(target);
+                    if (CurrentDirection == AttackDirection.Forward && settings.blockedHitRecoil > 0f)
+                        controller.ApplyRecoil(-swingFacing * settings.blockedHitRecoil, settings.recoilSeconds * 1.5f);
+                    continue;
+                }
+                if (outcome != HitOutcome.Landed && outcome != HitOutcome.Chipped) continue;
 
                 HitLanded?.Invoke(target);
                 if (CurrentDirection == AttackDirection.Forward && settings.forwardHitRecoil > 0f)

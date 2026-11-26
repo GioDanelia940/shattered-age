@@ -47,7 +47,7 @@ Before each ability is built, it gets an entry in `abilities.md` with its number
    2. Shooter, with projectiles (done 2026-11-26, at the far end of the enemies wing);
    3. block and perfect parry (done 2026-11-26);
    4. charged attack (done 2026-11-26);
-   5. Armoured;
+   5. Armoured (done 2026-11-26, in the combat wing);
    6. ranged attack (meter);
    7. Flyer.
 

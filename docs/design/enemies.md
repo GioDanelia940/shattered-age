@@ -33,6 +33,8 @@ Parry needs attacks to deflect, so these come before the combat moves. The user 
 
 ### Armoured: only hurt from behind or above
 
+*Built 2026-11-26* (`PatrolWalker` with `ArmouredFront`; `Prefabs/Enemies/Armoured.prefab`, generated). It's in the testing ground's combat wing. Placeholder look: a slate body with a darker front plate. Front swings bounce the player back.
+
 - Walks slowly. Normal hits from the front bounce off: no damage, and a recoil for the player.
 - Hits from behind, from above (the down attack, the slam) and the charged attack land.
 - Contact damage 1. 5 HP, worth 25.

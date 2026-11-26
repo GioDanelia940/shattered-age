@@ -43,6 +43,8 @@ namespace ShatteredAge.Player
         [Range(0f, 1f)] public float chargeMoveMultiplier = 0.5f;
 
         [Header("Feel")]
+        [Tooltip("Speed the player bounces back when a forward swing hits armour (a blocked hit).")]
+        [Min(0f)] public float blockedHitRecoil = 8f;
         [Tooltip("Speed the player is pushed back when a forward attack connects. 0 = off.")]
         [Min(0f)] public float forwardHitRecoil = 4f;
         [Min(0f)] public float recoilSeconds = 0.08f;

@@ -217,6 +217,25 @@ namespace ShatteredAge.Tests
             return walker;
         }
 
+        /// <summary>An Armoured walker (5 HP, slow, contact damage), facing right: front hits bounce off unless heavy or from above.</summary>
+        public PatrolWalker CreateArmoured(Vector2 feet)
+        {
+            var go = Track(new GameObject("TestArmoured") { layer = EnemyLayer });
+            go.SetActive(false);
+            go.transform.position = feet;
+            go.AddComponent<Rigidbody2D>().gravityScale = 4f;
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1.4f, 1.4f);
+            box.offset = new Vector2(0f, 0.7f);
+            go.AddComponent<Health>().Configure(5, 0f);
+            var walker = go.AddComponent<PatrolWalker>();
+            walker.GroundLayers = 1 << GroundLayer;
+            walker.MoveSpeed = 0f; // stands still in tests, so its facing stays known
+            go.AddComponent<ArmouredFront>();
+            go.SetActive(true);
+            return walker;
+        }
+
         /// <summary>A Charger: a walker (4 HP, contact damage) with the lunge attack, facing right.</summary>
         public Lunger CreateCharger(Vector2 feet)
         {
