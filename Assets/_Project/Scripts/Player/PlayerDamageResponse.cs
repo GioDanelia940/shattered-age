@@ -7,9 +7,11 @@ using UnityEngine;
 namespace ShatteredAge.Player
 {
     /// <summary>
-    /// What happens to the player when Health changes: knockback when hurt; on death, controls off, then
-    /// respawn with full health. With a running GameSession and a room channel, the player is sent to the
-    /// session's respawn room; otherwise (sandbox, tests) back to <see cref="RespawnPoint"/>.
+    /// What happens to the player when Health changes. A normal hit knocks them back; a hazard hit freezes them
+    /// briefly and puts them back on the last safe ground. On death, controls go off, then the player respawns
+    /// with full health. With a running GameSession and a room channel, death goes through the session (currency
+    /// drops, it counts as a rest) and the player is sent to the respawn room. Without them (sandbox, tests) the
+    /// player goes back to <see cref="RespawnPoint"/>.
     /// </summary>
     [RequireComponent(typeof(PlayerController2D), typeof(Health))]
     [DisallowMultipleComponent]
@@ -20,6 +22,10 @@ namespace ShatteredAge.Player
         [SerializeField] Vector2 knockbackVelocity = new Vector2(7f, 7f);
         [Tooltip("Seconds the player can't steer or jump after being hit.")]
         [SerializeField, Min(0f)] float controlLockSeconds = 0.25f;
+
+        [Header("Hazards")]
+        [Tooltip("Seconds frozen after a hazard hit before reappearing on safe ground.")]
+        [SerializeField, Min(0f)] float hazardReturnDelay = 0.4f;
 
         [Header("Death")]
         [SerializeField, Min(0f)] float respawnDelay = 1f;
@@ -42,6 +48,8 @@ namespace ShatteredAge.Player
         Rigidbody2D body;
         PlayerInputReader input;
         PlayerCombat combat;
+        PlayerSafeGround safeGround;
+        Coroutine hazardReturn;
 
         void Awake()
         {
@@ -50,6 +58,7 @@ namespace ShatteredAge.Player
             body = GetComponent<Rigidbody2D>();
             TryGetComponent(out input);
             TryGetComponent(out combat);
+            TryGetComponent(out safeGround);
             RespawnPoint = transform.position;
         }
 
@@ -68,11 +77,33 @@ namespace ShatteredAge.Player
         void OnDamaged(DamageInfo hit)
         {
             if (health.IsDead) return; // death handles itself
+            if (hit.ReturnsToSafeGround)
+            {
+                if (hazardReturn == null) hazardReturn = StartCoroutine(ReturnToSafeGroundRoutine());
+                return;
+            }
             float away = hit.HorizontalDirectionFrom(body.position, -controller.FacingDirection);
             controller.ApplyKnockback(new Vector2(away * knockbackVelocity.x, knockbackVelocity.y), controlLockSeconds);
         }
 
-        void OnDied() => StartCoroutine(RespawnRoutine());
+        void OnDied()
+        {
+            if (hazardReturn != null)
+            {
+                StopCoroutine(hazardReturn);
+                hazardReturn = null;
+            }
+            StartCoroutine(RespawnRoutine());
+        }
+
+        IEnumerator ReturnToSafeGroundRoutine()
+        {
+            SetPlayable(false);
+            yield return new WaitForSeconds(hazardReturnDelay);
+            MoveTo(SafePosition);
+            SetPlayable(true);
+            hazardReturn = null;
+        }
 
         IEnumerator RespawnRoutine()
         {
@@ -82,16 +113,24 @@ namespace ShatteredAge.Player
             GameSession session = GameSession.Current;
             if (roomTransitions != null && session != null && session.Respawn.IsValid)
             {
-                roomTransitions.Raise(session.Respawn); // the RoomLoader freezes and places the player
+                // Drops the currency, counts as a rest, and reloads the respawn room; the RoomLoader places the player.
+                roomTransitions.Raise(session.HandlePlayerDeath(SafePosition));
             }
             else
             {
-                body.position = RespawnPoint;
-                transform.position = RespawnPoint;
+                MoveTo(RespawnPoint);
             }
             health.ResetToFull();
             SetPlayable(true);
             Respawned?.Invoke();
+        }
+
+        Vector2 SafePosition => safeGround != null ? safeGround.LastSafePosition : body.position;
+
+        void MoveTo(Vector2 feet)
+        {
+            body.position = feet;
+            transform.position = feet;
         }
 
         void SetPlayable(bool playable)

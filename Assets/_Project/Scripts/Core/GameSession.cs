@@ -1,38 +1,112 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ShatteredAge.Core
 {
+    /// <summary>Currency the player lost on death, waiting to be picked up (docs/design/core-loop.md).</summary>
+    public readonly struct DroppedCurrency
+    {
+        public readonly string Room;
+        public readonly Vector2 Position;
+        public readonly int Amount;
+
+        public DroppedCurrency(string room, Vector2 position, int amount)
+        {
+            Room = room;
+            Position = position;
+            Amount = amount;
+        }
+
+        public bool Exists => Amount > 0;
+    }
+
     /// <summary>
     /// The running game's progress, held in the Core scene. <see cref="Current"/> is the only global accessor
-    /// in runtime code (D9). Progress is in memory for now; saving to disk comes with D8.
+    /// in runtime code (D9). It covers the current room, the respawn, carried and dropped currency, and defeated
+    /// enemies. Progress is in memory for now; saving to disk comes with D8.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class GameSession : MonoBehaviour
     {
-        [Tooltip("Where the player respawns until a rest point sets another place.")]
+        [Tooltip("Where the player respawns until they rest somewhere.")]
         [SerializeField] RoomTransitionRequest defaultRespawn;
+        [Tooltip("Raised when the player rests (dying counts as resting). The player refills health and heal charges.")]
+        [SerializeField] EventChannel rested;
 
         public static GameSession Current { get; private set; }
 
         /// <summary>Scene name of the room the player is in, or empty before the first room.</summary>
         public string CurrentRoom { get; private set; } = string.Empty;
 
-        /// <summary>Where the player comes back after dying.</summary>
+        /// <summary>Where the player comes back after dying: the last rest point.</summary>
         public RoomTransitionRequest Respawn { get; private set; }
+
+        /// <summary>Currency the player carries. It's also their exp.</summary>
+        public int Currency { get; private set; }
+
+        public DroppedCurrency Dropped { get; private set; }
+
+        readonly HashSet<string> defeatedUntilRest = new HashSet<string>();
+        readonly HashSet<string> defeatedForever = new HashSet<string>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Current = null;
 
-        public void SetRespawn(RoomTransitionRequest at) => Respawn = at;
+        /// <summary>Set up from code (tests).</summary>
+        public void Configure(RoomTransitionRequest respawn, EventChannel restedChannel = null)
+        {
+            defaultRespawn = respawn;
+            Respawn = respawn;
+            rested = restedChannel;
+        }
 
         /// <summary>Called by the RoomLoader once the player stands in a new room.</summary>
         public void NotifyRoomEntered(string room) => CurrentRoom = room ?? string.Empty;
 
-        /// <summary>Set up from code (tests).</summary>
-        public void Configure(RoomTransitionRequest respawn)
+        public void AddCurrency(int amount)
         {
-            defaultRespawn = respawn;
-            Respawn = respawn;
+            if (amount > 0) Currency += amount;
+        }
+
+        /// <summary>Gives back the dropped currency (the player touched its marker).</summary>
+        public void RecoverDroppedCurrency()
+        {
+            if (!Dropped.Exists) return;
+            Currency += Dropped.Amount;
+            Dropped = default;
+        }
+
+        public bool IsDefeated(string id) => defeatedUntilRest.Contains(id) || defeatedForever.Contains(id);
+
+        /// <summary>Remembers a defeated enemy: until the next rest, or for good (bosses).</summary>
+        public void MarkDefeated(string id, bool forever)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            (forever ? defeatedForever : defeatedUntilRest).Add(id);
+        }
+
+        /// <summary>
+        /// Rest: <paramref name="at"/> becomes the respawn, defeated regular enemies come back (when their room
+        /// next loads), and listeners on the rested channel refill the player.
+        /// </summary>
+        public void Rest(RoomTransitionRequest at)
+        {
+            Respawn = at;
+            defeatedUntilRest.Clear();
+            if (rested != null) rested.Raise();
+        }
+
+        /// <summary>
+        /// The player died: everything carried drops at <paramref name="dropAt"/> in the current room, replacing an
+        /// earlier drop (which is lost for good). Dying counts as resting at the current respawn.
+        /// Returns where to send the player: the respawn room, reloaded so it starts fresh.
+        /// </summary>
+        public RoomTransitionRequest HandlePlayerDeath(Vector2 dropAt)
+        {
+            Dropped = Currency > 0 ? new DroppedCurrency(CurrentRoom, dropAt, Currency) : default;
+            Currency = 0;
+            Rest(Respawn);
+            return Respawn.WithReload();
         }
 
         void Awake()

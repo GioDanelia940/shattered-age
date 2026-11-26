@@ -21,52 +21,64 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 
 ## Modules
 
-### Core (built: rooms, session, channels; planned: saving, PersistentId)
+### Core (built: rooms, session, channels, persistent ids; planned: saving)
 `Scripts/Core/`, `ShatteredAge.Core`
-- `EventChannel<T>` (base `EventChannelBase`): channel assets (D7). Event `Raised`, `Raise(value)`. All listeners are dropped at `SubsystemRegistration`. Make a sealed subclass per payload.
-- `RoomTransitionChannel` (asset `Settings/Events/RoomTransitions.asset`) carrying `RoomTransitionRequest` (room scene name plus spawn id; an empty spawn means the room's default). Raised by exits, doors, death and the debug menu.
-- `GameSession`: the one global accessor, `GameSession.Current` (D9). Holds `CurrentRoom` and `Respawn`, with `SetRespawn`, `NotifyRoomEntered` and `Configure`. In memory only until saving (D8).
+- `EventChannel` (no payload) and `EventChannel<T>` (base `EventChannelBase`): channel assets (D7). Event `Raised`, `Raise(...)`. All listeners are dropped at `SubsystemRegistration`. For a payload, make a sealed subclass per type. Assets: `Settings/Events/RoomTransitions.asset`, `Settings/Events/Rested.asset` (an `EventChannel` the session raises on every rest or death).
+- `RoomTransitionChannel` carrying `RoomTransitionRequest`: room scene name plus spawn id (an empty spawn means the room's default), plus `Reload` / `WithReload()` to load a room fresh even when the player is already in it (respawning). Raised by exits, doors, death and the debug menu.
+- `GameSession`: the one global accessor, `GameSession.Current` (D9). In memory only until saving (D8). It holds:
+  - `CurrentRoom` and `Respawn` (the last rest point);
+  - `Currency` (also exp) and `Dropped` (a `DroppedCurrency`: room, position, amount);
+  - defeated ids, until the next rest or forever.
+
+  Methods: `AddCurrency`, `RecoverDroppedCurrency`, `IsDefeated`/`MarkDefeated(id, forever)`, `Rest(at)` (sets the respawn, forgets regular kills, raises the rested channel), `HandlePlayerDeath(dropAt)` (drops currency, rests at the respawn, returns the respawn with a reload), `NotifyRoomEntered`, `Configure`.
 - `Room`: root of a room scene. `Id` (the scene name), `Bounds` (trigger on RoomBounds, used by the camera confiner), `DefaultSpawn`, `FindSpawn(id)`, and static `FindIn(scene)`. `RoomSpawnPoint`: `Id`, feet position.
 - `RoomLoader` (Core scene): handles transition requests. It freezes the player (Rigidbody2D constraints), fades out, unloads the old room, loads the new one additively and makes it the active scene, then places the player, re-targets `CinemachineConfiner2D` and snaps the camera, and fades in. A same-room request only moves the player. If loading fails, it goes back to the previous room. `CurrentRoom`, `IsTransitioning`, event `RoomEntered(Room)`, `SceneSource` (`IRoomSceneSource`; tests swap it). Pressing Play in a room scene starts in that room.
 - `ScreenFader`: IMGUI full-screen fade (placeholder), `Alpha`, `FadeTo(target, seconds)`.
 - `CoreSceneBootstrap`: when the first scene loaded is a room, loads `Core` additively.
 - `IInteractable`: `Interact(GameObject interactor)`. Implemented by World objects; triggers sit on the Interactable layer.
+- `PersistentId`: a stable string `Id` for objects the session remembers (D8). Generated rooms use "<room>/<object name>". Without an id, an object isn't remembered. There's no editor tool yet for ids on hand-placed objects.
 - Depends on: nothing in our code (Cinemachine for the camera hooks).
 
 ### Combat (built)
 `Scripts/Combat/`, `ShatteredAge.Combat`
-- `Health`: hit points and invulnerability window. `TryTakeDamage(in DamageInfo)`, `Heal`, `ResetToFull`, `Configure(max, invuln)`. Events: `Damaged(DamageInfo)`, `Died`, `Changed(current, max)`.
-- `DamageInfo`: amount, source position, source object. `HorizontalDirectionFrom(position, fallback)` gives the knockback direction.
-- `ContactDamage`: hurts overlapping targets each physics step (bodies, spikes). `TargetLayers`.
+- `Health`: hit points, invulnerability window, `Invincible` (debug). `TryTakeDamage(in DamageInfo)`, `Heal`, `ResetToFull`, `Configure(max, invuln)`. Events: `Damaged(DamageInfo)`, `Died`, `Changed(current, max)`.
+- `DamageInfo`: amount, source position, source object, `ReturnsToSafeGround` (hazard hits). `HorizontalDirectionFrom(position, fallback)` gives the knockback direction.
+- `ContactDamage`: hurts overlapping targets each physics step (bodies, spikes). `TargetLayers`, `ReturnsToSafeGround`. A hazard is a trigger on the Hazard layer with `ContactDamage` and `ReturnsToSafeGround` set.
 - `HitFlash`: tints sprites on `Damaged`. Placeholder until a flash shader exists.
 - `CombatQueries.FindHealth(Collider2D)`: the collider's Health (on its body, else a parent).
 - Depends on: Core only.
 
-### Player (built: movement, attack, damage response; planned: abilities)
+### Player (built: movement, attack, healing, damage response; planned: abilities)
 `Scripts/Player/`, `ShatteredAge.Player`
-- `PlayerController2D`: run, variable jump, coyote time, jump buffer. Intent: `MoveInput`, `JumpHeld`, `PressJump()`. Also `ApplyKnockback`, `ApplyRecoil`, `IsGrounded`, `FacingDirection`, `Velocity`, `IsControlLocked`. Events: `Jumped`, `Landed`. Settings: `PlayerMovementSettings`.
+- `PlayerController2D`: run, variable jump, coyote time, jump buffer. Intent: `MoveInput`, `JumpHeld`, `PressJump()`. Also `ApplyKnockback`, `ApplyRecoil`, `IsGrounded`, `FacingDirection`, `Velocity`, `IsControlLocked`, and `InputLocked` (roots the player: no move, jump or attack). Events: `Jumped`, `Landed`. Settings: `PlayerMovementSettings`.
 - `PlayerCombat`: melee with startup, active and recovery phases; aims forward, up, or down in the air. Intent: `PressAttack()`. Events: `AttackStarted(AttackDirection)`, `HitLanded(Health)`. Settings: `PlayerCombatSettings`.
-- `PlayerDamageResponse`: knockback on hurt; on death disables control and then respawns with full health. With `RoomTransitions` set and a `GameSession` running, it raises the session's `Respawn` on the channel; otherwise it returns to `RespawnPoint` (the sandbox, tests). Event: `Respawned`.
+- `PlayerDamageResponse`: knockback on hurt. A hazard hit (`ReturnsToSafeGround`) instead freezes the player briefly and puts them on `PlayerSafeGround.LastSafePosition`. On death it disables control; then, with `RoomTransitions` set and a `GameSession` running, it raises `session.HandlePlayerDeath(lastSafe)` on the channel; otherwise it returns to `RespawnPoint` (the sandbox, tests). `SetPlayable(true)` re-enables `PlayerInputReader`. Event: `Respawned`.
+- `PlayerHealing`: heal charges. Intent `PressHeal()`. Healing needs the player grounded and below max health; they stand still for `useSeconds` (`InputLocked`), then heal. A hit cancels it and keeps the charge. Refills health and charges on the rested channel. `Charges`, `MaxCharges`, `IsHealing`; events `HealStarted`, `Healed`, `HealCancelled`. Settings: `PlayerHealingSettings` (`Settings/Player/PlayerHealingSettings.asset`).
+- `PlayerSafeGround`: `LastSafePosition`, updated while grounded, with ground under the centre and no hazard overlap.
 - `PlayerInteractor`: intent `PressInteract()`. On the next physics step it uses the nearest `IInteractable` trigger it overlaps on `InteractableLayers`.
-- `PlayerInputReader`: the only device reader (D1). Reads the `Gameplay` map: Move, Jump, Attack, Interact. Dash, Map and Pause exist but aren't wired yet.
+- `PlayerInputReader`: the only device reader (D1). Reads the `Gameplay` map: Move, Jump, Attack, Interact, Heal (Q / left shoulder). Dash, Map and Pause exist but aren't wired yet.
 - Abilities (planned): unlock state lives in `GameSession` progress. Behaviour is components or controller methods on the player, gated by unlock state.
 - Depends on: Combat, Core.
 
 ### Enemies (built: one walker)
 `Scripts/Enemies/`, `ShatteredAge.Enemies`
-- `PatrolWalker`: walks, turns at walls and ledges, knocked back and stunned when hit, destroyed after dying. Needs `Health`. Prefab: `Prefabs/Enemies/Crawler.prefab` (with `ContactDamage` and `HitFlash`).
+- `PatrolWalker`: walks, turns at walls and ledges, knocked back and stunned when hit, destroyed after dying. Needs `Health`. Prefab: `Prefabs/Enemies/Crawler.prefab` (with `ContactDamage`, `HitFlash`, `CurrencyReward`, `PersistentId` and `StayDefeatedUntilRest`; the builder sets each placed instance's id).
 - Depends on: Combat, Core.
 
-### World (built: exits, doors; planned: the rest)
+### World (built: exits, doors, rest points, rewards, hazards; planned: the rest)
 `Scripts/World/`, `ShatteredAge.World`
 - `RoomExit`: an open room edge. When the player enters its box (a Player-layer query, no collider), it raises its `Destination` once per entry. A player who arrives inside doesn't trigger it.
 - `Door`: `IInteractable` with a trigger on the Interactable layer; raises its `Destination`.
-- Will own: gates, rest points (checkpoints), hazards (built on `ContactDamage`), pickups, levers, breakable walls, platforms.
+- `RestPoint`: `IInteractable`; calls `GameSession.Rest` with its scene and its `SpawnPoint`. Event `Rested`.
+- `CurrencyReward`: adds `Amount` to the session when its `Health` dies.
+- `StayDefeatedUntilRest`: with a `PersistentId`, deactivates itself in `Awake` if the session remembers it as defeated, and records the kill on death (`Permanent` for bosses).
+- `CurrencyMarker` (Core scene): shows `GameSession.Dropped` when it's in the current room, and gives it back when the player walks in (not during a transition, and not when the player arrives inside it).
+- Will own: gates, pickups, levers, breakable walls, platforms.
 - Depends on: Combat, Core. Talks to Player through channels and physics layers.
 
 ### DebugTools (built; development builds only)
 `Scripts/DebugTools/`, `ShatteredAge.DebugTools`
-- `DebugMenu`: IMGUI menu at the top right. Jumps to any room in the build list under `/Scenes/Rooms/`, refills health, toggles `Health.Invincible`. Disables itself outside development builds (D12).
+- `DebugMenu`: IMGUI menu at the top right. Jumps to any room in the build list under `/Scenes/Rooms/`, refills health, toggles `Health.Invincible`, adds 100 currency. Disables itself outside development builds (D12).
 - Depends on: anything runtime. Nothing depends on it.
 
 ### UI (built: placeholder)

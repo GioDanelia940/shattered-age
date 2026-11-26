@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using ShatteredAge.Combat;
+using ShatteredAge.Core;
 using ShatteredAge.Enemies;
 using ShatteredAge.Player;
 using UnityEngine;
@@ -18,6 +19,8 @@ namespace ShatteredAge.Tests
         public PlayerCombat Combat;
         public PlayerDamageResponse DamageResponse;
         public PlayerInteractor Interactor;
+        public PlayerHealing Healing;
+        public PlayerSafeGround SafeGround;
         public Health Health;
         public Rigidbody2D Body;
 
@@ -35,8 +38,10 @@ namespace ShatteredAge.Tests
         public readonly int PlayerLayer;
         public readonly int EnemyLayer;
         public readonly int InteractableLayer;
+        public readonly int HazardLayer;
         public readonly PlayerMovementSettings Movement;
         public readonly PlayerCombatSettings Attack;
+        public readonly PlayerHealingSettings Healing;
 
         readonly List<Object> spawned = new List<Object>();
 
@@ -46,13 +51,15 @@ namespace ShatteredAge.Tests
             PlayerLayer = LayerMask.NameToLayer("Player");
             EnemyLayer = LayerMask.NameToLayer("Enemy");
             InteractableLayer = LayerMask.NameToLayer("Interactable");
-            Assert.That(GroundLayer >= 0 && PlayerLayer >= 0 && EnemyLayer >= 0 && InteractableLayer >= 0,
-                "Ground/Player/Enemy/Interactable layers missing from Tags and Layers.");
+            HazardLayer = LayerMask.NameToLayer("Hazard");
+            Assert.That(GroundLayer >= 0 && PlayerLayer >= 0 && EnemyLayer >= 0 && InteractableLayer >= 0 && HazardLayer >= 0,
+                "Ground/Player/Enemy/Interactable/Hazard layers missing from Tags and Layers.");
 
             Movement = Track(ScriptableObject.CreateInstance<PlayerMovementSettings>());
             Movement.groundLayers = 1 << GroundLayer;
             Attack = Track(ScriptableObject.CreateInstance<PlayerCombatSettings>());
             Attack.targetLayers = 1 << EnemyLayer;
+            Healing = Track(ScriptableObject.CreateInstance<PlayerHealingSettings>());
         }
 
         /// <summary>Destroys every object and asset this world created.</summary>
@@ -86,8 +93,11 @@ namespace ShatteredAge.Tests
 
         // ---------- Actors ----------
 
-        /// <summary>A player with the real collider shape, movement, attack, health (5 HP, 1 s invulnerability), damage response and interactor.</summary>
-        public TestPlayer CreatePlayer(Vector2 feet)
+        /// <summary>
+        /// A player with the real collider shape, movement, attack, health (5 HP, 1 s invulnerability), damage response,
+        /// interactor, heal charges (refilled by <paramref name="rested"/> if given) and safe-ground tracking.
+        /// </summary>
+        public TestPlayer CreatePlayer(Vector2 feet, EventChannel rested = null)
         {
             var go = Track(new GameObject("TestPlayer") { layer = PlayerLayer });
             go.SetActive(false); // so Awake runs after everything is assigned
@@ -104,6 +114,11 @@ namespace ShatteredAge.Tests
             var damageResponse = go.AddComponent<PlayerDamageResponse>();
             var interactor = go.AddComponent<PlayerInteractor>();
             interactor.InteractableLayers = 1 << InteractableLayer;
+            var healing = go.AddComponent<PlayerHealing>();
+            healing.Settings = Healing;
+            healing.Rested = rested;
+            var safeGround = go.AddComponent<PlayerSafeGround>();
+            safeGround.HazardLayers = 1 << HazardLayer;
             go.SetActive(true);
 
             return new TestPlayer
@@ -113,17 +128,35 @@ namespace ShatteredAge.Tests
                 Combat = combat,
                 DamageResponse = damageResponse,
                 Interactor = interactor,
+                Healing = healing,
+                SafeGround = safeGround,
                 Health = health,
                 Body = go.GetComponent<Rigidbody2D>(),
             };
         }
 
         /// <summary>Spawns a player with its feet just above y = 0 and waits until it stands on the ground.</summary>
-        public IEnumerator CreatePlayerOnGround(float x, Action<TestPlayer> created)
+        public IEnumerator CreatePlayerOnGround(float x, Action<TestPlayer> created, EventChannel rested = null)
         {
-            TestPlayer player = CreatePlayer(new Vector2(x, 0.02f));
+            TestPlayer player = CreatePlayer(new Vector2(x, 0.02f), rested);
             created(player);
             yield return WaitUntilGrounded(player.Controller);
+        }
+
+        /// <summary>Spikes: a trigger on the Hazard layer that hurts the player and sends them back to safe ground.</summary>
+        public ContactDamage CreateHazard(float xMin, float xMax, float yMin, float yMax)
+        {
+            var go = Track(new GameObject("TestHazard") { layer = HazardLayer });
+            go.SetActive(false);
+            go.transform.position = new Vector2((xMin + xMax) * 0.5f, (yMin + yMax) * 0.5f);
+            var area = go.AddComponent<BoxCollider2D>();
+            area.isTrigger = true;
+            area.size = new Vector2(xMax - xMin, yMax - yMin);
+            var damage = go.AddComponent<ContactDamage>();
+            damage.TargetLayers = 1 << PlayerLayer;
+            damage.ReturnsToSafeGround = true;
+            go.SetActive(true);
+            return damage;
         }
 
         /// <summary>A 1×1 box on the Enemy layer with 10 HP and no invulnerability.</summary>

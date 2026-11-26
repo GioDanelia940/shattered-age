@@ -202,6 +202,8 @@ GameObject:
   - component: {fileID: 3629684073744277166}
   - component: {fileID: 4673149586233620045}
   - component: {fileID: 611806690373096057}
+  - component: {fileID: 8648960245118383242}
+  - component: {fileID: 2557695446089150757}
   m_Layer: 8
   m_Name: Player
   m_TagString: Player
@@ -380,6 +382,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerDamageResponse
   knockbackVelocity: {x: 7, y: 7}
   controlLockSeconds: 0.25
+  hazardReturnDelay: 0.4
   respawnDelay: 1
   roomTransitions: {fileID: 11400000, guid: d9daf2e172c5a0e46ae965b9e1d74ac9, type: 2}
 --- !u!114 &611806690373096057
@@ -397,6 +400,36 @@ MonoBehaviour:
   interactableLayers:
     serializedVersion: 2
     m_Bits: 8192
+--- !u!114 &8648960245118383242
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5731287529940018740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0906e3d533f3a846b8c28b7c246fbac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerHealing
+  settings: {fileID: 11400000, guid: c08f2fe09790abc43a47e7c010802e07, type: 2}
+  rested: {fileID: 11400000, guid: aeab10289a9377444830f4209491489c, type: 2}
+--- !u!114 &2557695446089150757
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5731287529940018740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b1f26ec3dd47f9469e2c0f7b2b7b239, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerSafeGround
+  hazardLayers:
+    serializedVersion: 2
+    m_Bits: 4096
+  probeDistance: 0.2
 --- !u!1 &5985321777979414480
 GameObject:
   m_ObjectHideFlags: 0

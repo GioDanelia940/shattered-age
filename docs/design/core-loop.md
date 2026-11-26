@@ -2,6 +2,8 @@
 
 Currency, death, healing, rest points and enemy respawning. The user decided the rules on 2026-11-26, including three proposals of mine they accepted. Numbers marked *starting value* are tuning defaults; they go into settings assets and get tuned by playing.
 
+Built in the testing ground on 2026-11-26. Tune healing in `Settings/Player/PlayerHealingSettings.asset`. A Crawler gives 10 currency (`CurrencyReward` on its prefab). Healing only starts on the ground.
+
 ## Currency (decided)
 
 - **One resource** serves as both currency and exp. It's earned from enemies and found in the world, and spent at shops and on upgrades (both come later).

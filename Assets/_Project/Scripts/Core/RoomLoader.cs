@@ -90,7 +90,8 @@ namespace ShatteredAge.Core
                 else fader.Alpha = 1f;
             }
 
-            Room target = CurrentRoom != null && CurrentRoom.Id == request.Room ? CurrentRoom : null;
+            bool sameRoom = CurrentRoom != null && CurrentRoom.Id == request.Room;
+            Room target = sameRoom && !request.Reload ? CurrentRoom : null;
             string spawnId = request.Spawn;
             if (target == null)
             {

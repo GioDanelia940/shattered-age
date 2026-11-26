@@ -1,6 +1,6 @@
 # Testing ground
 
-A hub of graybox rooms where every mechanic is built and tested before any biome (see `world.md`). The user decided the layout and the mechanics on 2026-11-26. The build order and the room-system defaults are proposals until the user confirms them.
+A hub of graybox rooms where every mechanic is built and tested before any biome (see `world.md`). The user decided the layout and the mechanics on 2026-11-26. The user accepted the build order and the room-system defaults the same day.
 
 ## Layout (decided)
 
@@ -24,10 +24,10 @@ A hub of graybox rooms where every mechanic is built and tested before any biome
 
 Before each ability is built, it gets an entry in `abilities.md` with its numbers, the locks it opens and its feedback, and the user confirms it.
 
-## Build order (proposed)
+## Build order (accepted 2026-11-26)
 
 1. **Foundation (done 2026-11-26):** the room system (Core scene, room loading with a fade, edge exits and doors, spawn points, a camera kept inside each room), progress held in memory by `GameSession`, the hub with four mostly empty wings, and the debug menu. Shared test helpers (`TestWorld`) were extracted first. The combat wing has three training dummies and the enemies wing three Crawlers.
-2. **Core loop** (rules in `core-loop.md`):
+2. **Core loop (done 2026-11-26)** (rules in `core-loop.md`):
    - currency dropped by enemies, with a HUD counter;
    - rest points (heal, refill charges, set the respawn, bring enemies back);
    - enemies that stay dead until a rest;
@@ -35,13 +35,13 @@ Before each ability is built, it gets an entry in `abilities.md` with its number
    - healing charges with a Heal input;
    - hazards with safe-ground respawn.
 
-   Saving to disk comes with D8.
+   The hub has a rest point at its start; the world wing has a rest point, floor spikes and a spike pit. Saving to disk comes with D8.
 3. **Movement abilities:** dash, wall jump, double jump, down slam, each with its room and its locks. The `new-ability` skill gets written right after dash.
 4. **Enemies, then combat:** enemies with telegraphed attacks first, because parry needs attacks to deflect. Then parry, charged attack and ranged attack.
 5. **World:** moving and crumbling platforms, then secrets (breakable walls, which the charged attack and down slam can also open).
 6. **Equippable skills and passives.**
 
-## Room-system defaults (proposed)
+## Room-system defaults (accepted 2026-11-26)
 
 - **Transition:** a short fade to black and back.
 - **Exits:** walking off a room's edge, and doors entered with Interact.

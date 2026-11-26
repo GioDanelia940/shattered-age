@@ -18,17 +18,20 @@ namespace ShatteredAge.Player
         PlayerController2D controller;
         PlayerCombat combat;
         PlayerInteractor interactor;
+        PlayerHealing healing;
         InputActionMap map;
         InputAction move;
         InputAction jump;
         InputAction attack;
         InputAction interact;
+        InputAction heal;
 
         void Awake()
         {
             controller = GetComponent<PlayerController2D>();
             TryGetComponent(out combat);
             TryGetComponent(out interactor);
+            TryGetComponent(out healing);
 
             InputActionAsset asset = actions != null ? actions : InputSystem.actions;
             if (asset == null)
@@ -43,6 +46,7 @@ namespace ShatteredAge.Player
             jump = map.FindAction("Jump", throwIfNotFound: true);
             attack = map.FindAction("Attack", throwIfNotFound: false);
             interact = map.FindAction("Interact", throwIfNotFound: false);
+            heal = map.FindAction("Heal", throwIfNotFound: false);
         }
 
         void OnEnable() => map?.Enable();
@@ -62,6 +66,7 @@ namespace ShatteredAge.Player
             if (jump.WasPressedThisFrame()) controller.PressJump();
             if (combat != null && attack != null && attack.WasPressedThisFrame()) combat.PressAttack();
             if (interactor != null && interact != null && interact.WasPressedThisFrame()) interactor.PressInteract();
+            if (healing != null && heal != null && heal.WasPressedThisFrame()) healing.PressHeal();
         }
     }
 }

@@ -42,8 +42,14 @@ namespace ShatteredAge.Player
         float controlLockTimer;    // knockback: move and jump input ignored
         float horizontalLockTimer; // recoil: only move input ignored
 
-        /// <summary>True while knockback is overriding player control.</summary>
-        public bool IsControlLocked => controlLockTimer > 0f;
+        /// <summary>
+        /// While true, move and jump intent are ignored (the player slows to a stop) and attacks can't start.
+        /// Set by actions that root the player, such as healing.
+        /// </summary>
+        public bool InputLocked { get; set; }
+
+        /// <summary>True while knockback or <see cref="InputLocked"/> is overriding player control.</summary>
+        public bool IsControlLocked => controlLockTimer > 0f || InputLocked;
 
         /// <summary>Request a jump. It happens now if possible, or within the jump buffer window.</summary>
         public void PressJump()
@@ -127,7 +133,7 @@ namespace ShatteredAge.Player
         {
             if (controlLockTimer > 0f || horizontalLockTimer > 0f) return vx;
 
-            float inputX = Mathf.Abs(MoveInput.x) >= settings.moveDeadzone ? Mathf.Sign(MoveInput.x) : 0f;
+            float inputX = !InputLocked && Mathf.Abs(MoveInput.x) >= settings.moveDeadzone ? Mathf.Sign(MoveInput.x) : 0f;
             if (inputX != 0f) SetFacing(inputX > 0f ? 1 : -1);
 
             float accel = IsGrounded ? settings.groundAcceleration : settings.airAcceleration;
@@ -143,7 +149,7 @@ namespace ShatteredAge.Player
             bool wantsJump = jumpPressedSinceLastStep || jumpBufferTimer > 0f;
             jumpPressedSinceLastStep = false;
 
-            if (wantsJump && controlLockTimer <= 0f && (IsGrounded || coyoteTimer > 0f))
+            if (wantsJump && !IsControlLocked && (IsGrounded || coyoteTimer > 0f))
             {
                 vy = settings.JumpVelocity;
                 IsGrounded = false;

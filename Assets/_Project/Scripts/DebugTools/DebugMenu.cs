@@ -54,6 +54,8 @@ namespace ShatteredAge.DebugTools
                 if (GUILayout.Button("Refill health") && !playerHealth.IsDead) playerHealth.ResetToFull();
                 playerHealth.Invincible = GUILayout.Toggle(playerHealth.Invincible, " Invincible");
             }
+            GameSession session = GameSession.Current;
+            if (session != null && GUILayout.Button("+100 currency")) session.AddCurrency(100);
 
             GUILayout.Label("Go to room");
             scroll = GUILayout.BeginScrollView(scroll);

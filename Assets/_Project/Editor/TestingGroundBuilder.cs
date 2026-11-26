@@ -27,6 +27,8 @@ namespace ShatteredAge.EditorTools
         public const string CoreScenePath = Root + "/Scenes/Core.unity";
         const string RoomsFolder = Root + "/Scenes/Rooms/TestingGround";
         const string ChannelPath = Root + "/Settings/Events/RoomTransitions.asset";
+        const string RestedChannelPath = Root + "/Settings/Events/Rested.asset";
+        const string HealingSettingsPath = Root + "/Settings/Player/PlayerHealingSettings.asset";
 
         public const string Hub = "TestingGround_Hub";
         public const string MovementWing = "TestingGround_Movement";
@@ -39,13 +41,17 @@ namespace ShatteredAge.EditorTools
 
         static readonly Color DoorColor = new Color(0.17f, 0.14f, 0.13f);
         static readonly Color DummyColor = new Color(0.82f, 0.72f, 0.45f);
+        static readonly Color RestPointColor = new Color(0.55f, 0.8f, 0.9f);
+        static readonly Color HazardColor = new Color(0.62f, 0.12f, 0.2f);
+        static readonly Color CurrencyColor = new Color(1f, 0.82f, 0.25f);
 
         [MenuItem("Tools/Shattered Age/Rebuild Testing Ground")]
         public static void Build()
         {
             SandboxBuilder.SharedAssets shared = SandboxBuilder.EnsureSharedAssets();
             RoomTransitionChannel channel = EnsureChannel();
-            AddMissingPlayerRoomParts(channel);
+            AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings());
+            AddMissingEnemyRoomParts();
 
             var scenes = new List<string> { CoreScenePath };
             scenes.Add(BuildRoom(Hub, 60f, shared, channel, BuildHub));
@@ -73,6 +79,7 @@ namespace ShatteredAge.EditorTools
             r.Door(40f, new RoomTransitionRequest(WorldWing, "from-hub"));
 
             r.Spawn("start", 30f, isDefault: true);
+            r.RestPoint(30f, "start"); // the default respawn (GameSession) is this spot
             r.Spawn("from-combat", 3f);
             r.Spawn("from-enemies", r.Width - 3f);
             r.Spawn("from-movement", 20f);
@@ -121,13 +128,17 @@ namespace ShatteredAge.EditorTools
 
         static void BuildWorldWing(RoomBuild r)
         {
-            r.Shell(leftOpen: false, rightOpen: false);
+            r.Shell(leftOpen: false, rightOpen: false, (24f, 28f)); // a pit at x = 24..28
             r.Door(4f, new RoomTransitionRequest(Hub, "from-world"));
             r.Spawn("from-hub", 4f, isDefault: true);
+            r.Spawn("rest", 9f);
+            r.RestPoint(9f, "rest");
 
-            // Empty until hazards, platforms and secrets arrive (phases 2 and 5).
-            r.Block("Platform_Low", 12f, 17f, 2f, 2.5f, SandboxBuilder.PlatformColor);
-            r.Block("Platform_High", 22f, 27f, 4.5f, 5f, SandboxBuilder.PlatformColor);
+            // Hazards send the player back to the last safe ground. Platforms and secrets come in phase 5.
+            r.Hazard("Spikes_Floor", 15f, 18f, 0f, 0.5f);
+            r.Block("Pit_Bottom", 24f, 28f, -2f, -1.5f, SandboxBuilder.GroundColor);
+            r.Hazard("Spikes_Pit", 24f, 28f, -1.5f, -1f);
+            r.Block("Platform_Past_Pit", 32f, 36f, 2f, 2.5f, SandboxBuilder.PlatformColor);
         }
 
         static string BuildRoom(string name, float width, SandboxBuilder.SharedAssets shared,
@@ -136,6 +147,7 @@ namespace ShatteredAge.EditorTools
             string path = $"{RoomsFolder}/{name}.unity";
             Scene scene = OpenFreshScene(path, keepCamera: false, keepLight: true);
             channel = EnsureChannel(); // see BuildCoreScene
+            shared = ReloadShared();
 
             var root = new GameObject("Room") { layer = LayerMask.NameToLayer("RoomBounds") };
             var room = root.AddComponent<Room>();
@@ -145,7 +157,7 @@ namespace ShatteredAge.EditorTools
             bounds.size = new Vector2(width, RoomHeight + 2f);
             room.Bounds = bounds;
 
-            var build = new RoomBuild(room, width, shared, channel);
+            var build = new RoomBuild(name, room, width, shared, channel);
             content(build);
             room.DefaultSpawn = build.DefaultSpawn;
 
@@ -161,7 +173,9 @@ namespace ShatteredAge.EditorTools
             // Opening a scene unloads assets nothing references, which leaves earlier references stale.
             // SerializedObject stores a stale reference as null, so reload the assets after opening.
             channel = EnsureChannel();
+            EventChannel rested = EnsureRestedChannel();
             playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SandboxBuilder.PlayerPrefabPath);
+            var square = AssetDatabase.LoadAssetAtPath<Sprite>(SandboxBuilder.SquareSpritePath);
 
             Camera cam = null;
             foreach (GameObject root in scene.GetRootGameObjects())
@@ -195,6 +209,7 @@ namespace ShatteredAge.EditorTools
             var sessionSo = new SerializedObject(session);
             sessionSo.FindProperty("defaultRespawn.room").stringValue = Hub;
             sessionSo.FindProperty("defaultRespawn.spawn").stringValue = "start";
+            sessionSo.FindProperty("rested").objectReferenceValue = rested;
             sessionSo.ApplyModifiedPropertiesWithoutUndo();
 
             var fader = game.AddComponent<ScreenFader>();
@@ -212,7 +227,21 @@ namespace ShatteredAge.EditorTools
             var hud = new GameObject("DebugHud").AddComponent<DebugHud>();
             var hudSo = new SerializedObject(hud);
             hudSo.FindProperty("playerHealth").objectReferenceValue = health;
+            hudSo.FindProperty("playerHealing").objectReferenceValue = player.GetComponent<PlayerHealing>();
             hudSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Dropped currency waits here; it lives in Core so it survives room loads.
+            var marker = new GameObject("CurrencyMarker");
+            var markerSprite = new GameObject("Visual").AddComponent<SpriteRenderer>();
+            markerSprite.transform.SetParent(marker.transform, false);
+            markerSprite.transform.localPosition = new Vector3(0f, 0.6f, 0f);
+            markerSprite.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            markerSprite.transform.localScale = new Vector3(0.55f, 0.55f, 1f);
+            markerSprite.sprite = square;
+            markerSprite.color = CurrencyColor;
+            markerSprite.sortingLayerName = "Effects";
+            markerSprite.enabled = false;
+            marker.AddComponent<CurrencyMarker>().Configure(markerSprite, LayerMask.GetMask("Player"), loader);
 
             var menu = new GameObject("DebugMenu").AddComponent<DebugMenu>();
             var menuSo = new SerializedObject(menu);
@@ -235,8 +264,34 @@ namespace ShatteredAge.EditorTools
             return channel;
         }
 
-        /// <summary>Adds the interactor and the room respawn hook to the Player prefab if missing.</summary>
-        static void AddMissingPlayerRoomParts(RoomTransitionChannel channel)
+        static EventChannel EnsureRestedChannel()
+        {
+            var rested = AssetDatabase.LoadAssetAtPath<EventChannel>(RestedChannelPath);
+            if (rested != null) return rested;
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(RestedChannelPath));
+            rested = ScriptableObject.CreateInstance<EventChannel>();
+            AssetDatabase.CreateAsset(rested, RestedChannelPath);
+            return rested;
+        }
+
+        static PlayerHealingSettings EnsureHealingSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<PlayerHealingSettings>(HealingSettingsPath);
+            if (settings != null) return settings;
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(HealingSettingsPath));
+            settings = ScriptableObject.CreateInstance<PlayerHealingSettings>();
+            AssetDatabase.CreateAsset(settings, HealingSettingsPath);
+            return settings;
+        }
+
+        /// <summary>The shared assets, loaded fresh (see BuildCoreScene for why).</summary>
+        static SandboxBuilder.SharedAssets ReloadShared() => new SandboxBuilder.SharedAssets(
+            AssetDatabase.LoadAssetAtPath<Sprite>(SandboxBuilder.SquareSpritePath),
+            AssetDatabase.LoadAssetAtPath<GameObject>(SandboxBuilder.PlayerPrefabPath),
+            AssetDatabase.LoadAssetAtPath<GameObject>(SandboxBuilder.CrawlerPrefabPath));
+
+        /// <summary>Adds the interactor, healing, safe-ground tracking and the room respawn hook to the Player prefab if missing.</summary>
+        static void AddMissingPlayerRoomParts(RoomTransitionChannel channel, EventChannel rested, PlayerHealingSettings healingSettings)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
             try
@@ -247,7 +302,31 @@ namespace ShatteredAge.EditorTools
                 if (root.TryGetComponent(out PlayerDamageResponse response) && response.RoomTransitions == null)
                     response.RoomTransitions = channel;
 
+                if (!root.TryGetComponent(out PlayerHealing healing)) healing = root.AddComponent<PlayerHealing>();
+                if (healing.Settings == null) healing.Settings = healingSettings;
+                if (healing.Rested == null) healing.Rested = rested;
+
+                if (!root.TryGetComponent(out PlayerSafeGround _))
+                    root.AddComponent<PlayerSafeGround>().HazardLayers = LayerMask.GetMask("Hazard");
+
                 PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>Adds the currency reward and "stay defeated until rest" to the Crawler prefab if missing. Ids are set per placed instance.</summary>
+        static void AddMissingEnemyRoomParts()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.CrawlerPrefabPath);
+            try
+            {
+                if (!root.TryGetComponent(out CurrencyReward _)) root.AddComponent<CurrencyReward>();
+                if (!root.TryGetComponent(out PersistentId _)) root.AddComponent<PersistentId>();
+                if (!root.TryGetComponent(out StayDefeatedUntilRest _)) root.AddComponent<StayDefeatedUntilRest>();
+                PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.CrawlerPrefabPath);
             }
             finally
             {
@@ -287,6 +366,8 @@ namespace ShatteredAge.EditorTools
             public readonly float Width;
             public RoomSpawnPoint DefaultSpawn { get; private set; }
 
+            readonly string roomName;
+            readonly Dictionary<string, RoomSpawnPoint> spawns = new Dictionary<string, RoomSpawnPoint>();
             readonly Room room;
             readonly Transform level;
             readonly Transform actors;
@@ -294,8 +375,9 @@ namespace ShatteredAge.EditorTools
             readonly RoomTransitionChannel channel;
             readonly int ground;
 
-            public RoomBuild(Room room, float width, SandboxBuilder.SharedAssets shared, RoomTransitionChannel channel)
+            public RoomBuild(string roomName, Room room, float width, SandboxBuilder.SharedAssets shared, RoomTransitionChannel channel)
             {
+                this.roomName = roomName;
                 this.room = room;
                 Width = width;
                 this.shared = shared;
@@ -308,11 +390,21 @@ namespace ShatteredAge.EditorTools
             public void Block(string name, float xMin, float xMax, float yMin, float yMax, Color color) =>
                 SandboxBuilder.Block(level, name, xMin, xMax, yMin, yMax, ground, shared.Square, color);
 
-            /// <summary>Floor, ceiling and side walls. An open side has a gap at floor level for an exit.</summary>
-            public void Shell(bool leftOpen, bool rightOpen)
+            /// <summary>
+            /// Floor, ceiling and side walls. An open side has a gap at floor level for an exit.
+            /// <paramref name="floorGaps"/> are (left, right) holes in the floor, in increasing order.
+            /// </summary>
+            public void Shell(bool leftOpen, bool rightOpen, params (float left, float right)[] floorGaps)
             {
                 Color c = SandboxBuilder.GroundColor;
-                Block("Floor", 0f, Width, -2f, 0f, c);
+                float floorStart = 0f;
+                int part = 1;
+                foreach ((float left, float right) in floorGaps)
+                {
+                    Block("Floor_" + part++, floorStart, left, -2f, 0f, c);
+                    floorStart = right;
+                }
+                Block(floorGaps.Length == 0 ? "Floor" : "Floor_" + part, floorStart, Width, -2f, 0f, c);
                 Block("Ceiling", 0f, Width, RoomHeight - 1f, RoomHeight, c);
                 Block("Wall_Left", 0f, 1f, leftOpen ? ExitOpening : 0f, RoomHeight - 1f, c);
                 Block("Wall_Right", Width - 1f, Width, rightOpen ? ExitOpening : 0f, RoomHeight - 1f, c);
@@ -367,10 +459,63 @@ namespace ShatteredAge.EditorTools
                 go.transform.position = new Vector3(x, 0.02f, 0f);
                 var spawn = go.AddComponent<RoomSpawnPoint>();
                 spawn.Id = id;
+                spawns[id] = spawn;
                 if (isDefault) DefaultSpawn = spawn;
             }
 
-            public void Enemy(string name, Vector2 feet) => SandboxBuilder.PlaceEnemy(shared.Crawler, actors, name, feet);
+            /// <summary>A rest point standing at the spawn point <paramref name="spawnId"/> (create the spawn first).</summary>
+            public void RestPoint(float x, string spawnId)
+            {
+                var go = new GameObject("RestPoint") { layer = LayerMask.NameToLayer("Interactable") };
+                go.transform.SetParent(level, false);
+                go.transform.position = new Vector3(x, 0f, 0f);
+                var trigger = go.AddComponent<BoxCollider2D>();
+                trigger.isTrigger = true;
+                trigger.size = new Vector2(2f, 3f);
+                trigger.offset = new Vector2(0f, 1.5f);
+                go.AddComponent<RestPoint>().SpawnPoint = spawns[spawnId];
+
+                var sprite = new GameObject("Visual").AddComponent<SpriteRenderer>();
+                sprite.transform.SetParent(go.transform, false);
+                sprite.transform.localPosition = new Vector3(0f, 1.25f, 0f);
+                sprite.transform.localScale = new Vector3(0.8f, 2.5f, 1f);
+                sprite.sprite = shared.Square;
+                sprite.color = RestPointColor;
+                sprite.sortingLayerName = "Midground";
+                sprite.sortingOrder = -1;
+            }
+
+            /// <summary>Spikes: a trigger on the Hazard layer that hurts the player and sends them back to safe ground.</summary>
+            public void Hazard(string name, float xMin, float xMax, float yMin, float yMax)
+            {
+                var size = new Vector2(xMax - xMin, yMax - yMin);
+                var go = new GameObject(name) { layer = LayerMask.NameToLayer("Hazard") };
+                go.transform.SetParent(level, false);
+                go.transform.position = new Vector3((xMin + xMax) * 0.5f, (yMin + yMax) * 0.5f, 0f);
+                var area = go.AddComponent<BoxCollider2D>();
+                area.isTrigger = true;
+                area.size = size;
+                var damage = go.AddComponent<ContactDamage>();
+                damage.TargetLayers = LayerMask.GetMask("Player");
+                damage.ReturnsToSafeGround = true;
+
+                var sprite = go.AddComponent<SpriteRenderer>();
+                sprite.sprite = shared.Square;
+                sprite.drawMode = SpriteDrawMode.Tiled;
+                sprite.size = size;
+                sprite.color = HazardColor;
+                sprite.sortingLayerName = "Midground";
+            }
+
+            /// <summary>A Crawler with a stable id ("&lt;room&gt;/&lt;name&gt;") so it stays defeated until the player rests.</summary>
+            public void Enemy(string name, Vector2 feet)
+            {
+                GameObject enemy = SandboxBuilder.PlaceEnemy(shared.Crawler, actors, name, feet);
+                if (!enemy.TryGetComponent(out PersistentId id)) return;
+                var so = new SerializedObject(id); // records a proper prefab-instance override
+                so.FindProperty("id").stringValue = roomName + "/" + name;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             /// <summary>A static target with plenty of health for practising attacks. Feet at <paramref name="feet"/>.</summary>
             public void Dummy(string name, Vector2 feet, Vector2 size)

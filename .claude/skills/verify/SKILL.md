@@ -42,6 +42,8 @@ unity command test status $C -- --detail failures   # when anything failed
 ```
 - **Headless:** `tools/unity.sh test`, which runs PlayMode by default.
 - **Iterating:** narrow the run with `--filter <TestClass or TestName>`, but run the whole suite before finishing.
+- **Before starting a run:** make sure play mode is stopped (`editor status`) and the editor isn't reloading after a compile (`unity status --until-ready`). Turn auto-tick on (`editor set_auto_tick --enabled true`): an unfocused editor otherwise crawls through play mode tests.
+- **A run stuck on "running":** look in the console. "This cannot be used during play mode" from `SaveModifiedSceneTask` means the run started during play mode and crashed. Stop play mode and start a new run.
 - **EditMode:** there are no EditMode tests yet. Use `--mode editor` when there are.
 
 ## 3. Console
@@ -72,7 +74,9 @@ unity command script eval $C -- --code "var p = UnityEngine.Object.FindAnyObject
 unity command script eval $C -- --code 'foreach (var e in UnityEngine.Object.FindObjectsByType<ShatteredAge.Enemies.PatrolWalker>()) e.gameObject.SetActive(false); return "ok";'
 ```
 
-**Drive it** through the intent API: `MoveInput`, `JumpHeld`, `PressJump()`, `PlayerCombat.PressAttack()`. Read state back the same way.
+**Drive it** through the intent API: `MoveInput`, `JumpHeld`, `PressJump()`, `PlayerCombat.PressAttack()`, `PlayerInteractor.PressInteract()`, `PlayerHealing.PressHeal()`. Read state back the same way.
+- Respawning and hazard returns re-enable `PlayerInputReader`, so disable it again in each command that sets `MoveInput`.
+- Crawlers kill a player left standing in their room between commands. Set `Health.Invincible = true` unless damage is what you're testing.
 
 **Catch a moment.** Each CLI call takes 1–2 s, and an unfocused editor runs at about 10 fps, so never time anything across separate calls. Instead, arm an async wait that captures and pauses in the frame its condition becomes true, then trigger the action. For example, the first falling frame after a jump:
 ```bash

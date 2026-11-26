@@ -37,6 +37,7 @@ namespace ShatteredAge.Tests
         {
             world.Cleanup();
             yield return rooms.UnloadAll();
+            yield return null; // let Destroy finish, so the next test's GameSession doesn't meet this one
         }
 
         // ---------- RoomLoader ----------
@@ -101,6 +102,22 @@ namespace ShatteredAge.Tests
 
             Assert.That(rooms.Loads, Is.EqualTo(1), "the room shouldn't reload");
             Assert.That(game.Player.Feet.x, Is.EqualTo(20f).Within(0.05f), "should stand on the 'east' spawn point");
+        }
+
+        [UnityTest]
+        public IEnumerator ReloadRequestForTheSameRoom_LoadsItFresh()
+        {
+            rooms.Define("RoomA", ("west", 2f), ("east", 20f));
+            Game game = CreateGame();
+            yield return GoTo(game, "RoomA", "east");
+            Room first = game.Loader.CurrentRoom;
+
+            channel.Raise(new RoomTransitionRequest("RoomA", "west").WithReload());
+            yield return WaitUntil(() => !game.Loader.IsTransitioning, 2f, "transition never finished");
+
+            Assert.That(rooms.Loads, Is.EqualTo(2), "a reload request should load the room again");
+            Assert.That(first == null, Is.True, "the old copy of the room should be gone");
+            Assert.That(game.Player.Feet.x, Is.EqualTo(2f).Within(0.05f), "should stand on the 'west' spawn point");
         }
 
         [UnityTest]

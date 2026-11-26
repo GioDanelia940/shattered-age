@@ -1,13 +1,18 @@
 using ShatteredAge.Combat;
 using ShatteredAge.Core;
+using ShatteredAge.Player;
 using UnityEngine;
 
 namespace ShatteredAge.UI
 {
-    /// <summary>Placeholder HUD drawn with IMGUI: player health, the current room and a controls hint. Replace with real UI later.</summary>
+    /// <summary>
+    /// Placeholder HUD drawn with IMGUI: health, heal charges, currency (and any dropped currency), the current room
+    /// and a controls hint. Read only. Replace with real UI later.
+    /// </summary>
     public sealed class DebugHud : MonoBehaviour
     {
         [SerializeField] Health playerHealth;
+        [SerializeField] PlayerHealing playerHealing;
         [SerializeField] bool showControls = true;
 
         GUIStyle big;
@@ -21,21 +26,26 @@ namespace ShatteredAge.UI
             if (playerHealth != null)
             {
                 string hp = playerHealth.IsDead ? "DEAD" : $"HP {playerHealth.Current} / {playerHealth.Max}";
-                GUI.Label(new Rect(24, 16, 400, 40), hp, big);
+                if (playerHealing != null)
+                    hp += $"    Heals {playerHealing.Charges} / {playerHealing.MaxCharges}" + (playerHealing.IsHealing ? "  (healing...)" : "");
+                GUI.Label(new Rect(24, 16, 900, 40), hp, big);
             }
 
             float y = 56f;
             GameSession session = GameSession.Current;
-            if (session != null && session.CurrentRoom.Length > 0)
+            if (session != null)
             {
-                GUI.Label(new Rect(24, y, 600, 24), "Room: " + session.CurrentRoom, small);
+                string line = $"Currency {session.Currency}";
+                if (session.Dropped.Exists) line += $"   (dropped {session.Dropped.Amount} in {session.Dropped.Room})";
+                if (session.CurrentRoom.Length > 0) line += "   Room: " + session.CurrentRoom;
+                GUI.Label(new Rect(24, y, 1000, 24), line, small);
                 y += 24f;
             }
 
             if (showControls)
             {
-                GUI.Label(new Rect(24, y, 1000, 24),
-                    "Move: A/D or arrows   Jump: Space   Attack: J or left click (hold W/S to aim up/down)   Interact: E   Gamepad: stick, A, X, Y",
+                GUI.Label(new Rect(24, y, 1100, 24),
+                    "Move: A/D or arrows   Jump: Space   Attack: J or left click (hold W/S to aim)   Interact: E   Heal: Q   Gamepad: stick, A, X, Y, LB",
                     small);
             }
         }

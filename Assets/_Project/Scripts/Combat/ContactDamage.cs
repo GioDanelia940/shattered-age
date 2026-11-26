@@ -15,11 +15,19 @@ namespace ShatteredAge.Combat
         [Tooltip("Layers this can hurt (usually Player).")]
         [SerializeField] LayerMask targetLayers;
         [SerializeField, Min(1)] int damage = 1;
+        [Tooltip("Hazards (spikes, pits): a hit sends the player back to the last safe ground instead of knocking them back.")]
+        [SerializeField] bool returnsToSafeGround;
 
         public LayerMask TargetLayers
         {
             get => targetLayers;
             set => targetLayers = value;
+        }
+
+        public bool ReturnsToSafeGround
+        {
+            get => returnsToSafeGround;
+            set => returnsToSafeGround = value;
         }
 
         readonly List<Collider2D> overlaps = new List<Collider2D>(4);
@@ -42,7 +50,7 @@ namespace ShatteredAge.Combat
             {
                 Health target = CombatQueries.FindHealth(overlaps[i]);
                 if (target == null || target == ownHealth) continue;
-                target.TryTakeDamage(new DamageInfo(damage, area.bounds.center, gameObject));
+                target.TryTakeDamage(new DamageInfo(damage, area.bounds.center, gameObject, returnsToSafeGround));
             }
         }
     }

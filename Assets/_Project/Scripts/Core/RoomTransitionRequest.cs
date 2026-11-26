@@ -12,15 +12,23 @@ namespace ShatteredAge.Core
         [Tooltip("Id of a RoomSpawnPoint in that room. Empty uses the room's default spawn point.")]
         [SerializeField] string spawn;
 
-        public RoomTransitionRequest(string room, string spawn)
+        bool reload; // not serialized: only code asks for it (respawning)
+
+        public RoomTransitionRequest(string room, string spawn, bool reload = false)
         {
             this.room = room;
             this.spawn = spawn;
+            this.reload = reload;
         }
 
         public string Room => room;
         public string Spawn => spawn;
         public bool IsValid => !string.IsNullOrEmpty(room);
+
+        /// <summary>Reload the room even if the player is already in it, so everything in it starts fresh.</summary>
+        public bool Reload => reload;
+
+        public RoomTransitionRequest WithReload() => new RoomTransitionRequest(room, spawn, true);
 
         public override string ToString() => string.IsNullOrEmpty(spawn) ? room : room + "/" + spawn;
     }

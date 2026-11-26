@@ -24,6 +24,7 @@ State on 2026-11-21:
   - healing charges are refilled at rest points;
   - regular enemies come back only when resting.
   - the user also accepted my three proposals: death acts like a rest, getting hit cancels a heal without spending the charge, and Heal is on Q and the left shoulder button.
+- Phase 2 (the core loop) was built and verified on 2026-11-26; 39 tests pass. Next is phase 3, movement abilities, starting with dash. Before building each ability, write its `docs/design/abilities.md` entry (numbers, locks, feedback) and get the user's OK. Write the `new-ability` skill right after dash.
 
 **Why:** The user said there is "a lot of work to do, mechanics, levels etc." and wants to set the direction themselves.
 

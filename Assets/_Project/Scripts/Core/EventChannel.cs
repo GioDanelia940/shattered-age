@@ -27,6 +27,27 @@ namespace ShatteredAge.Core
         }
     }
 
+    /// <summary>An event channel without a payload, e.g. "the player rested".</summary>
+    [CreateAssetMenu(menuName = "Shattered Age/Events/Event Channel")]
+    public sealed class EventChannel : EventChannelBase
+    {
+        Action listeners;
+
+        public event Action Raised
+        {
+            add
+            {
+                listeners += value;
+                Register(this);
+            }
+            remove => listeners -= value;
+        }
+
+        public void Raise() => listeners?.Invoke();
+
+        protected override void ClearListeners() => listeners = null;
+    }
+
     /// <summary>An event channel with a payload. Make a sealed subclass per payload type so it can be an asset.</summary>
     public abstract class EventChannel<T> : EventChannelBase
     {

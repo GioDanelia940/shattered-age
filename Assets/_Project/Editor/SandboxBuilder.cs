@@ -28,7 +28,7 @@ namespace ShatteredAge.EditorTools
         const string InputActionsPath = Root + "/Input/GameControls.inputactions";
         const string CombatSettingsPath = Root + "/Settings/Player/PlayerCombatSettings.asset";
         internal const string PlayerPrefabPath = Root + "/Prefabs/Player/Player.prefab";
-        const string CrawlerPrefabPath = Root + "/Prefabs/Enemies/Crawler.prefab";
+        internal const string CrawlerPrefabPath = Root + "/Prefabs/Enemies/Crawler.prefab";
         public const string SandboxScenePath = Root + "/Scenes/Sandbox/MovementSandbox.unity";
         internal const string SceneTemplatePath = "Assets/Settings/Scenes/URP2DSceneTemplate.unity";
 
@@ -427,11 +427,12 @@ namespace ShatteredAge.EditorTools
             BuildList.Add(SandboxScenePath);
         }
 
-        internal static void PlaceEnemy(GameObject prefab, Transform parent, string name, Vector2 feet)
+        internal static GameObject PlaceEnemy(GameObject prefab, Transform parent, string name, Vector2 feet)
         {
             var enemy = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
             enemy.name = name;
             enemy.transform.position = feet;
+            return enemy;
         }
 
         internal static void Block(Transform parent, string name, float xMin, float xMax, float yMin, float yMax,

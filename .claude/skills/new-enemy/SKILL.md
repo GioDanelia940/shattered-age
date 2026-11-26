@@ -58,6 +58,7 @@ Add `Ensure<Name>Prefab(Sprite square)` to `Editor/SandboxBuilder.cs` next to `E
 - **`Visual` child:** `SpriteRenderer`s on the `Characters` sorting layer, a placeholder colour distinct from other enemies and readable against the ground and platform colours, plus a small facing marker.
 - **`ContactDamage`:** `TargetLayers = LayerMask.GetMask("Player")`, with `area` set to the body collider. Private fields are set through `SerializedObject`, as the Crawler's are.
 - **`HitFlash`.**
+- **Core loop parts:** `CurrencyReward` (its amount is the enemy's value), `PersistentId` and `StayDefeatedUntilRest` (`Permanent` for bosses). Placed instances need unique ids. The testing-ground builder's `RoomBuild.Enemy` sets "<room>/<name>"; follow that.
 - **The behaviour component,** with its masks (`LayerMask.GetMask("Ground", "OneWayPlatform")`) and the `visual` reference.
 - **Save to:** `Prefabs/Enemies/<Name>.prefab`.
 
