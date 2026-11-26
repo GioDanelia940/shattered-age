@@ -24,6 +24,8 @@ Parry needs attacks to deflect, so these come before the combat moves. The user 
 
 ### Shooter: ranged pressure
 
+*Built 2026-11-26* (`Shooter`, firing `Prefabs/Combat/EnemyShot.prefab`; `Prefabs/Enemies/Shooter.prefab`, generated). It stands at the far end of the testing ground's enemies wing. Placeholder look: a tall green body, a yellow windup marker, and orange diamond shots. A hit during its windup interrupts the shot.
+
 - Stands its ground and turns to face the player within about 10 units.
 - Winds up for 0.6 s, then fires a slow projectile (6 units/s) about every 2 s, dealing 1 damage.
 - Projectiles fly straight and break on walls. An attack destroys them; a parry sends them back.

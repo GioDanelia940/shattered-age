@@ -30,7 +30,8 @@ State on 2026-11-21:
   - The charged attack is held Attack.
   - The ranged attack is paid from a meter filled by hits; its button is still open, so ask when building it.
   - Build order: Charger, Shooter, block/parry, charged attack, Armoured, ranged attack, Flyer.
-  - The Charger was built and verified on 2026-11-26 (66 tests pass). Next is the Shooter, with a projectile component in Combat; projectiles must be destroyable by attacks and reflectable by a perfect parry later.
+  - The Charger and the Shooter were built and verified on 2026-11-26 (72 tests pass). `Projectile` lives in Combat; attacks destroy shots, and `Reflect()` is ready for the parry.
+  - Next is block and perfect parry. The user didn't object to the proposed numbers or to the input (L / left trigger), so use them.
 
 **Why:** The user said there is "a lot of work to do, mechanics, levels etc." and wants to set the direction themselves.
 

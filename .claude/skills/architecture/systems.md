@@ -48,6 +48,11 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `ContactDamage`: hurts overlapping targets each physics step (bodies, spikes). `TargetLayers`, `ReturnsToSafeGround`. A hazard is a trigger on the Hazard layer with `ContactDamage` and `ReturnsToSafeGround` set.
 - `HitFlash`: tints sprites on `Damaged`. Placeholder until a flash shader exists.
 - `CombatQueries.FindHealth(Collider2D)`: the collider's Health (on its body, else a parent).
+- `Projectile`: a straight-flying shot (a trigger on EnemyHitbox, kinematic body, 1-HP `Health` so attacks destroy it).
+  - `Launch(velocity, source, targets, blockers)`.
+  - Each step it moves, then uses physics queries: blockers break it; the first Health on its target layers takes `damage`, and the shot is used up.
+  - `Reflect(newTargets, reflector)`, for the perfect parry. `Velocity`, `Source`, `IsReflected`.
+  - Its lifetime ends it.
 - Depends on: Core only.
 
 ### Player (built: movement, attack, healing, damage response; planned: abilities)
@@ -59,7 +64,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
   - State: `IsOnWall`, `WallSide`, `AirJumpsLeft`; events `WallJumped`, `AirJumped`.
 
   Intent: `MoveInput`, `JumpHeld`, `PressJump()`. Also `ApplyKnockback`, `ApplyRecoil`, `IsGrounded`, `FacingDirection`, `Velocity`, `IsControlLocked`, `InputLocked` (roots the player: no move, jump or attack), `Face(direction)`, and the movement override for bursts: `BeginOverride(velocity)`, `EndOverride(exitVelocity)` and `IsOverridden` (no gravity or input; a jump press stays buffered). Events: `Jumped`, `Landed`. Settings: `PlayerMovementSettings`.
-- `PlayerCombat`: melee with startup, active and recovery phases; aims forward, up, or down in the air. Intent: `PressAttack()`. Events: `AttackStarted(AttackDirection)`, `HitLanded(Health)`. Settings: `PlayerCombatSettings`.
+- `PlayerCombat`: melee with startup, active and recovery phases; aims forward, up, or down in the air. Its query includes triggers and targets Enemy plus EnemyHitbox, so swings destroy shots. Intent: `PressAttack()`. Events: `AttackStarted(AttackDirection)`, `HitLanded(Health)`. Settings: `PlayerCombatSettings`.
 - `PlayerDamageResponse`: knockback on hurt. A hazard hit (`ReturnsToSafeGround`) instead freezes the player briefly and puts them on `PlayerSafeGround.LastSafePosition`. On death it disables control; then, with `RoomTransitions` set and a `GameSession` running, it raises `session.HandlePlayerDeath(lastSafe)` on the channel; otherwise it returns to `RespawnPoint` (the sandbox, tests). `SetPlayable(true)` re-enables `PlayerInputReader`. Event: `Respawned`.
 - `PlayerHealing`: heal charges. Intent `PressHeal()`. Healing needs the player grounded and below max health; they stand still for `useSeconds` (`InputLocked`), then heal. A hit cancels it and keeps the charge. Refills health and charges on the rested channel. `Charges`, `MaxCharges`, `IsHealing`; events `HealStarted`, `Healed`, `HealCancelled`. Settings: `PlayerHealingSettings` (`Settings/Player/PlayerHealingSettings.asset`).
 - `PlayerSafeGround`: `LastSafePosition`, updated while grounded, with ground under the centre and no hazard overlap.
@@ -74,7 +79,11 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 ### Enemies (built: one walker)
 `Scripts/Enemies/`, `ShatteredAge.Enemies`
 - `PatrolWalker`: walks, turns at walls and ledges, knocked back and stunned when hit, destroyed after dying. Needs `Health`. Hooks for other behaviours: `Paused`, `IsStunned`, `PathBlockedAhead`.
-- `Lunger` (the Charger, `Prefabs/Enemies/Charger.prefab`): added to a `PatrolWalker`. It senses the player in front (a box on `playerLayers`, plus a line of sight against `sightBlockers`), pauses the walker, shows the `telegraph` during `windupSeconds`, lunges `lungeDistance` at `lungeSpeed` (stopping at walls and ledges), recovers, then cools down. `CurrentPhase` is Patrol, Windup, Lunge or Recovery. Its damage is the body's `ContactDamage`. Prefab: `Prefabs/Enemies/Crawler.prefab` (with `ContactDamage`, `HitFlash`, `CurrencyReward`, `PersistentId` and `StayDefeatedUntilRest`; the builder sets each placed instance's id).
+- `Lunger` (the Charger, `Prefabs/Enemies/Charger.prefab`): added to a `PatrolWalker`. It senses the player in front (a box on `playerLayers`, plus a line of sight against `sightBlockers`), pauses the walker, shows the `telegraph` during `windupSeconds`, lunges `lungeDistance` at `lungeSpeed` (stopping at walls and ledges), recovers, then cools down. `CurrentPhase` is Patrol, Windup, Lunge or Recovery. Its damage is the body's `ContactDamage`.
+- `Shooter` (`Prefabs/Enemies/Shooter.prefab`): stands still and faces the visible player within `detectRadius` (with line of sight).
+  - Cycle: windup (shows the `telegraph`), then it fires a clone of `projectilePrefab` at the player's centre (`EnemyShot.prefab`), then cools down.
+  - A hit during the windup interrupts the shot.
+  - Event `Fired(Projectile)`; `CurrentPhase` is Idle, Windup or Cooldown; `Facing`. Prefab: `Prefabs/Enemies/Crawler.prefab` (with `ContactDamage`, `HitFlash`, `CurrencyReward`, `PersistentId` and `StayDefeatedUntilRest`; the builder sets each placed instance's id).
 - Depends on: Combat, Core.
 
 ### World (built: exits, doors, rest points, rewards, hazards; planned: the rest)

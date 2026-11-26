@@ -33,6 +33,8 @@ namespace ShatteredAge.EditorTools
         const string DashSettingsPath = Root + "/Settings/Player/PlayerDashSettings.asset";
         const string SlamSettingsPath = Root + "/Settings/Player/PlayerDownSlamSettings.asset";
         const string ChargerPrefabPath = Root + "/Prefabs/Enemies/Charger.prefab";
+        const string ShooterPrefabPath = Root + "/Prefabs/Enemies/Shooter.prefab";
+        const string EnemyShotPrefabPath = Root + "/Prefabs/Combat/EnemyShot.prefab";
 
         public const string Hub = "TestingGround_Hub";
         public const string MovementWing = "TestingGround_Movement";
@@ -56,6 +58,8 @@ namespace ShatteredAge.EditorTools
         static readonly Color WeakFloorColor = new Color(0.58f, 0.5f, 0.4f);
         static readonly Color ChargerColor = new Color(0.62f, 0.36f, 0.86f);
         static readonly Color TelegraphColor = new Color(1f, 0.9f, 0.2f);
+        static readonly Color ShooterColor = new Color(0.3f, 0.72f, 0.5f);
+        static readonly Color EnemyShotColor = new Color(1f, 0.45f, 0.2f);
 
         [MenuItem("Tools/Shattered Age/Rebuild Testing Ground")]
         public static void Build()
@@ -65,6 +69,8 @@ namespace ShatteredAge.EditorTools
             AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings(), EnsureDashSettings(), EnsureSlamSettings());
             AddMissingEnemyRoomParts();
             EnsureChargerPrefab(shared.Square);
+            EnsureShooterPrefab(shared.Square, EnsureEnemyShotPrefab(shared.Square));
+            EnsureAttacksHitShots();
 
             var scenes = new List<string> { CoreScenePath };
             scenes.Add(BuildRoom(Hub, 60f, shared, channel, BuildHub));
@@ -164,6 +170,7 @@ namespace ShatteredAge.EditorTools
             r.Enemy("Crawler_Floor_1", new Vector2(16f, 0.02f));
             r.Enemy("Crawler_Floor_2", new Vector2(31f, 0.02f));
             r.Enemy("Crawler_Platform", new Vector2(23f, 3.02f));
+            r.Shooter("Shooter_FarEnd", new Vector2(36.5f, 0.02f));
         }
 
         /// <summary>
@@ -533,6 +540,105 @@ namespace ShatteredAge.EditorTools
             return prefab;
         }
 
+        /// <summary>The enemies' shot: a trigger on EnemyHitbox with 1 HP (an attack destroys it). Kept if it exists.</summary>
+        static Projectile EnsureEnemyShotPrefab(Sprite square)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyShotPrefabPath);
+            if (existing != null) return existing.GetComponent<Projectile>();
+
+            var root = new GameObject("EnemyShot") { layer = LayerMask.NameToLayer("EnemyHitbox") };
+            root.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
+            var circle = root.AddComponent<CircleCollider2D>();
+            circle.isTrigger = true;
+            circle.radius = 0.25f;
+            root.AddComponent<Health>().Configure(1, 0f);
+            root.AddComponent<Projectile>();
+            var sprite = new GameObject("Visual").AddComponent<SpriteRenderer>();
+            sprite.transform.SetParent(root.transform, false);
+            sprite.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            sprite.transform.localScale = new Vector3(0.4f, 0.4f, 1f);
+            sprite.sprite = square;
+            sprite.color = EnemyShotColor;
+            sprite.sortingLayerName = "Effects";
+
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(EnemyShotPrefabPath));
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, EnemyShotPrefabPath);
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<Projectile>();
+        }
+
+        /// <summary>
+        /// The Shooter (docs/design/enemies.md): stands its ground and fires at the player. Placeholder art: a tall green
+        /// body and a yellow marker during the windup. Kept if it exists; delete it to regenerate.
+        /// </summary>
+        static void EnsureShooterPrefab(Sprite square, Projectile shot)
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(ShooterPrefabPath) != null) return;
+
+            var root = new GameObject("Shooter") { layer = LayerMask.NameToLayer("Enemy") };
+            var body = root.AddComponent<Rigidbody2D>();
+            body.gravityScale = 4f;
+            body.freezeRotation = true;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            var box = root.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1f, 1.6f);
+            box.offset = new Vector2(0f, 0.8f);
+            root.AddComponent<Health>().Configure(3, 0f);
+
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root.transform, false);
+            var bodySprite = new GameObject("Body").AddComponent<SpriteRenderer>();
+            bodySprite.transform.SetParent(visual, false);
+            bodySprite.transform.localPosition = new Vector3(0f, 0.8f, 0f);
+            bodySprite.transform.localScale = new Vector3(1f, 1.6f, 1f);
+            bodySprite.sprite = square;
+            bodySprite.color = ShooterColor;
+            bodySprite.sortingLayerName = "Characters";
+            var eye = new GameObject("FacingMarker").AddComponent<SpriteRenderer>();
+            eye.transform.SetParent(visual, false);
+            eye.transform.localPosition = new Vector3(0.3f, 1.3f, 0f);
+            eye.transform.localScale = new Vector3(0.14f, 0.14f, 1f);
+            eye.sprite = square;
+            eye.color = new Color(0.12f, 0.1f, 0.1f);
+            eye.sortingLayerName = "Characters";
+            eye.sortingOrder = 1;
+
+            var telegraph = new GameObject("Telegraph").AddComponent<SpriteRenderer>();
+            telegraph.transform.SetParent(root.transform, false);
+            telegraph.transform.localPosition = new Vector3(0f, 2.15f, 0f);
+            telegraph.transform.localScale = new Vector3(0.25f, 0.55f, 1f);
+            telegraph.sprite = square;
+            telegraph.color = TelegraphColor;
+            telegraph.sortingLayerName = "Effects";
+            telegraph.gameObject.SetActive(false);
+
+            var contact = root.AddComponent<ContactDamage>();
+            contact.TargetLayers = LayerMask.GetMask("Player");
+            var contactSo = new SerializedObject(contact);
+            contactSo.FindProperty("area").objectReferenceValue = box;
+            contactSo.ApplyModifiedPropertiesWithoutUndo();
+
+            root.AddComponent<HitFlash>();
+            root.AddComponent<Shooter>().Configure(LayerMask.GetMask("Player"), LayerMask.GetMask("Ground"), shot, telegraph.gameObject, visual);
+            root.AddComponent<CurrencyReward>().Amount = 15;
+            root.AddComponent<PersistentId>();
+            root.AddComponent<StayDefeatedUntilRest>();
+
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(ShooterPrefabPath));
+            PrefabUtility.SaveAsPrefabAsset(root, ShooterPrefabPath);
+            Object.DestroyImmediate(root);
+        }
+
+        /// <summary>The player's swing also hits shots (EnemyHitbox), so it can destroy them.</summary>
+        static void EnsureAttacksHitShots()
+        {
+            var combat = AssetDatabase.LoadAssetAtPath<PlayerCombatSettings>(SandboxBuilder.CombatSettingsPath);
+            int shots = LayerMask.GetMask("EnemyHitbox");
+            if (combat == null || (combat.targetLayers.value & shots) != 0) return;
+            combat.targetLayers |= shots;
+            EditorUtility.SetDirty(combat);
+        }
+
         /// <summary>Opens the scene (copying the URP 2D template if it doesn't exist) and removes everything but what to keep.</summary>
         static Scene OpenFreshScene(string path, bool keepCamera, bool keepLight)
         {
@@ -759,6 +865,10 @@ namespace ShatteredAge.EditorTools
 
             /// <summary>A Crawler with a stable id ("&lt;room&gt;/&lt;name&gt;") so it stays defeated until the player rests.</summary>
             public void Enemy(string name, Vector2 feet) => Place(shared.Crawler, name, feet);
+
+            /// <summary>A Shooter with a stable id.</summary>
+            public void Shooter(string name, Vector2 feet) =>
+                Place(AssetDatabase.LoadAssetAtPath<GameObject>(ShooterPrefabPath), name, feet);
 
             /// <summary>A Charger with a stable id.</summary>
             public void Charger(string name, Vector2 feet) =>

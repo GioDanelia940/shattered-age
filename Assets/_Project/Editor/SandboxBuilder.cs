@@ -26,7 +26,7 @@ namespace ShatteredAge.EditorTools
         const string NoFrictionPath = Root + "/Settings/Physics/NoFriction.physicsMaterial2D";
         const string MovementSettingsPath = Root + "/Settings/Player/PlayerMovementSettings.asset";
         const string InputActionsPath = Root + "/Input/GameControls.inputactions";
-        const string CombatSettingsPath = Root + "/Settings/Player/PlayerCombatSettings.asset";
+        internal const string CombatSettingsPath = Root + "/Settings/Player/PlayerCombatSettings.asset";
         internal const string PlayerPrefabPath = Root + "/Prefabs/Player/Player.prefab";
         internal const string CrawlerPrefabPath = Root + "/Prefabs/Enemies/Crawler.prefab";
         public const string SandboxScenePath = Root + "/Scenes/Sandbox/MovementSandbox.unity";

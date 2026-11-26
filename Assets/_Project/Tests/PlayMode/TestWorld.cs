@@ -42,6 +42,7 @@ namespace ShatteredAge.Tests
         public readonly int EnemyLayer;
         public readonly int InteractableLayer;
         public readonly int HazardLayer;
+        public readonly int EnemyHitboxLayer;
         public readonly PlayerMovementSettings Movement;
         public readonly PlayerCombatSettings Attack;
         public readonly PlayerHealingSettings Healing;
@@ -60,13 +61,14 @@ namespace ShatteredAge.Tests
             EnemyLayer = LayerMask.NameToLayer("Enemy");
             InteractableLayer = LayerMask.NameToLayer("Interactable");
             HazardLayer = LayerMask.NameToLayer("Hazard");
+            EnemyHitboxLayer = LayerMask.NameToLayer("EnemyHitbox");
             Assert.That(GroundLayer >= 0 && PlayerLayer >= 0 && EnemyLayer >= 0 && InteractableLayer >= 0 && HazardLayer >= 0,
                 "Ground/Player/Enemy/Interactable/Hazard layers missing from Tags and Layers.");
 
             Movement = Track(ScriptableObject.CreateInstance<PlayerMovementSettings>());
             Movement.groundLayers = 1 << GroundLayer;
             Attack = Track(ScriptableObject.CreateInstance<PlayerCombatSettings>());
-            Attack.targetLayers = 1 << EnemyLayer;
+            Attack.targetLayers = (1 << EnemyLayer) | (1 << EnemyHitboxLayer); // enemies and their shots
             Healing = Track(ScriptableObject.CreateInstance<PlayerHealingSettings>());
             Dash = Track(ScriptableObject.CreateInstance<PlayerDashSettings>());
             Slam = Track(ScriptableObject.CreateInstance<PlayerDownSlamSettings>());
@@ -227,6 +229,37 @@ namespace ShatteredAge.Tests
             lunger.Configure(1 << PlayerLayer, 1 << GroundLayer);
             go.SetActive(true);
             return lunger;
+        }
+
+        /// <summary>An inactive shot template (1 HP, trigger on EnemyHitbox) for shooters to clone, or to launch by hand.</summary>
+        public Projectile CreateProjectileTemplate()
+        {
+            var go = Track(new GameObject("TestShot") { layer = EnemyHitboxLayer });
+            go.SetActive(false);
+            go.AddComponent<Rigidbody2D>();
+            var circle = go.AddComponent<CircleCollider2D>();
+            circle.isTrigger = true;
+            circle.radius = 0.25f;
+            go.AddComponent<Health>().Configure(1, 0f);
+            return go.AddComponent<Projectile>();
+        }
+
+        /// <summary>A Shooter (3 HP) that fires clones of <paramref name="shot"/>; every shot it fires is tracked for cleanup.</summary>
+        public Shooter CreateShooter(Vector2 feet, Projectile shot)
+        {
+            var go = Track(new GameObject("TestShooter") { layer = EnemyLayer });
+            go.SetActive(false);
+            go.transform.position = feet;
+            go.AddComponent<Rigidbody2D>().gravityScale = 4f;
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1f, 1.6f);
+            box.offset = new Vector2(0f, 0.8f);
+            go.AddComponent<Health>().Configure(3, 0f);
+            var shooter = go.AddComponent<Shooter>();
+            shooter.Configure(1 << PlayerLayer, 1 << GroundLayer, shot);
+            shooter.Fired += fired => Track(fired.gameObject);
+            go.SetActive(true);
+            return shooter;
         }
 
         // ---------- Waiting (in physics steps) ----------

@@ -44,7 +44,7 @@ Before each ability is built, it gets an entry in `abilities.md` with its number
    - The `new-ability` skill was written right after dash.
 4. **Enemies, then combat** (specs in `enemies.md` and `combat.md`, decided 2026-11-26), in this order:
    1. Charger (done 2026-11-26, in the enemies wing);
-   2. Shooter, with projectiles;
+   2. Shooter, with projectiles (done 2026-11-26, at the far end of the enemies wing);
    3. block and perfect parry;
    4. charged attack;
    5. Armoured;

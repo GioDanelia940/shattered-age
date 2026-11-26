@@ -158,7 +158,7 @@ namespace ShatteredAge.Player
         void DealHits()
         {
             GetHitbox(out Vector2 offset, out Vector2 size);
-            var filter = new ContactFilter2D { useTriggers = false };
+            var filter = new ContactFilter2D { useTriggers = true }; // projectiles are triggers on EnemyHitbox
             filter.SetLayerMask(settings.targetLayers);
             int count = Physics2D.OverlapBox(body.position + offset, size, 0f, filter, overlaps);
 
