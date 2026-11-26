@@ -39,10 +39,19 @@ namespace ShatteredAge.Combat
             ResetToFull();
         }
 
-        /// <returns>True if the hit landed: target alive, not invulnerable, damage above zero.</returns>
+        /// <summary>Starts or extends invulnerability for <paramref name="seconds"/> (a dodge). Hazards ignore it.</summary>
+        public void MakeInvulnerable(float seconds) =>
+            invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + Mathf.Max(0f, seconds));
+
+        /// <returns>
+        /// True if the hit landed: target alive, not invincible, damage above zero, and not invulnerable.
+        /// Hazard hits (<see cref="DamageInfo.ReturnsToSafeGround"/>) ignore invulnerability windows, so the player
+        /// is always sent back to safe ground instead of getting stuck in spikes.
+        /// </returns>
         public bool TryTakeDamage(in DamageInfo hit)
         {
-            if (IsDead || IsInvulnerable || Invincible || hit.Amount <= 0) return false;
+            if (IsDead || Invincible || hit.Amount <= 0) return false;
+            if (IsInvulnerable && !hit.ReturnsToSafeGround) return false;
 
             Current = Mathf.Max(0, Current - hit.Amount);
             invulnerableUntil = Time.time + invulnerabilityAfterHit;

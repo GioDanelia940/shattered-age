@@ -28,7 +28,8 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `GameSession`: the one global accessor, `GameSession.Current` (D9). In memory only until saving (D8). It holds:
   - `CurrentRoom` and `Respawn` (the last rest point);
   - `Currency` (also exp) and `Dropped` (a `DroppedCurrency`: room, position, amount);
-  - defeated ids, until the next rest or forever.
+  - defeated ids, until the next rest or forever;
+  - unlocked abilities (`HasAbility`, `UnlockAbility`, `RemoveAbility` for debug).
 
   Methods: `AddCurrency`, `RecoverDroppedCurrency`, `IsDefeated`/`MarkDefeated(id, forever)`, `Rest(at)` (sets the respawn, forgets regular kills, raises the rested channel), `HandlePlayerDeath(dropAt)` (drops currency, rests at the respawn, returns the respawn with a reload), `NotifyRoomEntered`, `Configure`.
 - `Room`: root of a room scene. `Id` (the scene name), `Bounds` (trigger on RoomBounds, used by the camera confiner), `DefaultSpawn`, `FindSpawn(id)`, and static `FindIn(scene)`. `RoomSpawnPoint`: `Id`, feet position.
@@ -36,12 +37,13 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `ScreenFader`: IMGUI full-screen fade (placeholder), `Alpha`, `FadeTo(target, seconds)`.
 - `CoreSceneBootstrap`: when the first scene loaded is a room, loads `Core` additively.
 - `IInteractable`: `Interact(GameObject interactor)`. Implemented by World objects; triggers sit on the Interactable layer.
+- `AbilityId`: the unlockable abilities (Dash, WallJump, DoubleJump, DownSlam). Add new ones at the end.
 - `PersistentId`: a stable string `Id` for objects the session remembers (D8). Generated rooms use "<room>/<object name>". Without an id, an object isn't remembered. There's no editor tool yet for ids on hand-placed objects.
 - Depends on: nothing in our code (Cinemachine for the camera hooks).
 
 ### Combat (built)
 `Scripts/Combat/`, `ShatteredAge.Combat`
-- `Health`: hit points, invulnerability window, `Invincible` (debug). `TryTakeDamage(in DamageInfo)`, `Heal`, `ResetToFull`, `Configure(max, invuln)`. Events: `Damaged(DamageInfo)`, `Died`, `Changed(current, max)`.
+- `Health`: hit points, invulnerability window, `MakeInvulnerable(seconds)` (dodges), `Invincible` (debug). Hazard hits ignore invulnerability windows. `TryTakeDamage(in DamageInfo)`, `Heal`, `ResetToFull`, `Configure(max, invuln)`. Events: `Damaged(DamageInfo)`, `Died`, `Changed(current, max)`.
 - `DamageInfo`: amount, source position, source object, `ReturnsToSafeGround` (hazard hits). `HorizontalDirectionFrom(position, fallback)` gives the knockback direction.
 - `ContactDamage`: hurts overlapping targets each physics step (bodies, spikes). `TargetLayers`, `ReturnsToSafeGround`. A hazard is a trigger on the Hazard layer with `ContactDamage` and `ReturnsToSafeGround` set.
 - `HitFlash`: tints sprites on `Damaged`. Placeholder until a flash shader exists.
@@ -50,14 +52,16 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 
 ### Player (built: movement, attack, healing, damage response; planned: abilities)
 `Scripts/Player/`, `ShatteredAge.Player`
-- `PlayerController2D`: run, variable jump, coyote time, jump buffer. Intent: `MoveInput`, `JumpHeld`, `PressJump()`. Also `ApplyKnockback`, `ApplyRecoil`, `IsGrounded`, `FacingDirection`, `Velocity`, `IsControlLocked`, and `InputLocked` (roots the player: no move, jump or attack). Events: `Jumped`, `Landed`. Settings: `PlayerMovementSettings`.
+- `PlayerController2D`: run, variable jump, coyote time, jump buffer. Intent: `MoveInput`, `JumpHeld`, `PressJump()`. Also `ApplyKnockback`, `ApplyRecoil`, `IsGrounded`, `FacingDirection`, `Velocity`, `IsControlLocked`, `InputLocked` (roots the player: no move, jump or attack), `Face(direction)`, and the movement override for bursts: `BeginOverride(velocity)`, `EndOverride(exitVelocity)` and `IsOverridden` (no gravity or input; a jump press stays buffered). Events: `Jumped`, `Landed`. Settings: `PlayerMovementSettings`.
 - `PlayerCombat`: melee with startup, active and recovery phases; aims forward, up, or down in the air. Intent: `PressAttack()`. Events: `AttackStarted(AttackDirection)`, `HitLanded(Health)`. Settings: `PlayerCombatSettings`.
 - `PlayerDamageResponse`: knockback on hurt. A hazard hit (`ReturnsToSafeGround`) instead freezes the player briefly and puts them on `PlayerSafeGround.LastSafePosition`. On death it disables control; then, with `RoomTransitions` set and a `GameSession` running, it raises `session.HandlePlayerDeath(lastSafe)` on the channel; otherwise it returns to `RespawnPoint` (the sandbox, tests). `SetPlayable(true)` re-enables `PlayerInputReader`. Event: `Respawned`.
 - `PlayerHealing`: heal charges. Intent `PressHeal()`. Healing needs the player grounded and below max health; they stand still for `useSeconds` (`InputLocked`), then heal. A hit cancels it and keeps the charge. Refills health and charges on the rested channel. `Charges`, `MaxCharges`, `IsHealing`; events `HealStarted`, `Healed`, `HealCancelled`. Settings: `PlayerHealingSettings` (`Settings/Player/PlayerHealingSettings.asset`).
 - `PlayerSafeGround`: `LastSafePosition`, updated while grounded, with ground under the centre and no hazard overlap.
+- `PlayerAbilities`: `Has(AbilityId)`. It uses the session's unlocks when a `GameSession` runs, otherwise its own list (`SetWithoutSession`; the prefab lists every ability, for the sandbox).
+- `PlayerDash`: intent `PressDash()`. Dashes `distance` in `duration` (no gravity, held direction or facing), invulnerable for `invulnerableSeconds`, with a cooldown, and `airDashes` per time in the air (refilled on landing or with `RefillAirDashes()`). It needs the Dash ability and stops when hit. `IsDashing`, `AirDashesLeft`, `Direction`; events `DashStarted`, `DashEnded`. Settings: `PlayerDashSettings` (`Settings/Player/PlayerDashSettings.asset`).
 - `PlayerInteractor`: intent `PressInteract()`. On the next physics step it uses the nearest `IInteractable` trigger it overlaps on `InteractableLayers`.
-- `PlayerInputReader`: the only device reader (D1). Reads the `Gameplay` map: Move, Jump, Attack, Interact, Heal (Q / left shoulder). Dash, Map and Pause exist but aren't wired yet.
-- Abilities (planned): unlock state lives in `GameSession` progress. Behaviour is components or controller methods on the player, gated by unlock state.
+- `PlayerInputReader`: the only device reader (D1). Reads the `Gameplay` map: Move, Jump (K / Space / south button), Attack (J), Dash (Left Shift / right trigger), Interact (E), Heal (Q / left shoulder). Map and Pause exist but aren't wired yet.
+- Abilities: unlocks live in `GameSession`. Bursts (dash, slam) are separate components that use the controller override; jump-family abilities (wall jump, double jump) go in the controller's jump logic. The `new-ability` skill has the recipe.
 - Depends on: Combat, Core.
 
 ### Enemies (built: one walker)
@@ -73,12 +77,13 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `CurrencyReward`: adds `Amount` to the session when its `Health` dies.
 - `StayDefeatedUntilRest`: with a `PersistentId`, deactivates itself in `Awake` if the session remembers it as defeated, and records the kill on death (`Permanent` for bosses).
 - `CurrencyMarker` (Core scene): shows `GameSession.Dropped` when it's in the current room, and gives it back when the player walks in (not during a transition, and not when the player arrives inside it).
-- Will own: gates, pickups, levers, breakable walls, platforms.
+- `AbilityPickup`: unlocks its `AbilityId` in the session when the player walks in. It's hidden while the player has the ability.
+- Will own: gates, item pickups, levers, breakable walls, platforms.
 - Depends on: Combat, Core. Talks to Player through channels and physics layers.
 
 ### DebugTools (built; development builds only)
 `Scripts/DebugTools/`, `ShatteredAge.DebugTools`
-- `DebugMenu`: IMGUI menu at the top right. Jumps to any room in the build list under `/Scenes/Rooms/`, refills health, toggles `Health.Invincible`, adds 100 currency. Disables itself outside development builds (D12).
+- `DebugMenu`: IMGUI menu at the top right. Jumps to any room in the build list under `/Scenes/Rooms/`, refills health, toggles `Health.Invincible`, adds 100 currency, toggles each ability. Disables itself outside development builds (D12).
 - Depends on: anything runtime. Nothing depends on it.
 
 ### UI (built: placeholder)

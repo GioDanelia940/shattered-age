@@ -81,6 +81,7 @@ These come from the tuned assets as of 2026-11-21. Recompute them when movement 
   - 5–6 is a challenge;
   - wider needs a new ability.
   - Landing 2.5 units higher shortens the carry to about 4.5.
+- **With dash** (5 units in 0.18 s, one per jump): a jump plus a dash at the top carries about 9.4 units, so gaps up to 8 are comfortable and 9 is a challenge. A ground dash and then a jump carries about 11.
 - **Ledges:** ≤ 2.5 high is comfortable (the sandbox staircase); about 3 needs an almost-full jump; above about 3 is unreachable without a new ability.
 - **Short hop:** a quick tap gives roughly 0.8–1.3 units.
 - **Falling:** caps at 24 units/s after about 3.6 units of fall.

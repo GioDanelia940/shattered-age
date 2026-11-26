@@ -36,7 +36,9 @@ Before each ability is built, it gets an entry in `abilities.md` with its number
    - hazards with safe-ground respawn.
 
    The hub has a rest point at its start; the world wing has a rest point, floor spikes and a spike pit. Saving to disk comes with D8.
-3. **Movement abilities:** dash, wall jump, double jump, down slam, each with its room and its locks. The `new-ability` skill gets written right after dash.
+3. **Movement abilities** (specs in `abilities.md`): dash, wall jump, double jump, down slam, each with its room and its locks.
+   - Dash: done 2026-11-26, in `TestingGround_Dash` (pickup, pits of 7 and 8 units, a Crawler to dash through).
+   - The `new-ability` skill was written right after dash.
 4. **Enemies, then combat:** enemies with telegraphed attacks first, because parry needs attacks to deflect. Then parry, charged attack and ranged attack.
 5. **World:** moving and crumbling platforms, then secrets (breakable walls, which the charged attack and down slam can also open).
 6. **Equippable skills and passives.**

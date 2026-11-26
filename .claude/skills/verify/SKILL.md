@@ -78,6 +78,11 @@ unity command script eval $C -- --code 'foreach (var e in UnityEngine.Object.Fin
 - Respawning and hazard returns re-enable `PlayerInputReader`, so disable it again in each command that sets `MoveInput`.
 - Crawlers kill a player left standing in their room between commands. Set `Health.Invincible = true` unless damage is what you're testing.
 
+**Timed sequences** (jump, then dash at the top) are too fast for separate CLI calls. Run them as a coroutine in the game. `script eval` accepts a local iterator function:
+```bash
+unity command script eval $C -- --code 'var p = UnityEngine.Object.FindAnyObjectByType<ShatteredAge.Player.PlayerController2D>(); System.Collections.IEnumerator Run() { p.MoveInput = UnityEngine.Vector2.right; while (p.transform.position.x < 15f) yield return new UnityEngine.WaitForFixedUpdate(); p.JumpHeld = true; p.PressJump(); } p.StartCoroutine(Run()); return "started";'
+```
+
 **Catch a moment.** Each CLI call takes 1–2 s, and an unfocused editor runs at about 10 fps, so never time anything across separate calls. Instead, arm an async wait that captures and pauses in the frame its condition becomes true, then trigger the action. For example, the first falling frame after a jump:
 ```bash
 unity command job wait $C -- --condition "{\"member\":\"Velocity.y\",\"find-type\":\"$P\",\"op\":\"lessThan\",\"value\":-0.5}" --timeout 20 --poll-interval-ms 16 --async true --on-met '{"capture":{"view":"game","source":"screen","output-path":"Logs/batch/verify-apex.png"},"pause":true}'

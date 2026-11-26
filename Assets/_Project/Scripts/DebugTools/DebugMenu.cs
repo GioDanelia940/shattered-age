@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using ShatteredAge.Combat;
@@ -55,7 +56,18 @@ namespace ShatteredAge.DebugTools
                 playerHealth.Invincible = GUILayout.Toggle(playerHealth.Invincible, " Invincible");
             }
             GameSession session = GameSession.Current;
-            if (session != null && GUILayout.Button("+100 currency")) session.AddCurrency(100);
+            if (session != null)
+            {
+                if (GUILayout.Button("+100 currency")) session.AddCurrency(100);
+                GUILayout.Label("Abilities");
+                foreach (AbilityId ability in Enum.GetValues(typeof(AbilityId)))
+                {
+                    bool has = session.HasAbility(ability);
+                    if (GUILayout.Toggle(has, " " + ability) == has) continue;
+                    if (has) session.RemoveAbility(ability);
+                    else session.UnlockAbility(ability);
+                }
+            }
 
             GUILayout.Label("Go to room");
             scroll = GUILayout.BeginScrollView(scroll);

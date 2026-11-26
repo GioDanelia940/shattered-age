@@ -40,12 +40,18 @@ namespace ShatteredAge.UI
                 if (session.CurrentRoom.Length > 0) line += "   Room: " + session.CurrentRoom;
                 GUI.Label(new Rect(24, y, 1000, 24), line, small);
                 y += 24f;
+
+                string abilities = string.Empty;
+                foreach (AbilityId ability in System.Enum.GetValues(typeof(AbilityId)))
+                    if (session.HasAbility(ability)) abilities += (abilities.Length > 0 ? ", " : "") + ability;
+                GUI.Label(new Rect(24, y, 1000, 24), "Abilities: " + (abilities.Length > 0 ? abilities : "none"), small);
+                y += 24f;
             }
 
             if (showControls)
             {
                 GUI.Label(new Rect(24, y, 1100, 24),
-                    "Move: A/D or arrows   Jump: Space   Attack: J or left click (hold W/S to aim)   Interact: E   Heal: Q   Gamepad: stick, A, X, Y, LB",
+                    "Move: A/D or arrows   Jump: K or Space   Attack: J or left click (hold W/S to aim)   Dash: Shift   Interact: E   Heal: Q",
                     small);
             }
         }

@@ -21,6 +21,8 @@ namespace ShatteredAge.Tests
         public PlayerInteractor Interactor;
         public PlayerHealing Healing;
         public PlayerSafeGround SafeGround;
+        public PlayerAbilities Abilities;
+        public PlayerDash Dash;
         public Health Health;
         public Rigidbody2D Body;
 
@@ -42,6 +44,7 @@ namespace ShatteredAge.Tests
         public readonly PlayerMovementSettings Movement;
         public readonly PlayerCombatSettings Attack;
         public readonly PlayerHealingSettings Healing;
+        public readonly PlayerDashSettings Dash;
 
         readonly List<Object> spawned = new List<Object>();
 
@@ -60,6 +63,7 @@ namespace ShatteredAge.Tests
             Attack = Track(ScriptableObject.CreateInstance<PlayerCombatSettings>());
             Attack.targetLayers = 1 << EnemyLayer;
             Healing = Track(ScriptableObject.CreateInstance<PlayerHealingSettings>());
+            Dash = Track(ScriptableObject.CreateInstance<PlayerDashSettings>());
         }
 
         /// <summary>Destroys every object and asset this world created.</summary>
@@ -95,7 +99,8 @@ namespace ShatteredAge.Tests
 
         /// <summary>
         /// A player with the real collider shape, movement, attack, health (5 HP, 1 s invulnerability), damage response,
-        /// interactor, heal charges (refilled by <paramref name="rested"/> if given) and safe-ground tracking.
+        /// interactor, heal charges (refilled by <paramref name="rested"/> if given), safe-ground tracking, and dash.
+        /// Without a GameSession it has every ability; with one, the session's unlocks count.
         /// </summary>
         public TestPlayer CreatePlayer(Vector2 feet, EventChannel rested = null)
         {
@@ -119,6 +124,10 @@ namespace ShatteredAge.Tests
             healing.Rested = rested;
             var safeGround = go.AddComponent<PlayerSafeGround>();
             safeGround.HazardLayers = 1 << HazardLayer;
+            var abilities = go.AddComponent<PlayerAbilities>();
+            foreach (AbilityId ability in Enum.GetValues(typeof(AbilityId))) abilities.SetWithoutSession(ability, true);
+            var dash = go.AddComponent<PlayerDash>();
+            dash.Settings = Dash;
             go.SetActive(true);
 
             return new TestPlayer
@@ -130,6 +139,8 @@ namespace ShatteredAge.Tests
                 Interactor = interactor,
                 Healing = healing,
                 SafeGround = safeGround,
+                Abilities = abilities,
+                Dash = dash,
                 Health = health,
                 Body = go.GetComponent<Rigidbody2D>(),
             };

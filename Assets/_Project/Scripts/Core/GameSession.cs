@@ -48,6 +48,14 @@ namespace ShatteredAge.Core
 
         readonly HashSet<string> defeatedUntilRest = new HashSet<string>();
         readonly HashSet<string> defeatedForever = new HashSet<string>();
+        readonly HashSet<AbilityId> abilities = new HashSet<AbilityId>();
+
+        public bool HasAbility(AbilityId ability) => abilities.Contains(ability);
+
+        public void UnlockAbility(AbilityId ability) => abilities.Add(ability);
+
+        /// <summary>Debug menu and tests only: the game never takes abilities away.</summary>
+        public void RemoveAbility(AbilityId ability) => abilities.Remove(ability);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Current = null;

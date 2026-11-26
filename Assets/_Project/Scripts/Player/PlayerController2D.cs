@@ -48,8 +48,37 @@ namespace ShatteredAge.Player
         /// </summary>
         public bool InputLocked { get; set; }
 
-        /// <summary>True while knockback or <see cref="InputLocked"/> is overriding player control.</summary>
-        public bool IsControlLocked => controlLockTimer > 0f || InputLocked;
+        /// <summary>True while knockback, <see cref="InputLocked"/> or a movement override is overriding player control.</summary>
+        public bool IsControlLocked => controlLockTimer > 0f || InputLocked || IsOverridden;
+
+        /// <summary>True while a movement ability (dash, slam) drives the body.</summary>
+        public bool IsOverridden { get; private set; }
+
+        Vector2 overrideVelocity;
+
+        /// <summary>
+        /// Lets a movement ability (dash, slam) drive the body: it moves at <paramref name="velocity"/> every physics
+        /// step with no gravity, move input is ignored, and attacks can't start. A jump pressed meanwhile stays
+        /// buffered until the override ends. Grounding and <see cref="Landed"/> keep updating.
+        /// </summary>
+        public void BeginOverride(Vector2 velocity)
+        {
+            IsOverridden = true;
+            overrideVelocity = velocity;
+            jumpRising = false;
+            body.linearVelocity = velocity;
+        }
+
+        /// <summary>Hands control back, leaving the body moving at <paramref name="exitVelocity"/>.</summary>
+        public void EndOverride(Vector2 exitVelocity)
+        {
+            if (!IsOverridden) return;
+            IsOverridden = false;
+            body.linearVelocity = exitVelocity;
+        }
+
+        /// <summary>Turns to face left (-1) or right (+1).</summary>
+        public void Face(int direction) => SetFacing(direction >= 0 ? 1 : -1);
 
         /// <summary>Request a jump. It happens now if possible, or within the jump buffer window.</summary>
         public void PressJump()
@@ -101,6 +130,15 @@ namespace ShatteredAge.Player
             Vector2 v = body.linearVelocity;
             controlLockTimer -= dt;
             horizontalLockTimer -= dt;
+
+            if (IsOverridden)
+            {
+                UpdateGrounded(overrideVelocity, dt);
+                jumpPressedSinceLastStep = false; // PressJump already started the buffer; it waits for the override to end
+                body.gravityScale = 0f;
+                body.linearVelocity = overrideVelocity;
+                return;
+            }
 
             UpdateGrounded(v, dt);
             v.x = ComputeHorizontalVelocity(v.x, dt);

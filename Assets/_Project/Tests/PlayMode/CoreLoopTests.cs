@@ -281,6 +281,23 @@ namespace ShatteredAge.Tests
             Assert.That(player.Controller.IsGrounded, Is.True, "should be standing again");
         }
 
+        [UnityTest]
+        public IEnumerator Hazard_StillSendsThePlayerBack_WhileTheyreInvulnerable()
+        {
+            world.CreateGround(-10f, 30f);
+            world.CreateHazard(6f, 9f, 0f, 0.5f);
+            TestPlayer player = null;
+            yield return world.CreatePlayerOnGround(0f, p => player = p);
+            player.Health.MakeInvulnerable(5f); // as if just hit by an enemy, or dodging
+
+            player.Controller.MoveInput = Vector2.right;
+            yield return WaitUntil(() => player.Health.Current < player.Health.Max, 2f, "spikes should hurt even an invulnerable player");
+            player.Controller.MoveInput = Vector2.zero;
+            yield return WaitSeconds(0.8f);
+
+            Assert.That(player.Feet.x, Is.LessThan(6f - 0.3f), "should be back on safe ground, not stuck in the spikes");
+        }
+
         // ---------- Helpers ----------
 
         /// <summary>A player on flat ground, hurt by <paramref name="damage"/>, once knockback is over and they stand again.</summary>

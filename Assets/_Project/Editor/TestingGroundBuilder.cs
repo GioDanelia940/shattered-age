@@ -29,12 +29,14 @@ namespace ShatteredAge.EditorTools
         const string ChannelPath = Root + "/Settings/Events/RoomTransitions.asset";
         const string RestedChannelPath = Root + "/Settings/Events/Rested.asset";
         const string HealingSettingsPath = Root + "/Settings/Player/PlayerHealingSettings.asset";
+        const string DashSettingsPath = Root + "/Settings/Player/PlayerDashSettings.asset";
 
         public const string Hub = "TestingGround_Hub";
         public const string MovementWing = "TestingGround_Movement";
         public const string CombatWing = "TestingGround_Combat";
         public const string EnemiesWing = "TestingGround_Enemies";
         public const string WorldWing = "TestingGround_World";
+        public const string DashRoom = "TestingGround_Dash";
 
         const float RoomHeight = 16f; // floor top at y = 0, ceiling from 15 to 16
         const float WingWidth = 40f;
@@ -44,13 +46,14 @@ namespace ShatteredAge.EditorTools
         static readonly Color RestPointColor = new Color(0.55f, 0.8f, 0.9f);
         static readonly Color HazardColor = new Color(0.62f, 0.12f, 0.2f);
         static readonly Color CurrencyColor = new Color(1f, 0.82f, 0.25f);
+        static readonly Color PickupColor = new Color(0.45f, 1f, 0.85f);
 
         [MenuItem("Tools/Shattered Age/Rebuild Testing Ground")]
         public static void Build()
         {
             SandboxBuilder.SharedAssets shared = SandboxBuilder.EnsureSharedAssets();
             RoomTransitionChannel channel = EnsureChannel();
-            AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings());
+            AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings(), EnsureDashSettings());
             AddMissingEnemyRoomParts();
 
             var scenes = new List<string> { CoreScenePath };
@@ -59,6 +62,7 @@ namespace ShatteredAge.EditorTools
             scenes.Add(BuildRoom(CombatWing, WingWidth, shared, channel, BuildCombatWing));
             scenes.Add(BuildRoom(EnemiesWing, WingWidth, shared, channel, BuildEnemiesWing));
             scenes.Add(BuildRoom(WorldWing, WingWidth, shared, channel, BuildWorldWing));
+            scenes.Add(BuildRoom(DashRoom, 52f, shared, channel, BuildDashRoom));
             BuildCoreScene(shared.Player, channel); // last, so the editor ends with Core open, ready to play
 
             BuildList.PutFirst(scenes);
@@ -89,18 +93,34 @@ namespace ShatteredAge.EditorTools
             r.Block("Ledge_Right", 47f, 52f, 2f, 2.5f, SandboxBuilder.PlatformColor);
         }
 
+        /// <summary>The ability hub: a door per ability room. Wall jump, double jump and down slam get doors at 16, 22 and 28.</summary>
         static void BuildMovementWing(RoomBuild r)
         {
             r.Shell(leftOpen: false, rightOpen: false);
             r.Door(4f, new RoomTransitionRequest(Hub, "from-movement"));
             r.Spawn("from-hub", 4f, isDefault: true);
 
-            // Placeholder course until the abilities get their own rooms: steps 2.5 apart, then two ledges.
-            r.Block("Step_1_Top2", 10f, 14f, 1.5f, 2f, SandboxBuilder.PlatformColor);
-            r.Block("Step_2_Top4.5", 16f, 20f, 4f, 4.5f, SandboxBuilder.PlatformColor);
-            r.Block("Step_3_Top7", 22f, 26f, 6.5f, 7f, SandboxBuilder.PlatformColor);
-            r.Block("Ledge_Top1.5", 30f, 33f, 0f, 1.5f, SandboxBuilder.PlatformColor);
+            r.Door(10f, new RoomTransitionRequest(DashRoom, "from-movement"));
+            r.Spawn("from-dash", 10f);
+
+            // Ledges for feeling jump height: 1.5 is easy, 3 needs an almost full jump.
+            r.Block("Ledge_Top1.5", 31f, 34f, 0f, 1.5f, SandboxBuilder.PlatformColor);
             r.Block("Ledge_Top3", 35f, 38f, 0f, 3f, SandboxBuilder.PlatformColor);
+        }
+
+        /// <summary>
+        /// Dash: the pickup, then two pits too wide to jump (7 and 8 units; a jump carries about 6) with spikes that
+        /// send the player back, then a Crawler to dash through (the dash's invulnerability).
+        /// </summary>
+        static void BuildDashRoom(RoomBuild r)
+        {
+            r.Shell(leftOpen: false, rightOpen: false, (16f, 23f), (29f, 37f));
+            r.Door(4f, new RoomTransitionRequest(MovementWing, "from-dash"));
+            r.Spawn("from-movement", 4f, isDefault: true);
+            r.Pickup(9f, AbilityId.Dash);
+            r.Pit(16f, 23f);
+            r.Pit(29f, 37f);
+            r.Enemy("Crawler_DashThrough", new Vector2(45f, 0.02f));
         }
 
         static void BuildCombatWing(RoomBuild r)
@@ -136,8 +156,7 @@ namespace ShatteredAge.EditorTools
 
             // Hazards send the player back to the last safe ground. Platforms and secrets come in phase 5.
             r.Hazard("Spikes_Floor", 15f, 18f, 0f, 0.5f);
-            r.Block("Pit_Bottom", 24f, 28f, -2f, -1.5f, SandboxBuilder.GroundColor);
-            r.Hazard("Spikes_Pit", 24f, 28f, -1.5f, -1f);
+            r.Pit(24f, 28f);
             r.Block("Platform_Past_Pit", 32f, 36f, 2f, 2.5f, SandboxBuilder.PlatformColor);
         }
 
@@ -274,6 +293,16 @@ namespace ShatteredAge.EditorTools
             return rested;
         }
 
+        static PlayerDashSettings EnsureDashSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<PlayerDashSettings>(DashSettingsPath);
+            if (settings != null) return settings;
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(DashSettingsPath));
+            settings = ScriptableObject.CreateInstance<PlayerDashSettings>();
+            AssetDatabase.CreateAsset(settings, DashSettingsPath);
+            return settings;
+        }
+
         static PlayerHealingSettings EnsureHealingSettings()
         {
             var settings = AssetDatabase.LoadAssetAtPath<PlayerHealingSettings>(HealingSettingsPath);
@@ -290,8 +319,9 @@ namespace ShatteredAge.EditorTools
             AssetDatabase.LoadAssetAtPath<GameObject>(SandboxBuilder.PlayerPrefabPath),
             AssetDatabase.LoadAssetAtPath<GameObject>(SandboxBuilder.CrawlerPrefabPath));
 
-        /// <summary>Adds the interactor, healing, safe-ground tracking and the room respawn hook to the Player prefab if missing.</summary>
-        static void AddMissingPlayerRoomParts(RoomTransitionChannel channel, EventChannel rested, PlayerHealingSettings healingSettings)
+        /// <summary>Adds the interactor, healing, safe-ground tracking, abilities, dash and the room respawn hook to the Player prefab if missing.</summary>
+        static void AddMissingPlayerRoomParts(RoomTransitionChannel channel, EventChannel rested, PlayerHealingSettings healingSettings,
+            PlayerDashSettings dashSettings)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
             try
@@ -308,6 +338,16 @@ namespace ShatteredAge.EditorTools
 
                 if (!root.TryGetComponent(out PlayerSafeGround _))
                     root.AddComponent<PlayerSafeGround>().HazardLayers = LayerMask.GetMask("Hazard");
+
+                if (!root.TryGetComponent(out PlayerAbilities abilities))
+                {
+                    // Without a GameSession (the sandbox) every ability is available, so they can be tried there.
+                    abilities = root.AddComponent<PlayerAbilities>();
+                    foreach (AbilityId ability in Enum.GetValues(typeof(AbilityId))) abilities.SetWithoutSession(ability, true);
+                }
+
+                if (!root.TryGetComponent(out PlayerDash dash)) dash = root.AddComponent<PlayerDash>();
+                if (dash.Settings == null) dash.Settings = dashSettings;
 
                 PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
             }
@@ -505,6 +545,30 @@ namespace ShatteredAge.EditorTools
                 sprite.size = size;
                 sprite.color = HazardColor;
                 sprite.sortingLayerName = "Midground";
+            }
+
+            /// <summary>A pit's bottom with spikes on it, for a floor gap from <paramref name="left"/> to <paramref name="right"/> (see Shell).</summary>
+            public void Pit(float left, float right)
+            {
+                Block($"Pit_Bottom_{left:0}", left, right, -2f, -1.5f, SandboxBuilder.GroundColor);
+                Hazard($"Spikes_Pit_{left:0}", left, right, -1.5f, -1f);
+            }
+
+            /// <summary>An ability pickup standing on the floor at <paramref name="x"/>.</summary>
+            public void Pickup(float x, AbilityId ability)
+            {
+                var go = new GameObject("Pickup_" + ability);
+                go.transform.SetParent(actors, false);
+                go.transform.position = new Vector3(x, 0f, 0f);
+                var sprite = new GameObject("Visual").AddComponent<SpriteRenderer>();
+                sprite.transform.SetParent(go.transform, false);
+                sprite.transform.localPosition = new Vector3(0f, 1f, 0f);
+                sprite.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                sprite.transform.localScale = new Vector3(0.8f, 0.8f, 1f);
+                sprite.sprite = shared.Square;
+                sprite.color = PickupColor;
+                sprite.sortingLayerName = "Effects";
+                go.AddComponent<AbilityPickup>().Configure(ability, sprite, LayerMask.GetMask("Player"));
             }
 
             /// <summary>A Crawler with a stable id ("&lt;room&gt;/&lt;name&gt;") so it stays defeated until the player rests.</summary>

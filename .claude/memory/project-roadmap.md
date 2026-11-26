@@ -24,7 +24,7 @@ State on 2026-11-21:
   - healing charges are refilled at rest points;
   - regular enemies come back only when resting.
   - the user also accepted my three proposals: death acts like a rest, getting hit cancels a heal without spending the charge, and Heal is on Q and the left shoulder button.
-- Phase 2 (the core loop) was built and verified on 2026-11-26; 39 tests pass. Next is phase 3, movement abilities, starting with dash. Before building each ability, write its `docs/design/abilities.md` entry (numbers, locks, feedback) and get the user's OK. Write the `new-ability` skill right after dash.
+- Phase 2 (the core loop) was built and verified on 2026-11-26; 39 tests pass. Next is phase 3, movement abilities, starting with dash. The user decided the four ability specs on 2026-11-26: dash is a dodge with brief invulnerability; wall jump needs two facing walls; double jump is full height; down slam is Down + Dash in the air. They also moved Jump to K (Space still works) and Dash to Shift only. Dash was built and verified that day (48 tests pass), and the `new-ability` skill was written. Next is wall jump, then double jump, then down slam.
 
 **Why:** The user said there is "a lot of work to do, mechanics, levels etc." and wants to set the direction themselves.
 
