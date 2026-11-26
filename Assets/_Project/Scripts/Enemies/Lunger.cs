@@ -11,7 +11,7 @@ namespace ShatteredAge.Enemies
     /// </summary>
     [RequireComponent(typeof(PatrolWalker), typeof(Rigidbody2D), typeof(Health))]
     [DisallowMultipleComponent]
-    public sealed class Lunger : MonoBehaviour
+    public sealed class Lunger : MonoBehaviour, IParryable
     {
         public enum Phase { Patrol, Windup, Lunge, Recovery }
 
@@ -138,6 +138,15 @@ namespace ShatteredAge.Enemies
                     break;
             }
             SetTelegraph(phase == Phase.Windup);
+        }
+
+        /// <summary>Parried: the attack is cancelled and it stands stunned (recovering) for at least <paramref name="stunSeconds"/>.</summary>
+        public void OnParried(GameObject by, float stunSeconds)
+        {
+            if (CurrentPhase == Phase.Patrol) return; // the walker's own stun covers it
+            Enter(Phase.Recovery);
+            phaseTimer = Mathf.Max(recoverySeconds, stunSeconds);
+            Hold();
         }
 
         void Hold()

@@ -6,6 +6,11 @@ Already built: a directional melee attack (forward; up; down in the air) dealing
 
 ## Parry: deflect an attack at the last moment
 
+*Built 2026-11-26* (`PlayerGuard`, tuned in `Settings/Player/PlayerGuardSettings.asset`). Parry is on L, or the left trigger on a gamepad. Placeholder feedback: a light-blue shield bar while blocking, which flashes white on a parry. Notes:
+- After a block or parry, the player is invulnerable for 0.25 s, so one attack isn't guarded over and over.
+- Parrying a shot also stuns its shooter.
+- A reflected shot usually arrives after the shooter's 1 s stun has ended, so it deals normal damage.
+
 - **Input:** a new Parry action. Proposed: L on the keyboard (next to J and K), and the left trigger on a gamepad.
 - **Block plus perfect parry** (user's choice):
   - **Hold to block** attacks from the front (the side the player faces). While blocking, the player moves at half speed and can't attack.

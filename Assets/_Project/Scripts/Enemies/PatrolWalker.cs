@@ -9,7 +9,7 @@ namespace ShatteredAge.Enemies
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D), typeof(Health))]
     [DisallowMultipleComponent]
-    public sealed class PatrolWalker : MonoBehaviour
+    public sealed class PatrolWalker : MonoBehaviour, IParryable
     {
         [SerializeField, Min(0f)] float moveSpeed = 2.5f;
         [Tooltip("Layers it walks on and turns away from.")]
@@ -117,6 +117,13 @@ namespace ShatteredAge.Enemies
             float away = hit.HorizontalDirectionFrom(body.position, -Direction);
             body.linearVelocity = new Vector2(away * knockbackVelocity.x, knockbackVelocity.y);
             stunTimer = stunSeconds;
+        }
+
+        /// <summary>Parried: stunned (it stops where it is).</summary>
+        public void OnParried(GameObject by, float stunSeconds)
+        {
+            stunTimer = Mathf.Max(stunTimer, stunSeconds);
+            body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
         }
 
         void OnDied()

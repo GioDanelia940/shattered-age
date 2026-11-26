@@ -12,7 +12,7 @@ namespace ShatteredAge.Enemies
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Health))]
     [DisallowMultipleComponent]
-    public sealed class Shooter : MonoBehaviour
+    public sealed class Shooter : MonoBehaviour, IParryable
     {
         public enum Phase { Idle, Windup, Cooldown }
 
@@ -156,6 +156,9 @@ namespace ShatteredAge.Enemies
             if (health.IsDead || CurrentPhase != Phase.Windup) return;
             Enter(Phase.Cooldown, cooldownSeconds); // a hit interrupts the shot
         }
+
+        /// <summary>Parried (its body touched a parrying player): the shot is cancelled and it waits at least <paramref name="stunSeconds"/>.</summary>
+        public void OnParried(GameObject by, float stunSeconds) => Enter(Phase.Cooldown, Mathf.Max(cooldownSeconds, stunSeconds));
 
         void OnDied()
         {

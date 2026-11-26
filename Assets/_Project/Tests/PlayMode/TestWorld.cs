@@ -24,6 +24,7 @@ namespace ShatteredAge.Tests
         public PlayerAbilities Abilities;
         public PlayerDash Dash;
         public PlayerDownSlam Slam;
+        public PlayerGuard Guard;
         public Health Health;
         public Rigidbody2D Body;
 
@@ -48,6 +49,7 @@ namespace ShatteredAge.Tests
         public readonly PlayerHealingSettings Healing;
         public readonly PlayerDashSettings Dash;
         public readonly PlayerDownSlamSettings Slam;
+        public readonly PlayerGuardSettings Guard;
 
         /// <summary>Abilities the next created players have (no GameSession). Empty by default: plain movement.</summary>
         public readonly List<AbilityId> PlayerAbilities = new List<AbilityId>();
@@ -73,6 +75,7 @@ namespace ShatteredAge.Tests
             Dash = Track(ScriptableObject.CreateInstance<PlayerDashSettings>());
             Slam = Track(ScriptableObject.CreateInstance<PlayerDownSlamSettings>());
             Slam.targetLayers = (1 << EnemyLayer) | (1 << GroundLayer);
+            Guard = Track(ScriptableObject.CreateInstance<PlayerGuardSettings>());
         }
 
         /// <summary>Destroys every object and asset this world created.</summary>
@@ -139,6 +142,8 @@ namespace ShatteredAge.Tests
             dash.Settings = Dash;
             var slam = go.AddComponent<PlayerDownSlam>();
             slam.Settings = Slam;
+            var guard = go.AddComponent<PlayerGuard>();
+            guard.Settings = Guard;
             go.SetActive(true);
 
             return new TestPlayer
@@ -153,6 +158,7 @@ namespace ShatteredAge.Tests
                 Abilities = abilities,
                 Dash = dash,
                 Slam = slam,
+                Guard = guard,
                 Health = health,
                 Body = go.GetComponent<Rigidbody2D>(),
             };

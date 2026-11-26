@@ -32,6 +32,7 @@ namespace ShatteredAge.EditorTools
         const string HealingSettingsPath = Root + "/Settings/Player/PlayerHealingSettings.asset";
         const string DashSettingsPath = Root + "/Settings/Player/PlayerDashSettings.asset";
         const string SlamSettingsPath = Root + "/Settings/Player/PlayerDownSlamSettings.asset";
+        const string GuardSettingsPath = Root + "/Settings/Player/PlayerGuardSettings.asset";
         const string ChargerPrefabPath = Root + "/Prefabs/Enemies/Charger.prefab";
         const string ShooterPrefabPath = Root + "/Prefabs/Enemies/Shooter.prefab";
         const string EnemyShotPrefabPath = Root + "/Prefabs/Combat/EnemyShot.prefab";
@@ -66,7 +67,8 @@ namespace ShatteredAge.EditorTools
         {
             SandboxBuilder.SharedAssets shared = SandboxBuilder.EnsureSharedAssets();
             RoomTransitionChannel channel = EnsureChannel();
-            AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings(), EnsureDashSettings(), EnsureSlamSettings());
+            AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings(), EnsureDashSettings(), EnsureSlamSettings(),
+                EnsureGuardSettings(), shared.Square);
             AddMissingEnemyRoomParts();
             EnsureChargerPrefab(shared.Square);
             EnsureShooterPrefab(shared.Square, EnsureEnemyShotPrefab(shared.Square));
@@ -385,6 +387,16 @@ namespace ShatteredAge.EditorTools
             return settings;
         }
 
+        static PlayerGuardSettings EnsureGuardSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<PlayerGuardSettings>(GuardSettingsPath);
+            if (settings != null) return settings;
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(GuardSettingsPath));
+            settings = ScriptableObject.CreateInstance<PlayerGuardSettings>();
+            AssetDatabase.CreateAsset(settings, GuardSettingsPath);
+            return settings;
+        }
+
         static PlayerDownSlamSettings EnsureSlamSettings()
         {
             var settings = AssetDatabase.LoadAssetAtPath<PlayerDownSlamSettings>(SlamSettingsPath);
@@ -414,7 +426,7 @@ namespace ShatteredAge.EditorTools
 
         /// <summary>Adds the interactor, healing, safe-ground tracking, abilities, dash and the room respawn hook to the Player prefab if missing.</summary>
         static void AddMissingPlayerRoomParts(RoomTransitionChannel channel, EventChannel rested, PlayerHealingSettings healingSettings,
-            PlayerDashSettings dashSettings, PlayerDownSlamSettings slamSettings)
+            PlayerDashSettings dashSettings, PlayerDownSlamSettings slamSettings, PlayerGuardSettings guardSettings, Sprite square)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
             try
@@ -444,6 +456,23 @@ namespace ShatteredAge.EditorTools
 
                 if (!root.TryGetComponent(out PlayerDownSlam slam)) slam = root.AddComponent<PlayerDownSlam>();
                 if (slam.Settings == null) slam.Settings = slamSettings;
+
+                if (!root.TryGetComponent(out PlayerGuard guard))
+                {
+                    guard = root.AddComponent<PlayerGuard>();
+                    // A shield bar in front of the player (under Visual, so it mirrors with facing).
+                    var shield = new GameObject("GuardVisual").AddComponent<SpriteRenderer>();
+                    shield.transform.SetParent(root.transform.Find("Visual"), false);
+                    shield.transform.localPosition = new Vector3(0.55f, 1f, 0f);
+                    shield.transform.localScale = new Vector3(0.15f, 1.5f, 1f);
+                    shield.sprite = square;
+                    shield.sortingLayerName = "Effects";
+                    shield.enabled = false;
+                    var guardSo = new SerializedObject(guard);
+                    guardSo.FindProperty("guardVisual").objectReferenceValue = shield;
+                    guardSo.ApplyModifiedPropertiesWithoutUndo();
+                }
+                if (guard.Settings == null) guard.Settings = guardSettings;
 
                 PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
             }

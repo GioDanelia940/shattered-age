@@ -31,6 +31,7 @@ namespace ShatteredAge.Combat
         Health health;
         LayerMask targetLayers;
         LayerMask blockingLayers;
+        LayerMask launcherLayers; // a parried shot flies back at these (the layer of whoever fired it)
         float age;
         bool spent;
 
@@ -41,6 +42,7 @@ namespace ShatteredAge.Combat
             Source = source;
             targetLayers = targets;
             blockingLayers = blockers;
+            launcherLayers = source != null ? 1 << source.layer : 0;
             age = 0f;
         }
 
@@ -91,8 +93,13 @@ namespace ShatteredAge.Combat
             Health target = CombatQueries.FindHealth(hit);
             if (target == null || target == health) return;
             if (Source != null && Source.TryGetComponent(out Health sourceHealth) && target == sourceHealth) return;
-            target.TryTakeDamage(new DamageInfo(damage, position, Source));
-            End(); // it's used up even if the target was invulnerable
+            HitOutcome outcome = target.TakeHit(new DamageInfo(damage, position, Source));
+            if (outcome == HitOutcome.Parried && !IsReflected)
+            {
+                Reflect(launcherLayers, target.gameObject); // a perfect parry sends it back at its shooter
+                return;
+            }
+            End(); // used up even if the hit was blocked or the target invulnerable
         }
 
         void End()

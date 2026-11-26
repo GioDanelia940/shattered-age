@@ -43,7 +43,11 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 
 ### Combat (built)
 `Scripts/Combat/`, `ShatteredAge.Combat`
-- `Health`: hit points, invulnerability window, `MakeInvulnerable(seconds)` (dodges), `Invincible` (debug). Hazard hits ignore invulnerability windows. `TryTakeDamage(in DamageInfo)`, `Heal`, `ResetToFull`, `Configure(max, invuln)`. Events: `Damaged(DamageInfo)`, `Died`, `Changed(current, max)`.
+- `Health`: hit points, invulnerability window, `MakeInvulnerable(seconds)` (dodges), `MakeVulnerable(seconds, multiplier)` (stunned by a parry), `Invincible` (debug). Hazard hits ignore invulnerability windows.
+  - `TakeHit(hit)` returns a `HitOutcome`: Ignored, Landed, Blocked, Chipped or Parried.
+  - An optional `Guard` delegate (the player's `PlayerGuard`) sees each non-hazard hit first and answers with a `GuardResult`: none, `Block(damageThatGetsThrough)` or `Parry`.
+  - `TryTakeDamage` is true when damage was applied.
+- `IParryable`: `OnParried(by, stunSeconds)`, implemented by `PatrolWalker`, `Lunger` and `Shooter`. The guard calls it on a parried hit's source. `TryTakeDamage(in DamageInfo)`, `Heal`, `ResetToFull`, `Configure(max, invuln)`. Events: `Damaged(DamageInfo)`, `Died`, `Changed(current, max)`.
 - `DamageInfo`: amount, source position, source object, `ReturnsToSafeGround` (hazard hits). `HorizontalDirectionFrom(position, fallback)` gives the knockback direction.
 - `ContactDamage`: hurts overlapping targets each physics step (bodies, spikes). `TargetLayers`, `ReturnsToSafeGround`. A hazard is a trigger on the Hazard layer with `ContactDamage` and `ReturnsToSafeGround` set.
 - `HitFlash`: tints sprites on `Damaged`. Placeholder until a flash shader exists.
@@ -51,7 +55,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `Projectile`: a straight-flying shot (a trigger on EnemyHitbox, kinematic body, 1-HP `Health` so attacks destroy it).
   - `Launch(velocity, source, targets, blockers)`.
   - Each step it moves, then uses physics queries: blockers break it; the first Health on its target layers takes `damage`, and the shot is used up.
-  - `Reflect(newTargets, reflector)`, for the perfect parry. `Velocity`, `Source`, `IsReflected`.
+  - When a hit on a target comes back `Parried`, the shot reflects (`Reflect(newTargets, reflector)`) at the layer of whoever fired it. `Velocity`, `Source`, `IsReflected`.
   - Its lifetime ends it.
 - Depends on: Core only.
 
@@ -67,12 +71,16 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `PlayerCombat`: melee with startup, active and recovery phases; aims forward, up, or down in the air. Its query includes triggers and targets Enemy plus EnemyHitbox, so swings destroy shots. Intent: `PressAttack()`. Events: `AttackStarted(AttackDirection)`, `HitLanded(Health)`. Settings: `PlayerCombatSettings`.
 - `PlayerDamageResponse`: knockback on hurt. A hazard hit (`ReturnsToSafeGround`) instead freezes the player briefly and puts them on `PlayerSafeGround.LastSafePosition`. On death it disables control; then, with `RoomTransitions` set and a `GameSession` running, it raises `session.HandlePlayerDeath(lastSafe)` on the channel; otherwise it returns to `RespawnPoint` (the sandbox, tests). `SetPlayable(true)` re-enables `PlayerInputReader`. Event: `Respawned`.
 - `PlayerHealing`: heal charges. Intent `PressHeal()`. Healing needs the player grounded and below max health; they stand still for `useSeconds` (`InputLocked`), then heal. A hit cancels it and keeps the charge. Refills health and charges on the rested channel. `Charges`, `MaxCharges`, `IsHealing`; events `HealStarted`, `Healed`, `HealCancelled`. Settings: `PlayerHealingSettings` (`Settings/Player/PlayerHealingSettings.asset`).
+- `PlayerGuard`: block and perfect parry. Intent: `ParryHeld` (hold to block) and `PressParry()`. Settings: `PlayerGuardSettings`.
+  - **Blocking** sets `controller.SpeedMultiplier` and `combat.Suppressed`. Front hits are reduced by `blockDamageReduction`, with a push back.
+  - **Perfect parry:** a press within `parryWindow` before a front hit parries it. The source's `IParryable`s are stunned, and its `Health` is made vulnerable (`stunnedDamageMultiplier`).
+  - Events `Blocked`, `Parried`. It sets `Health.Guard`.
 - `PlayerSafeGround`: `LastSafePosition`, updated while grounded, with ground under the centre and no hazard overlap.
 - `PlayerAbilities`: `Has(AbilityId)`. It uses the session's unlocks when a `GameSession` runs, otherwise its own list (`SetWithoutSession`; the prefab lists every ability, for the sandbox).
 - `PlayerDash`: intent `PressDash()`. Dashes `distance` in `duration` (no gravity, held direction or facing), invulnerable for `invulnerableSeconds`, with a cooldown, and `airDashes` per time in the air (refilled on landing or with `RefillAirDashes()`). It needs the Dash ability and stops when hit. `IsDashing`, `AirDashesLeft`, `Direction`; events `DashStarted`, `DashEnded`. Settings: `PlayerDashSettings` (`Settings/Player/PlayerDashSettings.asset`).
 - `PlayerDownSlam`: intent `PressSlam()`, in the air only. Plunges at `plungeSpeed` through the controller override. On landing, everything in `impactSize` on `targetLayers` (Enemy, plus Ground for weak floors) takes `damage` once, then the input locks for `recoverySeconds`. It needs the DownSlam ability and stops when hit. `IsSlamming`, `IsRecovering`; events `SlamStarted`, `SlamLanded(count)`. Settings: `PlayerDownSlamSettings`. `PlayerInputReader` sends Down + Dash in the air here when the player has the slam, and to the dash otherwise.
 - `PlayerInteractor`: intent `PressInteract()`. On the next physics step it uses the nearest `IInteractable` trigger it overlaps on `InteractableLayers`.
-- `PlayerInputReader`: the only device reader (D1). Reads the `Gameplay` map: Move, Jump (K / Space / south button), Attack (J), Dash (Left Shift / right trigger), Interact (E), Heal (Q / left shoulder). Map and Pause exist but aren't wired yet.
+- `PlayerInputReader`: the only device reader (D1). Reads the `Gameplay` map: Move, Jump (K / Space / south button), Attack (J), Dash (Left Shift / right trigger), Parry (L / left trigger), Interact (E), Heal (Q / left shoulder). Map and Pause exist but aren't wired yet.
 - Abilities: unlocks live in `GameSession`. Bursts (dash, slam) are separate components that use the controller override; jump-family abilities (wall jump, double jump) go in the controller's jump logic. The `new-ability` skill has the recipe.
 - Depends on: Combat, Core.
 

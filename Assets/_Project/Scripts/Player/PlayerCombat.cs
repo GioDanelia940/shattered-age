@@ -29,6 +29,9 @@ namespace ShatteredAge.Player
         }
 
         public bool IsAttacking => phase != Phase.Idle;
+
+        /// <summary>While true, new attacks can't start (the player is blocking).</summary>
+        public bool Suppressed { get; set; }
         public bool IsHitboxActive => phase == Phase.Active;
         public AttackDirection CurrentDirection { get; private set; }
 
@@ -81,7 +84,7 @@ namespace ShatteredAge.Player
 
             if (phase == Phase.Idle)
             {
-                bool canAttack = !controller.IsControlLocked && (ownHealth == null || !ownHealth.IsDead);
+                bool canAttack = !Suppressed && !controller.IsControlLocked && (ownHealth == null || !ownHealth.IsDead);
                 if (wantsAttack && canAttack) Begin();
             }
             else
