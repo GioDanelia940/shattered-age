@@ -42,7 +42,15 @@ Parry needs attacks to deflect, so these come before the combat moves. The user 
 
 ### Flyer: a vertical threat
 
+*Built 2026-11-27* (`Diver`; `Prefabs/Enemies/Flyer.prefab`, generated). It hovers over the platform in the testing ground's enemies wing. Placeholder look: a pink body with darker wings, a yellow marker during the windup, and a shudder.
+
 - Hovers above the player's head height, drifting toward them.
 - Winds up for 0.5 s (a visible shudder), then dives in a straight line at where the player was, and climbs back up.
 - 2 HP, worth 15.
 - Rewards the up attack and double jump.
+- Starting numbers (per prefab, on `Diver`):
+  - It notices the player within 9 units, with a line of sight, and follows them out to 13.
+  - It hovers with its centre 4.5 units above the player's feet and 2 to the side, drifting at 3 units/s. A standing up attack reaches about 3, so it takes a jump to hit it.
+  - It dives at 13 units/s at the player's centre as the dive starts, carrying on up to 2 units past it, or until it hits the floor.
+  - It holds still for 0.5 s where the dive ends, then climbs back at 5 units/s; 1 s later it can dive again.
+- A hit knocks it away and cancels a windup or dive. A perfect parry stops the dive and leaves it hanging there, open, for the parry stun.

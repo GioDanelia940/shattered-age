@@ -312,6 +312,26 @@ namespace ShatteredAge.Tests
             return shooter;
         }
 
+        /// <summary>A Flyer (2 HP, contact damage, no gravity) centred on <paramref name="centre"/>, with a visual child to shake.</summary>
+        public Diver CreateFlyer(Vector2 centre)
+        {
+            var go = Track(new GameObject("TestFlyer") { layer = EnemyLayer });
+            go.SetActive(false);
+            go.transform.position = centre;
+            go.AddComponent<Rigidbody2D>().gravityScale = 0f;
+            go.AddComponent<BoxCollider2D>().size = new Vector2(1.1f, 0.8f);
+            go.AddComponent<Health>().Configure(2, 0f);
+            go.AddComponent<ContactDamage>().TargetLayers = 1 << PlayerLayer;
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(go.transform, false);
+            var telegraph = new GameObject("Telegraph");
+            telegraph.transform.SetParent(go.transform, false);
+            var diver = go.AddComponent<Diver>();
+            diver.Configure(1 << PlayerLayer, 1 << GroundLayer, telegraph, visual);
+            go.SetActive(true);
+            return diver;
+        }
+
         // ---------- Waiting (in physics steps) ----------
 
         /// <summary>Number of physics steps in <paramref name="seconds"/>.</summary>

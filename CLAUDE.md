@@ -9,7 +9,7 @@ Strictly 2D with hand-drawn (not pixel-art) sprites. Placeholder art for now; fi
     - `Core/`: `GameSession` (the one global accessor), event channels (`EventChannel<T>`, `RoomTransitionChannel`), the room system (`Room`, `RoomSpawnPoint`, `RoomLoader`, `ScreenFader`, `CoreSceneBootstrap`), `IInteractable`, `PersistentId`, `AbilityId`.
     - `Player/`: `PlayerController2D` (movement), `PlayerInputReader` (the only code that reads devices), `PlayerCombat` (attack), `PlayerDamageResponse` (knockback, hazards, death, respawn), `PlayerInteractor` (Interact), `PlayerHealing` (heal charges), `PlayerSafeGround`, `PlayerAbilities` (which abilities the player has), `PlayerDash`, `PlayerDownSlam`, `PlayerGuard` (block and perfect parry), `PlayerRanged` (shots paid from a meter), plus settings assets. Wall jump and double jump live in `PlayerController2D`.
     - `Combat/`: `Health` (with the guard hook and `HitOutcome`), `DamageInfo`, `ContactDamage`, `HitFlash`, `CombatQueries`, `Projectile`, `IParryable`.
-    - `Enemies/`: `PatrolWalker`, `Lunger` (the Charger), `Shooter`, `ArmouredFront` (the Armoured).
+    - `Enemies/`: `PatrolWalker`, `Lunger` (the Charger), `Shooter`, `ArmouredFront` (the Armoured), `Diver` (the Flyer).
     - `World/`: `RoomExit` (open room edge), `Door`, `RestPoint`, `CurrencyReward`, `StayDefeatedUntilRest`, `CurrencyMarker`, `AbilityPickup`, `WeakFloor`.
     - `UI/`: `DebugHud` (placeholder IMGUI HUD).
     - `DebugTools/`: `DebugMenu` (development builds only).

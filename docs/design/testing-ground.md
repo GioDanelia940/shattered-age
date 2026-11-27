@@ -49,7 +49,7 @@ Before each ability is built, it gets an entry in `abilities.md` with its number
    4. charged attack (done 2026-11-26);
    5. Armoured (done 2026-11-26, in the combat wing);
    6. ranged attack (meter; done 2026-11-26);
-   7. Flyer.
+   7. Flyer (done 2026-11-27, over the platform in the enemies wing). Phase 4 is complete.
 
    New enemies go in the enemies wing; the combat moves get rooms off the combat wing.
 5. **World:** moving and crumbling platforms, then secrets (breakable walls, which the charged attack and down slam can also open).

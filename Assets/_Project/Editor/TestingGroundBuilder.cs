@@ -38,6 +38,7 @@ namespace ShatteredAge.EditorTools
         const string ChargerPrefabPath = Root + "/Prefabs/Enemies/Charger.prefab";
         const string ShooterPrefabPath = Root + "/Prefabs/Enemies/Shooter.prefab";
         const string ArmouredPrefabPath = Root + "/Prefabs/Enemies/Armoured.prefab";
+        const string FlyerPrefabPath = Root + "/Prefabs/Enemies/Flyer.prefab";
         const string EnemyShotPrefabPath = Root + "/Prefabs/Combat/EnemyShot.prefab";
 
         public const string Hub = "TestingGround_Hub";
@@ -65,6 +66,8 @@ namespace ShatteredAge.EditorTools
         static readonly Color ShooterColor = new Color(0.3f, 0.72f, 0.5f);
         static readonly Color ArmouredColor = new Color(0.45f, 0.5f, 0.6f);
         static readonly Color ArmourPlateColor = new Color(0.25f, 0.28f, 0.34f);
+        static readonly Color FlyerColor = new Color(0.92f, 0.42f, 0.72f);
+        static readonly Color FlyerWingColor = new Color(0.62f, 0.24f, 0.5f);
         static readonly Color EnemyShotColor = new Color(1f, 0.45f, 0.2f);
         static readonly Color PlayerShotColor = new Color(0.45f, 0.95f, 1f);
 
@@ -81,6 +84,7 @@ namespace ShatteredAge.EditorTools
             EnsureShooterPrefab(shared.Square, EnsureEnemyShotPrefab(shared.Square));
             EnsureAttacksHitShots();
             EnsureArmouredPrefab(shared.Square);
+            EnsureFlyerPrefab(shared.Square);
 
             var scenes = new List<string> { CoreScenePath };
             scenes.Add(BuildRoom(Hub, 60f, shared, channel, BuildHub));
@@ -182,6 +186,7 @@ namespace ShatteredAge.EditorTools
             r.Enemy("Crawler_Floor_2", new Vector2(31f, 0.02f));
             r.Enemy("Crawler_Platform", new Vector2(23f, 3.02f));
             r.Shooter("Shooter_FarEnd", new Vector2(36.5f, 0.02f));
+            r.Flyer("Flyer_OverPlatform", new Vector2(27f, 7f)); // hovers above the platform; jump from it to hit it
         }
 
         /// <summary>
@@ -656,6 +661,79 @@ namespace ShatteredAge.EditorTools
             return prefab;
         }
 
+        /// <summary>
+        /// The Flyer (docs/design/enemies.md): hovers above the player and dives. Placeholder art: a pink body with
+        /// darker wings, and a yellow marker over it during the windup. The pivot is its centre: it has no feet. Kept
+        /// if it exists; delete it to regenerate.
+        /// </summary>
+        static void EnsureFlyerPrefab(Sprite square)
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(FlyerPrefabPath) != null) return;
+
+            var root = new GameObject("Flyer") { layer = LayerMask.NameToLayer("Enemy") };
+            var body = root.AddComponent<Rigidbody2D>();
+            body.gravityScale = 0f;
+            body.freezeRotation = true;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            var box = root.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1.1f, 0.8f);
+            root.AddComponent<Health>().Configure(2, 0f);
+
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root.transform, false);
+            var bodySprite = new GameObject("Body").AddComponent<SpriteRenderer>();
+            bodySprite.transform.SetParent(visual, false);
+            bodySprite.transform.localScale = new Vector3(1.1f, 0.8f, 1f);
+            bodySprite.sprite = square;
+            bodySprite.color = FlyerColor;
+            bodySprite.sortingLayerName = "Characters";
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var wing = new GameObject(side < 0f ? "Wing_Back" : "Wing_Front").AddComponent<SpriteRenderer>();
+                wing.transform.SetParent(visual, false);
+                wing.transform.localPosition = new Vector3(side * 0.5f, 0.45f, 0f);
+                wing.transform.localRotation = Quaternion.Euler(0f, 0f, side * -30f);
+                wing.transform.localScale = new Vector3(0.7f, 0.22f, 1f);
+                wing.sprite = square;
+                wing.color = FlyerWingColor;
+                wing.sortingLayerName = "Characters";
+                wing.sortingOrder = -1;
+            }
+            var eye = new GameObject("FacingMarker").AddComponent<SpriteRenderer>();
+            eye.transform.SetParent(visual, false);
+            eye.transform.localPosition = new Vector3(0.36f, 0.1f, 0f);
+            eye.transform.localScale = new Vector3(0.14f, 0.14f, 1f);
+            eye.sprite = square;
+            eye.color = new Color(0.12f, 0.1f, 0.1f);
+            eye.sortingLayerName = "Characters";
+            eye.sortingOrder = 1;
+
+            var telegraph = new GameObject("Telegraph").AddComponent<SpriteRenderer>();
+            telegraph.transform.SetParent(root.transform, false);
+            telegraph.transform.localPosition = new Vector3(0f, 1.05f, 0f);
+            telegraph.transform.localScale = new Vector3(0.25f, 0.55f, 1f);
+            telegraph.sprite = square;
+            telegraph.color = TelegraphColor;
+            telegraph.sortingLayerName = "Effects";
+            telegraph.gameObject.SetActive(false);
+
+            var contact = root.AddComponent<ContactDamage>();
+            contact.TargetLayers = LayerMask.GetMask("Player");
+            var contactSo = new SerializedObject(contact);
+            contactSo.FindProperty("area").objectReferenceValue = box;
+            contactSo.ApplyModifiedPropertiesWithoutUndo();
+
+            root.AddComponent<HitFlash>();
+            root.AddComponent<Diver>().Configure(LayerMask.GetMask("Player"), LayerMask.GetMask("Ground"), telegraph.gameObject, visual);
+            root.AddComponent<CurrencyReward>().Amount = 15;
+            root.AddComponent<PersistentId>();
+            root.AddComponent<StayDefeatedUntilRest>();
+
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(FlyerPrefabPath));
+            PrefabUtility.SaveAsPrefabAsset(root, FlyerPrefabPath);
+            Object.DestroyImmediate(root);
+        }
+
         /// <summary>The enemies' shot: a trigger on EnemyHitbox with 1 HP (an attack destroys it). Kept if it exists.</summary>
         static Projectile EnsureEnemyShotPrefab(Sprite square)
         {
@@ -1041,6 +1119,10 @@ namespace ShatteredAge.EditorTools
 
             /// <summary>A Crawler with a stable id ("&lt;room&gt;/&lt;name&gt;") so it stays defeated until the player rests.</summary>
             public void Enemy(string name, Vector2 feet) => Place(shared.Crawler, name, feet);
+
+            /// <summary>A Flyer with a stable id, centred on <paramref name="centre"/> (it has no feet).</summary>
+            public void Flyer(string name, Vector2 centre) =>
+                Place(AssetDatabase.LoadAssetAtPath<GameObject>(FlyerPrefabPath), name, centre);
 
             /// <summary>An Armoured walker with a stable id.</summary>
             public void Armoured(string name, Vector2 feet) =>

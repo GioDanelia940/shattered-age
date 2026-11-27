@@ -91,7 +91,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - Abilities: unlocks live in `GameSession`. Bursts (dash, slam) are separate components that use the controller override; jump-family abilities (wall jump, double jump) go in the controller's jump logic. The `new-ability` skill has the recipe.
 - Depends on: Combat, Core.
 
-### Enemies (built: one walker)
+### Enemies (built: Crawler, Charger, Shooter, Armoured, Flyer)
 `Scripts/Enemies/`, `ShatteredAge.Enemies`
 - `PatrolWalker`: walks, turns at walls and ledges, knocked back and stunned when hit, destroyed after dying. Needs `Health`. Hooks for other behaviours: `Paused`, `IsStunned`, `PathBlockedAhead`.
 - `Lunger` (the Charger, `Prefabs/Enemies/Charger.prefab`): added to a `PatrolWalker`. It senses the player in front (a box on `playerLayers`, plus a line of sight against `sightBlockers`), pauses the walker, shows the `telegraph` during `windupSeconds`, lunges `lungeDistance` at `lungeSpeed` (stopping at walls and ledges), recovers, then cools down. `CurrentPhase` is Patrol, Windup, Lunge or Recovery. Its damage is the body's `ContactDamage`.
@@ -100,6 +100,10 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
   - Cycle: windup (shows the `telegraph`), then it fires a clone of `projectilePrefab` at the player's centre (`EnemyShot.prefab`), then cools down.
   - A hit during the windup interrupts the shot.
   - Event `Fired(Projectile)`; `CurrentPhase` is Idle, Windup or Cooldown; `Facing`. Prefab: `Prefabs/Enemies/Crawler.prefab` (with `ContactDamage`, `HitFlash`, `CurrencyReward`, `PersistentId` and `StayDefeatedUntilRest`; the builder sets each placed instance's id).
+- `Diver` (the Flyer, `Prefabs/Enemies/Flyer.prefab`): no gravity; moves only by setting its velocity. Its pivot is its centre (`RoomBuild.Flyer` takes a centre, not feet).
+  - Hovers at home until it sees the player (`playerLayers`, with a line of sight against `sightBlockers`), then drifts to a point above and beside them.
+  - Cycle: windup (shows the `telegraph` and shakes `visual`), a straight dive at the player's centre (it ends when time runs out or the body stops moving, meaning it hit something), recovery, then a climb back up and a cooldown.
+  - A hit knocks it away and cancels a windup or dive; a parry puts it in recovery for the stun. `CurrentPhase` is Hover, Windup, Dive, Recovery or Climb; also `IsTracking`, `IsStunned`, `DiveTarget`. Its damage is the body's `ContactDamage`.
 - Depends on: Combat, Core.
 
 ### World (built: exits, doors, rest points, rewards, hazards; planned: the rest)

@@ -28,10 +28,10 @@ State on 2026-11-21:
   - All four enemies: Charger, Shooter, Armoured, Flyer.
   - Parry is block plus perfect parry. The proposed starting values (blocked hit deals damage − 1; a perfect parry within 0.15 s stuns the attacker for 1 s and reflects projectiles) haven't been confirmed by the user yet.
   - The charged attack is held Attack.
-  - The ranged attack is paid from a meter filled by hits; its button is still open, so ask when building it.
+  - The ranged attack is paid from a meter filled by hits, on I / right shoulder (the user's choice).
   - Build order: Charger, Shooter, block/parry, charged attack, Armoured, ranged attack, Flyer.
   - The Charger and the Shooter were built and verified on 2026-11-26 (72 tests pass). `Projectile` lives in Combat; attacks destroy shots, and `Reflect()` is ready for the parry.
-  - Block and perfect parry were built and verified on 2026-11-26, using the proposed numbers and L / left trigger (81 tests pass). The charged attack was built the same day: 86 tests pass headless. The editor had been closed by then, so there was no live check; offer one when the editor is open. The Armoured enemy followed the same day (89 tests pass headless). The ranged attack followed the same day, on I / right shoulder as the user chose (93 tests pass headless). Next is the Flyer, the last item of phase 4. The editor is still closed, so the charged attack, Armoured and ranged attack haven't had a live check.
+  - Block and perfect parry were built and verified on 2026-11-26, using the proposed numbers and L / left trigger (81 tests pass). The charged attack was built the same day: 86 tests pass headless. The editor had been closed by then, so there was no live check; offer one when the editor is open. The Armoured enemy followed the same day (89 tests pass headless). The ranged attack followed the same day, on I / right shoulder as the user chose (93 tests pass headless). The Flyer followed on 2026-11-27 (`Diver`; 101 tests pass headless), which completes phase 4. Next is phase 5: moving and crumbling platforms, then secrets. The editor is still closed, so the charged attack, Armoured, ranged attack and Flyer haven't had a live check; offer one when it's open.
 
 **Why:** The user said there is "a lot of work to do, mechanics, levels etc." and wants to set the direction themselves.
 
