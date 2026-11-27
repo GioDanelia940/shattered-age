@@ -61,6 +61,22 @@ namespace ShatteredAge.DebugTools
                 if (GUILayout.Button("+100 currency")) session.AddCurrency(100);
                 if (playerHealth != null && playerHealth.TryGetComponent(out ShatteredAge.Player.PlayerRanged ranged) && GUILayout.Button("Fill shot meter"))
                     ranged.AddMeter(1f);
+                GUILayout.Label("Weapons (own / equip)");
+                foreach (WeaponId weapon in Enum.GetValues(typeof(WeaponId)))
+                {
+                    GUILayout.BeginHorizontal();
+                    bool owned = session.HasWeapon(weapon);
+                    bool own = GUILayout.Toggle(owned, " " + weapon);
+                    if (own != owned)
+                    {
+                        if (own) session.UnlockWeapon(weapon);
+                        else session.RemoveWeapon(weapon);
+                    }
+                    GUI.enabled = owned && session.EquippedWeapon != weapon;
+                    if (GUILayout.Button(session.EquippedWeapon == weapon ? "equipped" : "equip", GUILayout.Width(80f))) session.EquipWeapon(weapon);
+                    GUI.enabled = true;
+                    GUILayout.EndHorizontal();
+                }
                 GUILayout.Label("Abilities");
                 foreach (AbilityId ability in Enum.GetValues(typeof(AbilityId)))
                 {

@@ -10,8 +10,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7ecc85e5f7c783f44b583472d1e6b036, type: 3}
-  m_Name: PlayerCombatSettings
+  m_Name: SwordAndShield
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerCombatSettings
+  id: 0
+  displayName: Sword and shield
+  description: A steady blade, and a shield that stops every blow from the front.
   damage: 1
   targetLayers:
     serializedVersion: 2
@@ -26,6 +29,27 @@ MonoBehaviour:
   upSize: {x: 1.3, y: 1.4}
   downOffset: {x: 0, y: -0.55}
   downSize: {x: 1.3, y: 1.3}
+  chargedKind: 0
+  chargeSeconds: 0.6
+  heavyDamage: 3
+  heavyReachMultiplier: 1.5
+  heavyHeightMultiplier: 1
+  heavyStartup: 0.08
+  heavyActive: 0.12
+  heavyRecovery: 0.3
+  chargedTravel: 0
+  chargeMoveMultiplier: 0.5
+  swingMoveMultiplier: 1
+  allHitsHeavy: 0
+  meterGainMultiplier: 1
+  blockStopsAllDamage: 1
+  parryWindowBonus: 0.05
+  downHitBounces: 0
+  bounceLayers:
+    serializedVersion: 2
+    m_Bits: 6656
+  bounceHeight: 2.5
+  blockedHitRecoil: 8
   forwardHitRecoil: 4
   recoilSeconds: 0.08
   aimThreshold: 0.5

@@ -73,7 +73,9 @@ namespace ShatteredAge.Player
 
         void OnMeleeHit(Health target)
         {
-            if (settings != null) AddMeter(settings.meterPerHit);
+            if (settings == null) return;
+            WeaponDefinition weapon = combat != null ? combat.Weapon : null;
+            AddMeter(settings.meterPerHit * (weapon != null ? weapon.meterGainMultiplier : 1f)); // twin daggers: x2
         }
 
         void FixedUpdate()

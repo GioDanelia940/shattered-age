@@ -14,6 +14,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace ShatteredAge.EditorTools
@@ -40,6 +41,13 @@ namespace ShatteredAge.EditorTools
         const string ArmouredPrefabPath = Root + "/Prefabs/Enemies/Armoured.prefab";
         const string FlyerPrefabPath = Root + "/Prefabs/Enemies/Flyer.prefab";
         const string EnemyShotPrefabPath = Root + "/Prefabs/Combat/EnemyShot.prefab";
+        const string WeaponsFolder = Root + "/Settings/Player/Weapons";
+        const string RestMenuRequestedPath = Root + "/Settings/Events/RestMenuRequested.asset";
+        const string MenuOpenPath = Root + "/Settings/Events/MenuOpen.asset";
+        const string WeaponChosenPath = Root + "/Settings/Events/WeaponChosen.asset";
+        const string ThemePath = Root + "/UI/Theme/ShatteredAgeTheme.tss";
+        const string PanelSettingsPath = Root + "/UI/PanelSettings.asset";
+        const string RestMenuUxmlPath = Root + "/UI/RestMenu/RestMenu.uxml";
 
         public const string Hub = "TestingGround_Hub";
         public const string MovementWing = "TestingGround_Movement";
@@ -74,6 +82,8 @@ namespace ShatteredAge.EditorTools
         static readonly Color FlyerWingColor = new Color(0.62f, 0.24f, 0.5f);
         static readonly Color EnemyShotColor = new Color(1f, 0.45f, 0.2f);
         static readonly Color PlayerShotColor = new Color(0.45f, 0.95f, 1f);
+        static readonly Color WeaponColor = new Color(0.85f, 0.88f, 0.94f);
+        static readonly Color WeaponRackColor = new Color(0.3f, 0.22f, 0.16f);
 
         [MenuItem("Tools/Shattered Age/Rebuild Testing Ground")]
         public static void Build()
@@ -83,6 +93,9 @@ namespace ShatteredAge.EditorTools
             AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings(), EnsureDashSettings(), EnsureSlamSettings(),
                 EnsureGuardSettings(), shared.Square);
             AddMissingPlayerRanged(EnsureRangedSettings(), EnsurePlayerShotPrefab(shared.Square));
+            EnsureAsset<EventChannel>(RestMenuRequestedPath);
+            EnsureAsset<WeaponChannel>(WeaponChosenPath);
+            AddMissingPlayerWeapons(EnsureWeapons(), EnsureAsset<BoolEventChannel>(MenuOpenPath));
             AddMissingEnemyRoomParts();
             EnsureChargerPrefab(shared.Square);
             EnsureShooterPrefab(shared.Square, EnsureEnemyShotPrefab(shared.Square));
@@ -171,6 +184,15 @@ namespace ShatteredAge.EditorTools
             r.Shell(leftOpen: false, rightOpen: true);
             r.Exit(Side.Right, new RoomTransitionRequest(Hub, "from-combat"));
             r.Spawn("from-hub", r.Width - 3f, isDefault: true);
+
+            // Weapons (docs/design/weapons.md): walk past the rack to take all three, then rest to choose one.
+            r.Spawn("rest", 34f);
+            r.RestPoint(34f, "rest");
+            r.Decor("Weapon_Rack", 27.2f, 31.8f, 0.8f, 2.6f, WeaponRackColor);
+            r.WeaponPickup(28f, WeaponId.Greatsword);
+            r.WeaponPickup(29.5f, WeaponId.TwinDaggers);
+            r.WeaponPickup(31f, WeaponId.Spear);
+            r.Hazard("Spikes_SpearBounce", 20.5f, 23.5f, 0f, 0.5f); // the spear's down thrust bounces off them
 
             r.Dummy("Dummy_Floor_1", new Vector2(12f, 0f), new Vector2(1f, 2f));
             r.Dummy("Dummy_Floor_2", new Vector2(18f, 0f), new Vector2(1f, 2f));
@@ -310,6 +332,11 @@ namespace ShatteredAge.EditorTools
             // SerializedObject stores a stale reference as null, so reload the assets after opening.
             channel = EnsureChannel();
             EventChannel rested = EnsureRestedChannel();
+            var menuOpen = EnsureAsset<BoolEventChannel>(MenuOpenPath);
+            var restMenuRequested = EnsureAsset<EventChannel>(RestMenuRequestedPath);
+            var weaponChosen = EnsureAsset<WeaponChannel>(WeaponChosenPath);
+            PanelSettings panelSettings = EnsurePanelSettings();
+            var restMenuUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(RestMenuUxmlPath);
             playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SandboxBuilder.PlayerPrefabPath);
             var square = AssetDatabase.LoadAssetAtPath<Sprite>(SandboxBuilder.SquareSpritePath);
 
@@ -346,7 +373,12 @@ namespace ShatteredAge.EditorTools
             sessionSo.FindProperty("defaultRespawn.room").stringValue = Hub;
             sessionSo.FindProperty("defaultRespawn.spawn").stringValue = "start";
             sessionSo.FindProperty("rested").objectReferenceValue = rested;
+            sessionSo.FindProperty("weaponChosen").objectReferenceValue = weaponChosen;
             sessionSo.ApplyModifiedPropertiesWithoutUndo();
+            var pause = game.AddComponent<MenuPause>();
+            var pauseSo = new SerializedObject(pause);
+            pauseSo.FindProperty("menuOpen").objectReferenceValue = menuOpen;
+            pauseSo.ApplyModifiedPropertiesWithoutUndo();
 
             var fader = game.AddComponent<ScreenFader>();
             var loader = game.AddComponent<RoomLoader>();
@@ -365,7 +397,27 @@ namespace ShatteredAge.EditorTools
             hudSo.FindProperty("playerHealth").objectReferenceValue = health;
             hudSo.FindProperty("playerHealing").objectReferenceValue = player.GetComponent<PlayerHealing>();
             hudSo.FindProperty("playerRanged").objectReferenceValue = player.GetComponent<PlayerRanged>();
+            hudSo.FindProperty("playerWeapons").objectReferenceValue = player.GetComponent<PlayerWeapons>();
+            hudSo.FindProperty("menuOpen").objectReferenceValue = menuOpen;
             hudSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // The rest menu (D14): a UI Toolkit document, and the reader for the UI action map.
+            var restMenuObject = new GameObject("RestMenu");
+            var document = restMenuObject.AddComponent<UIDocument>();
+            document.panelSettings = panelSettings;
+            document.visualTreeAsset = restMenuUxml;
+            var restMenu = restMenuObject.AddComponent<RestMenu>();
+            var restMenuSo = new SerializedObject(restMenu);
+            restMenuSo.FindProperty("document").objectReferenceValue = document;
+            restMenuSo.FindProperty("openRequested").objectReferenceValue = restMenuRequested;
+            restMenuSo.FindProperty("menuOpen").objectReferenceValue = menuOpen;
+            restMenuSo.FindProperty("weaponChosen").objectReferenceValue = weaponChosen;
+            restMenuSo.FindProperty("playerWeapons").objectReferenceValue = player.GetComponent<PlayerWeapons>();
+            restMenuSo.ApplyModifiedPropertiesWithoutUndo();
+            var menuReader = restMenuObject.AddComponent<MenuInputReader>();
+            var menuReaderSo = new SerializedObject(menuReader);
+            menuReaderSo.FindProperty("restMenu").objectReferenceValue = restMenu;
+            menuReaderSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Dropped currency waits here; it lives in Core so it survives room loads.
             var marker = new GameObject("CurrencyMarker");
@@ -399,6 +451,84 @@ namespace ShatteredAge.EditorTools
             channel = ScriptableObject.CreateInstance<RoomTransitionChannel>();
             AssetDatabase.CreateAsset(channel, ChannelPath);
             return channel;
+        }
+
+        /// <summary>Loads the asset at <paramref name="path"/>, creating it if missing.</summary>
+        static T EnsureAsset<T>(string path) where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null) return asset;
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(path));
+            asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        /// <summary>
+        /// One asset per weapon, in <see cref="WeaponId"/> order (D13), created from <see cref="WeaponPresets"/> if
+        /// missing and kept (tuned) otherwise. The sword and shield is the sandbox's combat asset.
+        /// </summary>
+        static List<WeaponDefinition> EnsureWeapons()
+        {
+            var weapons = new List<WeaponDefinition>();
+            foreach (WeaponId id in Enum.GetValues(typeof(WeaponId)))
+            {
+                if (id == WeaponId.SwordAndShield)
+                {
+                    weapons.Add(SandboxBuilder.EnsureCombatSettings());
+                    continue;
+                }
+                string path = $"{WeaponsFolder}/{id}.asset";
+                var weapon = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(path);
+                if (weapon == null)
+                {
+                    SandboxBuilder.EnsureFolder(WeaponsFolder);
+                    weapon = WeaponPresets.Create(id, SandboxBuilder.WeaponTargetLayers, SandboxBuilder.WeaponBounceLayers);
+                    AssetDatabase.CreateAsset(weapon, path);
+                }
+                weapons.Add(weapon);
+            }
+            return weapons;
+        }
+
+        /// <summary>Gives the Player prefab its weapon catalog, and the menu channel for its input reader.</summary>
+        static void AddMissingPlayerWeapons(List<WeaponDefinition> weapons, BoolEventChannel menuOpen)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
+            try
+            {
+                if (!root.TryGetComponent(out PlayerWeapons playerWeapons)) playerWeapons = root.AddComponent<PlayerWeapons>();
+                var so = new SerializedObject(playerWeapons);
+                SerializedProperty catalog = so.FindProperty("catalog");
+                catalog.arraySize = weapons.Count;
+                for (int i = 0; i < weapons.Count; i++)
+                    catalog.GetArrayElementAtIndex(i).objectReferenceValue = weapons[i];
+                so.ApplyModifiedPropertiesWithoutUndo();
+                if (root.TryGetComponent(out PlayerInputReader reader) && reader.MenuOpenChannel == null)
+                    reader.MenuOpenChannel = menuOpen;
+                PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>The one PanelSettings for menus (D14): our theme, scaled from 1920x1080. Kept if it exists.</summary>
+        static PanelSettings EnsurePanelSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+            if (settings != null) return settings;
+            var theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
+            if (theme == null) throw new InvalidOperationException("Missing UI theme at " + ThemePath);
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(PanelSettingsPath));
+            settings = ScriptableObject.CreateInstance<PanelSettings>();
+            settings.themeStyleSheet = theme;
+            settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            settings.referenceResolution = new Vector2Int(1920, 1080);
+            settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            AssetDatabase.CreateAsset(settings, PanelSettingsPath);
+            return settings;
         }
 
         static EventChannel EnsureRestedChannel()
@@ -905,7 +1035,7 @@ namespace ShatteredAge.EditorTools
         /// <summary>The player's swing also hits shots (EnemyHitbox), so it can destroy them.</summary>
         static void EnsureAttacksHitShots()
         {
-            var combat = AssetDatabase.LoadAssetAtPath<PlayerCombatSettings>(SandboxBuilder.CombatSettingsPath);
+            var combat = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(SandboxBuilder.CombatSettingsPath);
             int shots = LayerMask.GetMask("EnemyHitbox");
             if (combat == null || (combat.targetLayers.value & shots) != 0) return;
             combat.targetLayers |= shots;
@@ -1055,7 +1185,9 @@ namespace ShatteredAge.EditorTools
                 trigger.isTrigger = true;
                 trigger.size = new Vector2(2f, 3f);
                 trigger.offset = new Vector2(0f, 1.5f);
-                go.AddComponent<RestPoint>().SpawnPoint = spawns[spawnId];
+                var restPoint = go.AddComponent<RestPoint>();
+                restPoint.SpawnPoint = spawns[spawnId];
+                restPoint.RestMenuRequested = AssetDatabase.LoadAssetAtPath<EventChannel>(RestMenuRequestedPath);
 
                 var sprite = new GameObject("Visual").AddComponent<SpriteRenderer>();
                 sprite.transform.SetParent(go.transform, false);
@@ -1094,6 +1226,38 @@ namespace ShatteredAge.EditorTools
             {
                 Block($"Pit_Bottom_{left:0}", left, right, -2f, -1.5f, SandboxBuilder.GroundColor);
                 Hazard($"Spikes_Pit_{left:0}", left, right, -1.5f, -1f);
+            }
+
+            /// <summary>Scenery with no collider, behind everything (the Background sorting layer).</summary>
+            public void Decor(string name, float xMin, float xMax, float yMin, float yMax, Color color)
+            {
+                var sprite = new GameObject(name).AddComponent<SpriteRenderer>();
+                sprite.transform.SetParent(level, false);
+                sprite.transform.position = new Vector3((xMin + xMax) * 0.5f, (yMin + yMax) * 0.5f, 0f);
+                sprite.transform.localScale = new Vector3(xMax - xMin, yMax - yMin, 1f);
+                sprite.sprite = shared.Square;
+                sprite.color = color;
+                sprite.sortingLayerName = "Background";
+            }
+
+            /// <summary>A weapon on the rack at <paramref name="x"/>: a placeholder blade shaped for the weapon.</summary>
+            public void WeaponPickup(float x, WeaponId weapon)
+            {
+                var go = new GameObject("Weapon_" + weapon);
+                go.transform.SetParent(actors, false);
+                go.transform.position = new Vector3(x, 0f, 0f);
+                Vector2 blade = weapon == WeaponId.Greatsword ? new Vector2(0.32f, 1.7f)
+                    : weapon == WeaponId.Spear ? new Vector2(0.12f, 2.2f)
+                    : new Vector2(0.16f, 0.8f);
+                var sprite = new GameObject("Visual").AddComponent<SpriteRenderer>();
+                sprite.transform.SetParent(go.transform, false);
+                sprite.transform.localPosition = new Vector3(0f, 1.6f, 0f);
+                sprite.transform.localRotation = Quaternion.Euler(0f, 0f, weapon == WeaponId.TwinDaggers ? 35f : 12f);
+                sprite.transform.localScale = new Vector3(blade.x, blade.y, 1f);
+                sprite.sprite = shared.Square;
+                sprite.color = WeaponColor;
+                sprite.sortingLayerName = "Effects";
+                go.AddComponent<global::ShatteredAge.World.WeaponPickup>().Configure(weapon, sprite, LayerMask.GetMask("Player"));
             }
 
             /// <summary>An ability pickup standing on the floor at <paramref name="x"/>.</summary>

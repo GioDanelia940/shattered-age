@@ -1,0 +1,105 @@
+using ShatteredAge.Core;
+using UnityEngine;
+
+namespace ShatteredAge.Player
+{
+    /// <summary>What the charged attack (hold Attack) does with a weapon (docs/design/weapons.md).</summary>
+    public enum ChargedAttackKind
+    {
+        /// <summary>A slow forward swing with more damage and reach.</summary>
+        HeavySwing,
+        /// <summary>The player dashes forward with the hitbox out, hitting everything on the way (twin daggers).</summary>
+        DashStrike,
+        /// <summary>The player lunges forward behind a long thrust (spear).</summary>
+        LungeThrust,
+    }
+
+    /// <summary>
+    /// One weapon (D13): its attack timings, hitboxes and damage, its charged attack, and its trait. The equipped
+    /// one drives <see cref="PlayerCombat"/>; <see cref="PlayerGuard"/> and <see cref="PlayerRanged"/> read its
+    /// trait values. Field defaults are a plain sword with no trait (the base attack the combat tests use);
+    /// <see cref="WeaponPresets"/> holds each weapon's starting numbers. Changes apply live in Play mode.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Shattered Age/Player/Weapon", fileName = "Weapon")]
+    public sealed class WeaponDefinition : ScriptableObject
+    {
+        [Header("Weapon")]
+        public WeaponId id = WeaponId.SwordAndShield;
+        public string displayName = "Sword";
+        [Tooltip("One or two lines for the rest menu.")]
+        [TextArea(2, 4)] public string description = "";
+
+        [Header("Damage")]
+        [Min(1)] public int damage = 1;
+        [Tooltip("Layers the attack can hit (usually Enemy).")]
+        public LayerMask targetLayers;
+
+        [Header("Timing (seconds)")]
+        [Tooltip("Wind-up before the hitbox appears.")]
+        [Min(0f)] public float startup = 0.03f;
+        [Tooltip("How long the hitbox stays out.")]
+        [Min(0.01f)] public float active = 0.1f;
+        [Tooltip("Cool-down after the hitbox disappears, before the next attack can start.")]
+        [Min(0f)] public float recovery = 0.17f;
+        [Tooltip("An attack pressed this long before the current one ends still comes out.")]
+        [Min(0f)] public float attackBufferTime = 0.12f;
+
+        [Header("Hitboxes (units, from the player's feet, facing right)")]
+        public Vector2 forwardOffset = new Vector2(1.05f, 1.0f);
+        public Vector2 forwardSize = new Vector2(1.6f, 1.1f);
+        public Vector2 upOffset = new Vector2(0f, 2.45f);
+        public Vector2 upSize = new Vector2(1.3f, 1.4f);
+        [Tooltip("Down attacks only happen in the air.")]
+        public Vector2 downOffset = new Vector2(0f, -0.55f);
+        public Vector2 downSize = new Vector2(1.3f, 1.3f);
+
+        [Header("Charged attack (keep holding Attack after a swing)")]
+        public ChargedAttackKind chargedKind = ChargedAttackKind.HeavySwing;
+        [Tooltip("Seconds of holding (after the normal swing) to charge fully.")]
+        [Min(0.05f)] public float chargeSeconds = 0.6f;
+        [Min(1)] public int heavyDamage = 3;
+        [Tooltip("Forward reach of the heavy swing, as a multiple of the normal one.")]
+        [Min(1f)] public float heavyReachMultiplier = 1.5f;
+        [Tooltip("Height of the heavy swing's hitbox, as a multiple of the normal one.")]
+        [Min(1f)] public float heavyHeightMultiplier = 1f;
+        [Min(0f)] public float heavyStartup = 0.08f;
+        [Tooltip("Dash-strike and lunge thrust: also how long the player travels.")]
+        [Min(0.01f)] public float heavyActive = 0.12f;
+        [Min(0f)] public float heavyRecovery = 0.3f;
+        [Tooltip("Dash-strike and lunge thrust: how far the charged attack carries the player, in units.")]
+        [Min(0f)] public float chargedTravel;
+        [Tooltip("Run speed multiplier while charging.")]
+        [Range(0f, 1f)] public float chargeMoveMultiplier = 0.5f;
+
+        [Header("Trait")]
+        [Tooltip("Run speed multiplier while a normal swing is out (two-handed sword: 0.5).")]
+        [Range(0f, 1f)] public float swingMoveMultiplier = 1f;
+        [Tooltip("Every hit counts as heavy, so normal swings break armour (two-handed sword).")]
+        public bool allHitsHeavy;
+        [Tooltip("Multiplies the shot meter gained per hit (twin daggers: 2).")]
+        [Min(0f)] public float meterGainMultiplier = 1f;
+        [Tooltip("Blocking stops all damage from the front (the shield).")]
+        public bool blockStopsAllDamage;
+        [Tooltip("Seconds added to the perfect-parry window (the shield: 0.05).")]
+        [Min(0f)] public float parryWindowBonus;
+        [Tooltip("A down attack that touches something on the bounce layers bounces the player up (spear).")]
+        public bool downHitBounces;
+        [Tooltip("What a bouncing down attack bounces off (enemies, shots, spikes).")]
+        public LayerMask bounceLayers;
+        [Tooltip("Height of the bounce, in units.")]
+        [Min(0f)] public float bounceHeight = 2.5f;
+
+        [Header("Feel")]
+        [Tooltip("Speed the player bounces back when a forward swing hits armour (a blocked hit).")]
+        [Min(0f)] public float blockedHitRecoil = 8f;
+        [Tooltip("Speed the player is pushed back when a forward attack connects. 0 = off.")]
+        [Min(0f)] public float forwardHitRecoil = 4f;
+        [Min(0f)] public float recoilSeconds = 0.08f;
+        [Tooltip("How far up/down the stick or keys must be held to aim the attack.")]
+        [Range(0f, 1f)] public float aimThreshold = 0.5f;
+
+        public float TotalDuration => startup + active + recovery;
+        public float HeavyDuration => heavyStartup + heavyActive + heavyRecovery;
+        public bool ChargedAttackTravels => chargedKind != ChargedAttackKind.HeavySwing && chargedTravel > 0f;
+    }
+}

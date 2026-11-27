@@ -55,7 +55,8 @@ Before each ability is built, it gets an entry in `abilities.md` with its number
 5. **World** (rules in `world-elements.md`):
    - moving and crumbling platforms (done 2026-11-27, in the world wing);
    - secrets: breakable walls open to any attack (decided 2026-11-27). The user wants to decide the rest later: hints, rewards and when to build them.
-6. **Equippable skills and passives.**
+6. **Weapons** (`weapons.md`, decided 2026-11-27, ahead of skills at the user's request): sword and shield, two-handed sword, twin daggers, spear, chosen in the rest menu. Built 2026-11-27: the rack (three pickups), a rest point and spikes for the spear's bounce are in the combat wing.
+7. **Equippable skills and passives.**
 
 ## Room-system defaults (accepted 2026-11-26)
 

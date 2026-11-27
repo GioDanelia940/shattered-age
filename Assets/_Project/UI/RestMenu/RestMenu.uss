@@ -1,0 +1,88 @@
+.rest-menu {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(5, 6, 10, 0.65);
+}
+
+.rest-menu--hidden {
+    display: none;
+}
+
+.rest-menu__panel {
+    width: 820px;
+    padding: 32px 40px;
+    background-color: rgba(20, 22, 31, 0.96);
+    border-width: 2px;
+    border-color: rgb(90, 99, 120);
+    border-radius: 8px;
+}
+
+.rest-menu__title {
+    font-size: 48px;
+    -unity-font-style: bold;
+    color: rgb(242, 230, 201);
+}
+
+.rest-menu__subtitle {
+    font-size: 24px;
+    color: rgb(169, 176, 194);
+    margin-bottom: 18px;
+}
+
+.rest-menu__hint {
+    font-size: 19px;
+    color: rgb(138, 145, 163);
+    margin-top: 12px;
+    -unity-text-align: middle-center;
+}
+
+.weapon-row {
+    padding: 14px 20px;
+    margin-bottom: 10px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 6px;
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.weapon-row--selected {
+    border-color: rgb(224, 182, 90);
+    background-color: rgba(224, 182, 90, 0.14);
+}
+
+.weapon-row__header {
+    flex-direction: row;
+    align-items: center;
+}
+
+.weapon-row__name {
+    font-size: 30px;
+    -unity-font-style: bold;
+    color: rgb(242, 230, 201);
+}
+
+.weapon-row__tag {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(20, 22, 31);
+    background-color: rgb(224, 182, 90);
+    padding: 2px 8px;
+    margin-left: 12px;
+    border-radius: 4px;
+}
+
+.weapon-row__tag--hidden {
+    display: none;
+}
+
+.weapon-row__description {
+    font-size: 22px;
+    color: rgb(197, 202, 214);
+    white-space: normal;
+    margin-top: 4px;
+}

@@ -7,20 +7,38 @@ namespace ShatteredAge.UI
 {
     /// <summary>
     /// Placeholder HUD drawn with IMGUI: health, heal charges, currency (and any dropped currency), the current room
-    /// and a controls hint. Read only. Replace with real UI later.
+    /// and a controls hint. Read only. Hidden while a menu is open: IMGUI draws over UI Toolkit. Replace with real UI later.
     /// </summary>
     public sealed class DebugHud : MonoBehaviour
     {
         [SerializeField] Health playerHealth;
         [SerializeField] PlayerHealing playerHealing;
         [SerializeField] PlayerRanged playerRanged;
+        [SerializeField] PlayerWeapons playerWeapons;
         [SerializeField] bool showControls = true;
+        [Tooltip("Raised with true when a menu opens and false when it closes (D14). The HUD hides meanwhile.")]
+        [SerializeField] BoolEventChannel menuOpen;
 
         GUIStyle big;
         GUIStyle small;
+        bool menuShowing;
+
+        void OnEnable()
+        {
+            if (menuOpen != null) menuOpen.Raised += OnMenu;
+        }
+
+        void OnDisable()
+        {
+            if (menuOpen != null) menuOpen.Raised -= OnMenu;
+            menuShowing = false;
+        }
+
+        void OnMenu(bool open) => menuShowing = open;
 
         void OnGUI()
         {
+            if (menuShowing) return;
             big ??= new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold };
             small ??= new GUIStyle(GUI.skin.label) { fontSize = 16 };
 
@@ -31,6 +49,8 @@ namespace ShatteredAge.UI
                     hp += $"    Heals {playerHealing.Charges} / {playerHealing.MaxCharges}" + (playerHealing.IsHealing ? "  (healing...)" : "");
                 if (playerRanged != null)
                     hp += $"    Shots {playerRanged.ShotsAvailable} / {playerRanged.ShotsMax}";
+                if (playerWeapons != null && playerWeapons.Equipped != null)
+                    hp += $"    Weapon: {playerWeapons.Equipped.displayName}";
                 GUI.Label(new Rect(24, 16, 900, 40), hp, big);
             }
 

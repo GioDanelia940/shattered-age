@@ -2,7 +2,7 @@
 
 Specs for the combat moves chosen for the testing ground: parry, charged attack and ranged attack. Healing is in `core-loop.md`. Numbers are *starting values* that go into settings assets. **Status:** decided 2026-11-26. The user chose: block plus perfect parry; charged attack on held Attack; the ranged attack paid from a meter filled by hits. The rest are starting values.
 
-Already built: a directional melee attack (forward; up; down in the air) dealing 1 damage, 0.3 s in total.
+Already built: a directional melee attack (forward; up; down in the air) dealing 1 damage, 0.3 s in total. Since 2026-11-27 the attack and the charged attack depend on the equipped weapon (`weapons.md`); the numbers here are the sword and shield's.
 
 ## Parry: deflect an attack at the last moment
 
@@ -21,7 +21,7 @@ Already built: a directional melee attack (forward; up; down in the air) dealing
 
 ## Charged attack: a slow, heavy hit
 
-*Built 2026-11-26* (in `PlayerCombat`, tuned in the Charged Attack section of `Settings/Player/PlayerCombatSettings.asset`).
+*Built 2026-11-26* (in `PlayerCombat`, tuned in the Charged Attack section of each weapon asset in `Settings/Player/Weapons/`).
 - The charge builds only after the normal swing ends, so a full charge takes about 0.3 + 0.6 s from the press.
 - A hit, a block or anything else that locks control cancels it.
 - Placeholder feedback: a glow behind the player that grows and turns bright when full.

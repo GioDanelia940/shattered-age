@@ -16,7 +16,7 @@ namespace ShatteredAge.Tests
     public class CombatTests
     {
         TestWorld world;
-        PlayerCombatSettings attack;
+        WeaponDefinition attack;
 
         [SetUp]
         public void SetUp()

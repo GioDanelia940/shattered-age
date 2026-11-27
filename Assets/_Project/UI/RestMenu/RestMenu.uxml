@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="RestMenu.uss" />
+    <ui:VisualElement name="restMenu" class="rest-menu rest-menu--hidden">
+        <ui:VisualElement name="panel" class="rest-menu__panel">
+            <ui:Label name="title" class="rest-menu__title" text="Resting" />
+            <ui:Label name="subtitle" class="rest-menu__subtitle" text="Health and heals restored. Choose your weapon." />
+            <ui:VisualElement name="weaponList" class="rest-menu__list" />
+            <ui:Label name="hint" class="rest-menu__hint" text="W / S or arrows: choose   |   Enter, Space or E: equip   |   Esc: back   |   Gamepad: stick, A, B" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

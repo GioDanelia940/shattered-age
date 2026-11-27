@@ -1,11 +1,13 @@
+using ShatteredAge.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace ShatteredAge.Player
 {
     /// <summary>
-    /// Reads the "Gameplay" action map and passes it to PlayerController2D.
-    /// Disable this component to take control away from the player (cutscenes, menus).
+    /// Reads the "Gameplay" action map and passes it to PlayerController2D and the other player components (D1).
+    /// Disable this component to take control away from the player (cutscenes, death). While a menu is open (the
+    /// menu channel, D14) the Gameplay map is off and the player's intent is cleared.
     /// </summary>
     [RequireComponent(typeof(PlayerController2D))]
     [DisallowMultipleComponent]
@@ -14,6 +16,18 @@ namespace ShatteredAge.Player
         [Tooltip("Leave empty to use the project-wide actions (Project Settings > Input System Package).")]
         [SerializeField] InputActionAsset actions;
         [SerializeField] string actionMapName = "Gameplay";
+        [Tooltip("Raised with true when a menu opens and false when it closes (D14).")]
+        [SerializeField] BoolEventChannel menuOpen;
+
+        /// <summary>True while a menu has taken the input.</summary>
+        public bool MenuOpen { get; private set; }
+
+        /// <summary>The menu channel (tests, builders). Set it before the component is enabled.</summary>
+        public BoolEventChannel MenuOpenChannel
+        {
+            get => menuOpen;
+            set => menuOpen = value;
+        }
 
         PlayerController2D controller;
         PlayerCombat combat;
@@ -65,7 +79,34 @@ namespace ShatteredAge.Player
             rangedAction = map.FindAction("Ranged", throwIfNotFound: false);
         }
 
-        void OnEnable() => map?.Enable();
+        void OnEnable()
+        {
+            if (!MenuOpen) map?.Enable();
+            if (menuOpen != null) menuOpen.Raised += OnMenu;
+        }
+
+        void OnMenu(bool open)
+        {
+            MenuOpen = open;
+            if (open)
+            {
+                map?.Disable();
+                ClearIntent();
+            }
+            else if (isActiveAndEnabled)
+            {
+                map?.Enable();
+            }
+        }
+
+        void ClearIntent()
+        {
+            if (controller == null) return;
+            controller.MoveInput = Vector2.zero;
+            controller.JumpHeld = false;
+            if (guard != null) guard.ParryHeld = false;
+            if (combat != null) combat.AttackHeld = false;
+        }
 
         /// <summary>Down + Dash in the air is the down slam (when the player has it); otherwise Dash dashes.</summary>
         void PressDashOrSlam()
@@ -79,15 +120,14 @@ namespace ShatteredAge.Player
 
         void OnDisable()
         {
+            if (menuOpen != null) menuOpen.Raised -= OnMenu;
             map?.Disable();
-            if (controller == null) return;
-            controller.MoveInput = Vector2.zero;
-            controller.JumpHeld = false;
-            if (guard != null) guard.ParryHeld = false;
+            ClearIntent();
         }
 
         void Update()
         {
+            if (MenuOpen) return;
             controller.MoveInput = move.ReadValue<Vector2>();
             controller.JumpHeld = jump.IsPressed();
             if (jump.WasPressedThisFrame()) controller.PressJump();

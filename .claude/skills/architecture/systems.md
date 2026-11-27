@@ -23,13 +23,16 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 
 ### Core (built: rooms, session, channels, persistent ids; planned: saving)
 `Scripts/Core/`, `ShatteredAge.Core`
-- `EventChannel` (no payload) and `EventChannel<T>` (base `EventChannelBase`): channel assets (D7). Event `Raised`, `Raise(...)`. All listeners are dropped at `SubsystemRegistration`. For a payload, make a sealed subclass per type. Assets: `Settings/Events/RoomTransitions.asset`, `Settings/Events/Rested.asset` (an `EventChannel` the session raises on every rest or death).
+- `EventChannel` (no payload) and `EventChannel<T>` (base `EventChannelBase`): channel assets (D7). Event `Raised`, `Raise(...)`. All listeners are dropped at `SubsystemRegistration`. For a payload, make a sealed subclass per type. Assets: `Settings/Events/RoomTransitions.asset`, `Settings/Events/Rested.asset` (an `EventChannel` the session raises on every rest or death), `RestMenuRequested.asset` (rest points ask for the rest menu), `MenuOpen.asset` (a `BoolEventChannel`: a menu opened or closed, D14), `WeaponChosen.asset` (a `WeaponChannel`).
+- `WeaponChannel` (`WeaponId` payload) and `BoolEventChannel`.
+- `MenuPause`: sets `Time.timeScale` to 0 while the menu channel says a menu is open (D14), and back to 1.
 - `RoomTransitionChannel` carrying `RoomTransitionRequest`: room scene name plus spawn id (an empty spawn means the room's default), plus `Reload` / `WithReload()` to load a room fresh even when the player is already in it (respawning). Raised by exits, doors, death and the debug menu.
 - `GameSession`: the one global accessor, `GameSession.Current` (D9). In memory only until saving (D8). It holds:
   - `CurrentRoom` and `Respawn` (the last rest point);
   - `Currency` (also exp) and `Dropped` (a `DroppedCurrency`: room, position, amount);
   - defeated ids, until the next rest or forever;
-  - unlocked abilities (`HasAbility`, `UnlockAbility`, `RemoveAbility` for debug).
+  - unlocked abilities (`HasAbility`, `UnlockAbility`, `RemoveAbility` for debug);
+  - owned weapons and the equipped one (`WeaponId`, D13): `StartingWeapon` (sword and shield, always owned), `HasWeapon`, `UnlockWeapon`, `RemoveWeapon` (debug), `EquipWeapon` (owned only), `EquippedWeapon`. It listens to the `weaponChosen` channel and equips the choice.
 
   Methods: `AddCurrency`, `RecoverDroppedCurrency`, `IsDefeated`/`MarkDefeated(id, forever)`, `Rest(at)` (sets the respawn, forgets regular kills, raises the rested channel), `HandlePlayerDeath(dropAt)` (drops currency, rests at the respawn, returns the respawn with a reload), `NotifyRoomEntered`, `Configure`.
 - `Room`: root of a room scene. `Id` (the scene name), `Bounds` (trigger on RoomBounds, used by the camera confiner), `DefaultSpawn`, `FindSpawn(id)`, and static `FindIn(scene)`. `RoomSpawnPoint`: `Id`, feet position.
@@ -38,6 +41,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `CoreSceneBootstrap`: when the first scene loaded is a room, loads `Core` additively.
 - `IInteractable`: `Interact(GameObject interactor)`. Implemented by World objects; triggers sit on the Interactable layer.
 - `IUnstableGround`: a marker for ground that moves or can vanish (moving and crumbling platforms). `PlayerSafeGround` never records it as safe.
+- `WeaponId`: SwordAndShield, Greatsword, TwinDaggers, Spear. Add new values at the end.
 - `AbilityId`: the unlockable abilities (Dash, WallJump, DoubleJump, DownSlam). Add new ones at the end.
 - `PersistentId`: a stable string `Id` for objects the session remembers (D8). Generated rooms use "<room>/<object name>". Without an id, an object isn't remembered. There's no editor tool yet for ids on hand-placed objects.
 - Depends on: nothing in our code (Cinemachine for the camera hooks).
@@ -69,27 +73,31 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
   - State: `IsOnWall`, `WallSide`, `AirJumpsLeft`; events `WallJumped`, `AirJumped`.
   - Moving ground: each step it takes off `CarriedVelocity` (what it added last step), works in its own velocity, then adds the velocity of the kinematic body under the feet. Nothing in World is referenced; any kinematic body moved by its velocity carries the player. In the air it keeps the sideways part until landing or touching a wall. A zero velocity at the start of a step (a teleport) clears it. `ApplyKnockback` and `ApplyRecoil` are relative to the moving ground.
 
-  Intent: `MoveInput`, `JumpHeld`, `PressJump()`. Also `ApplyKnockback`, `ApplyRecoil`, `IsGrounded`, `FacingDirection`, `Velocity`, `IsControlLocked`, `InputLocked` (roots the player: no move, jump or attack), `Face(direction)`, and the movement override for bursts: `BeginOverride(velocity)`, `EndOverride(exitVelocity)` and `IsOverridden` (no gravity or input; a jump press stays buffered). Events: `Jumped`, `Landed`. Settings: `PlayerMovementSettings`.
-- `PlayerCombat`: melee with startup, active and recovery phases; aims forward, up, or down in the air. Its query includes triggers and targets Enemy plus EnemyHitbox, so swings destroy shots.
-  - Charged attack: `AttackHeld` (set each frame by the reader). Holding while idle after a swing charges (`IsCharging`, `ChargeProgress`, `IsCharged`). Releasing a full charge swings a heavy forward hit (`IsHeavy`, `heavyDamage`, `heavyReachMultiplier`, heavy timings; event `HeavyStarted`).
-  - Charging sets `controller.AttackSpeedMultiplier`.
-  - Hits are tagged `Heavy` (charged) or `FromAbove` (down attack).
-  - Uses `Health.TakeHit`; a `Blocked` outcome (armour) raises `HitBlocked` and bounces the player back by `blockedHitRecoil`. Intent: `PressAttack()`. Events: `AttackStarted(AttackDirection)`, `HitLanded(Health)`. Settings: `PlayerCombatSettings`.
+  Intent: `MoveInput`, `JumpHeld`, `PressJump()`. Also `ApplyKnockback`, `ApplyRecoil`, `IsGrounded`, `FacingDirection`, `Velocity`, `IsControlLocked`, `InputLocked` (roots the player: no move, jump or attack), `Face(direction)`, and the movement override for bursts: `BeginOverride(velocity)`, `EndOverride(exitVelocity)` and `IsOverridden` (no gravity or input; a jump press stays buffered). `Bounce(height)` sends the player up (the spear's down thrust). Events: `Jumped`, `Landed`. Settings: `PlayerMovementSettings`.
+- `PlayerCombat`: melee with the equipped `Weapon` (a `WeaponDefinition`, D13): startup, active and recovery phases; aims forward, up, or down in the air. Its query includes triggers and targets Enemy plus EnemyHitbox, so swings destroy shots. Changing `Weapon` cancels any attack or charge.
+  - Charged attack: `AttackHeld` (set each frame by the reader). Holding while idle after a swing charges (`IsCharging`, `ChargeProgress`, `IsCharged`). Releasing a full charge does the weapon's `chargedKind` (`IsHeavy`; event `HeavyStarted`): a `HeavySwing` (`heavyReachMultiplier`, `heavyHeightMultiplier`), or a `DashStrike` / `LungeThrust` that carries the player `chargedTravel` during the active phase through the controller override, hitting everything on the way.
+  - Charging sets `controller.AttackSpeedMultiplier` to `chargeMoveMultiplier`; a normal swing sets it to `swingMoveMultiplier`.
+  - Hits are tagged `Heavy` (charged, or every hit with `allHitsHeavy`) and `FromAbove` (down attack).
+  - With `downHitBounces`, a down attack overlapping `bounceLayers` (enemies, shots, spikes) calls `controller.Bounce(bounceHeight)` once per swing; event `Bounced`.
+  - Uses `Health.TakeHit`; a `Blocked` outcome (armour) raises `HitBlocked` and bounces the player back by `blockedHitRecoil`. Intent: `PressAttack()`. Events: `AttackStarted(AttackDirection)`, `HitLanded(Health)`.
+- `WeaponDefinition` (D13): one weapon asset in `Settings/Player/Weapons/` (formerly `PlayerCombatSettings`). Identity (`id`, `displayName`, `description`), damage, timings, hitboxes, the charged attack, and trait values: `swingMoveMultiplier`, `allHitsHeavy`, `meterGainMultiplier`, `blockStopsAllDamage`, `parryWindowBonus`, `downHitBounces`, `bounceLayers`, `bounceHeight`. Field defaults are a plain sword with no trait (what the base combat tests use).
+- `WeaponPresets`: each weapon's starting numbers (`Create`, `Apply`, `ApplyIdentity`), shared by the builders and tests.
+- `PlayerWeapons`: the `Catalog` of every weapon (menu order) and the `Equipped` one. With a session it applies `GameSession.EquippedWeapon` every physics step; without one, `Equip(id)` picks any catalog weapon. `Owned()`, `Find(id)`, `Configure`.
 - `PlayerDamageResponse`: knockback on hurt. A hazard hit (`ReturnsToSafeGround`) instead freezes the player briefly and puts them on `PlayerSafeGround.LastSafePosition`. On death it disables control; then, with `RoomTransitions` set and a `GameSession` running, it raises `session.HandlePlayerDeath(lastSafe)` on the channel; otherwise it returns to `RespawnPoint` (the sandbox, tests). `SetPlayable(true)` re-enables `PlayerInputReader`. Event: `Respawned`.
 - `PlayerHealing`: heal charges. Intent `PressHeal()`. Healing needs the player grounded and below max health; they stand still for `useSeconds` (`InputLocked`), then heal. A hit cancels it and keeps the charge. Refills health and charges on the rested channel. `Charges`, `MaxCharges`, `IsHealing`; events `HealStarted`, `Healed`, `HealCancelled`. Settings: `PlayerHealingSettings` (`Settings/Player/PlayerHealingSettings.asset`).
 - `PlayerGuard`: block and perfect parry. Intent: `ParryHeld` (hold to block) and `PressParry()`. Settings: `PlayerGuardSettings`.
-  - **Blocking** sets `controller.SpeedMultiplier` and `combat.Suppressed`. Front hits are reduced by `blockDamageReduction`, with a push back.
-  - **Perfect parry:** a press within `parryWindow` before a front hit parries it. The source's `IParryable`s are stunned, and its `Health` is made vulnerable (`stunnedDamageMultiplier`).
+  - **Blocking** sets `controller.SpeedMultiplier` and `combat.Suppressed`. Front hits are reduced by `blockDamageReduction` (to nothing with the weapon's `blockStopsAllDamage`, the shield), with a push back.
+  - **Perfect parry:** a press within `parryWindow` (plus the weapon's `parryWindowBonus`) before a front hit parries it. The source's `IParryable`s are stunned, and its `Health` is made vulnerable (`stunnedDamageMultiplier`).
   - Events `Blocked`, `Parried`. It sets `Health.Guard`.
 - `PlayerRanged`: intent `PressShoot()`. Fires a clone of `ShotPrefab` (`Prefabs/Combat/PlayerShot.prefab`, PlayerHitbox layer) the way the player faces.
-  - The `Meter` (0 to 1) fills by `meterPerHit` on `PlayerCombat.HitLanded`; a shot costs `meterPerShot`.
+  - The `Meter` (0 to 1) fills by `meterPerHit` (times the weapon's `meterGainMultiplier`) on `PlayerCombat.HitLanded`; a shot costs `meterPerShot`.
   - `ShotsAvailable`, `ShotsMax`, `AddMeter`; event `Fired`. Settings: `PlayerRangedSettings`.
 - `PlayerSafeGround`: `LastSafePosition`, updated while grounded, with ground under the centre that isn't `IUnstableGround`, and no hazard overlap.
 - `PlayerAbilities`: `Has(AbilityId)`. It uses the session's unlocks when a `GameSession` runs, otherwise its own list (`SetWithoutSession`; the prefab lists every ability, for the sandbox).
 - `PlayerDash`: intent `PressDash()`. Dashes `distance` in `duration` (no gravity, held direction or facing), invulnerable for `invulnerableSeconds`, with a cooldown, and `airDashes` per time in the air (refilled on landing or with `RefillAirDashes()`). It needs the Dash ability and stops when hit. `IsDashing`, `AirDashesLeft`, `Direction`; events `DashStarted`, `DashEnded`. Settings: `PlayerDashSettings` (`Settings/Player/PlayerDashSettings.asset`).
 - `PlayerDownSlam`: intent `PressSlam()`, in the air only. Plunges at `plungeSpeed` through the controller override. On landing, everything in `impactSize` on `targetLayers` (Enemy, plus Ground for weak floors) takes `damage` once, then the input locks for `recoverySeconds`. It needs the DownSlam ability and stops when hit. `IsSlamming`, `IsRecovering`; events `SlamStarted`, `SlamLanded(count)`. Settings: `PlayerDownSlamSettings`. Its hits are tagged `Heavy | FromAbove`. `PlayerInputReader` sends Down + Dash in the air here when the player has the slam, and to the dash otherwise.
 - `PlayerInteractor`: intent `PressInteract()`. On the next physics step it uses the nearest `IInteractable` trigger it overlaps on `InteractableLayers`.
-- `PlayerInputReader`: the only device reader (D1). Reads the `Gameplay` map: Move, Jump (K / Space / south button), Attack (J), Dash (Left Shift / right trigger), Parry (L / left trigger), Ranged (I / right shoulder), Interact (E), Heal (Q / left shoulder). Map and Pause exist but aren't wired yet.
+- `PlayerInputReader`: the only reader of the Gameplay map (D1): Move, Jump (K / Space / south button), Attack (J), Dash (Left Shift / right trigger), Parry (L / left trigger), Ranged (I / right shoulder), Interact (E), Heal (Q / left shoulder). Map and Pause exist but aren't wired yet. While the `menuOpen` channel says a menu is open (D14), it turns the map off and clears the intent (`MenuOpen`, `MenuOpenChannel`).
 - Abilities: unlocks live in `GameSession`. Bursts (dash, slam) are separate components that use the controller override; jump-family abilities (wall jump, double jump) go in the controller's jump logic. The `new-ability` skill has the recipe.
 - Depends on: Combat, Core.
 
@@ -118,6 +126,8 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `CurrencyMarker` (Core scene): shows `GameSession.Dropped` when it's in the current room, and gives it back when the player walks in (not during a transition, and not when the player arrives inside it).
 - `WeakFloor`: a Ground-layer block with `Health` that deactivates when it dies; only the slam reaches it. The builder adds `PersistentId` and a permanent `StayDefeatedUntilRest` so it stays broken.
 - `AbilityPickup`: unlocks its `AbilityId` in the session when the player walks in. It's hidden while the player has the ability.
+- `WeaponPickup`: adds its `WeaponId` to the session's owned weapons when the player walks in (not equipped). Hidden while owned.
+- `RestPoint` also raises its `RestMenuRequested` channel after resting, to open the rest menu.
 - `MovingPlatform`: a kinematic Ground-layer body that shuttles forever between its start and `travel` away, at `speed` with `pauseSeconds` at each end. It moves by velocity and runs early (`DefaultExecutionOrder(-100)`), so the controller reads this step's velocity. `IUnstableGround`.
 - `CrumblingPlatform`: a static Ground-layer block. While the player stands on it (a thin box query above its top, on `playerLayers`), `StandTime` grows and the `visual` shakes; at `shakeSeconds` it falls (collider off, visual drops and fades). Stepping off resets `StandTime`. It returns after `returnSeconds` once its space is clear of the player. `Crumble()`, events `Crumbled` and `Restored`. `IUnstableGround`.
 - Will own: gates, item pickups, levers, breakable walls, platforms.
@@ -128,10 +138,12 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `DebugMenu`: IMGUI menu at the top right. Jumps to any room in the build list under `/Scenes/Rooms/`, refills health, toggles `Health.Invincible`, adds 100 currency, toggles each ability. Disables itself outside development builds (D12).
 - Depends on: anything runtime. Nothing depends on it.
 
-### UI (built: placeholder)
-`Scripts/UI/`, `ShatteredAge.UI`
-- `DebugHud`: IMGUI health readout, current room (from `GameSession`) and controls hint. To be replaced by real UI (probably UI Toolkit; the `ui-uitk` skill applies).
-- Will own: HUD, map screen, pause and menus.
+### UI (built: the rest menu; placeholder HUD)
+`Scripts/UI/`, `ShatteredAge.UI`; UXML, USS, the theme and `PanelSettings` in `Assets/_Project/UI/` (D14).
+- `RestMenu`: opens on the `RestMenuRequested` channel (rest points), lists `PlayerWeapons.Owned()` with the equipped one selected, raises `MenuOpen` (true/false) and, on `Confirm`, `WeaponChosen`. Intent: `MoveSelection(delta)` (wraps), `Select(index)`, `Confirm()`, `Close()`. `IsOpen`, `Options`, `SelectedIndex`, `Selected`; events `Opened`, `Closed`. The view is a `UIDocument` with `UI/RestMenu/RestMenu.uxml` (elements `restMenu`, `weaponList`); rows are built in C# and styled only through USS classes. Works without a document (tests). Mouse: hover selects, click equips.
+- `MenuInputReader`: the only reader of the UI map (D14): Navigate (with repeat), Submit (Enter, Space, E, south button), Cancel (Esc, east button), on unscaled time, into the open menu's intent.
+- `DebugHud`: IMGUI health, heals, shots, the equipped weapon, currency, room and controls hint. To be replaced by real UI Toolkit HUD.
+- Will own: HUD, map screen, pause and other menus.
 - Depends on: anything runtime, read only.
 
 ### Audio (planned)

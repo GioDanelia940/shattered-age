@@ -393,6 +393,7 @@ GameObject:
   - component: {fileID: 7048551046368363568}
   - component: {fileID: 2042127808427314929}
   - component: {fileID: 1752196293050798063}
+  - component: {fileID: 3047555883398794653}
   m_Layer: 8
   m_Name: Player
   m_TagString: Player
@@ -510,6 +511,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerInputReader
   actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   actionMapName: Gameplay
+  menuOpen: {fileID: 11400000, guid: 594743114841eb04aa7b1d9f1f8538a4, type: 2}
 --- !u!114 &8243217160234914456
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -688,6 +690,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerRanged
   settings: {fileID: 11400000, guid: c64beb87dc5fe8a469df23bc916db7d2, type: 2}
   shotPrefab: {fileID: 6587379073307176775, guid: 8989c02362e5ad949926adcc2de35640, type: 3}
+--- !u!114 &3047555883398794653
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5731287529940018740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c10c839f1ac5102419d2752335b5adbe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerWeapons
+  catalog:
+  - {fileID: 11400000, guid: 4d5781efb756fb141b66c19de82a21bf, type: 2}
+  - {fileID: 11400000, guid: 934c0c181944ca047b63eee82e1bbea4, type: 2}
+  - {fileID: 11400000, guid: af8485231b31da54aa2c20dca603f1a1, type: 2}
+  - {fileID: 11400000, guid: c5544ffdd0a15984b93b9b6f7e75aa5a, type: 2}
+  withoutSession: 0
 --- !u!1 &5985321777979414480
 GameObject:
   m_ObjectHideFlags: 0

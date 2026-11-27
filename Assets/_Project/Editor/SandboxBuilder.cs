@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using ShatteredAge.Combat;
+using ShatteredAge.Core;
 using ShatteredAge.Enemies;
 using ShatteredAge.Player;
 using ShatteredAge.UI;
@@ -26,7 +27,9 @@ namespace ShatteredAge.EditorTools
         const string NoFrictionPath = Root + "/Settings/Physics/NoFriction.physicsMaterial2D";
         const string MovementSettingsPath = Root + "/Settings/Player/PlayerMovementSettings.asset";
         const string InputActionsPath = Root + "/Input/GameControls.inputactions";
-        internal const string CombatSettingsPath = Root + "/Settings/Player/PlayerCombatSettings.asset";
+        /// <summary>The starting weapon, the sword and shield (D13). It used to be PlayerCombatSettings.asset.</summary>
+        internal const string CombatSettingsPath = Root + "/Settings/Player/Weapons/SwordAndShield.asset";
+        const string OldCombatSettingsPath = Root + "/Settings/Player/PlayerCombatSettings.asset";
         internal const string PlayerPrefabPath = Root + "/Prefabs/Player/Player.prefab";
         internal const string CrawlerPrefabPath = Root + "/Prefabs/Enemies/Crawler.prefab";
         public const string SandboxScenePath = Root + "/Scenes/Sandbox/MovementSandbox.unity";
@@ -73,7 +76,7 @@ namespace ShatteredAge.EditorTools
             Sprite capsule = EnsureSprite(CapsuleSpritePath, 128, 256, new Vector2(0.5f, 0f), false, DrawCapsule);
             PhysicsMaterial2D noFriction = EnsureNoFriction();
             PlayerMovementSettings movement = EnsureMovementSettings();
-            PlayerCombatSettings combat = EnsureCombatSettings();
+            WeaponDefinition combat = EnsureCombatSettings();
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
             if (actions == null) throw new InvalidOperationException("Missing " + InputActionsPath);
 
@@ -220,19 +223,38 @@ namespace ShatteredAge.EditorTools
             return prefab;
         }
 
-        static PlayerCombatSettings EnsureCombatSettings()
+        /// <summary>
+        /// The sword-and-shield weapon asset. An older PlayerCombatSettings.asset is moved here (same GUID, so every
+        /// reference survives) and given the weapon's identity and trait, keeping its tuned attack numbers.
+        /// </summary>
+        internal static WeaponDefinition EnsureCombatSettings()
         {
-            var settings = AssetDatabase.LoadAssetAtPath<PlayerCombatSettings>(CombatSettingsPath);
+            var settings = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(CombatSettingsPath);
             if (settings != null) return settings;
             EnsureFolder(Path.GetDirectoryName(CombatSettingsPath));
-            settings = ScriptableObject.CreateInstance<PlayerCombatSettings>();
-            settings.targetLayers = LayerMask.GetMask("Enemy");
+            if (AssetDatabase.LoadAssetAtPath<WeaponDefinition>(OldCombatSettingsPath) != null)
+            {
+                string error = AssetDatabase.MoveAsset(OldCombatSettingsPath, CombatSettingsPath);
+                if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
+                settings = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(CombatSettingsPath);
+                WeaponPresets.ApplyIdentity(settings, WeaponId.SwordAndShield);
+                settings.bounceLayers = WeaponBounceLayers;
+                EditorUtility.SetDirty(settings);
+                return settings;
+            }
+            settings = WeaponPresets.Create(WeaponId.SwordAndShield, WeaponTargetLayers, WeaponBounceLayers);
             AssetDatabase.CreateAsset(settings, CombatSettingsPath);
             return settings;
         }
 
+        /// <summary>What the player's weapons hit: enemies, and shots (so swings destroy them).</summary>
+        internal static LayerMask WeaponTargetLayers => LayerMask.GetMask("Enemy", "EnemyHitbox");
+
+        /// <summary>What a bouncing down attack (the spear) bounces off: enemies, shots and spikes.</summary>
+        internal static LayerMask WeaponBounceLayers => LayerMask.GetMask("Enemy", "EnemyHitbox", "Hazard");
+
         /// <summary>Adds health, attack and damage response to the Player prefab if missing. Leaves existing parts alone.</summary>
-        static void AddMissingPlayerCombatParts(Sprite square, PlayerCombatSettings combat)
+        static void AddMissingPlayerCombatParts(Sprite square, WeaponDefinition combat)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
             try

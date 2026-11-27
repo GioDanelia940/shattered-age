@@ -8,16 +8,18 @@ namespace ShatteredAge.Player
     public enum AttackDirection { Forward, Up, Down }
 
     /// <summary>
-    /// Melee attack: startup, active (hitbox out), recovery. Aims up when Up is held, down when Down is held
-    /// in the air, otherwise forward. Each swing hits each target at most once. Charged attack: keep holding Attack
-    /// (<see cref="AttackHeld"/>) after a swing and a charge builds; releasing a full charge swings a heavy forward
-    /// hit (more damage and reach, tagged Heavy). The player moves slower while charging.
+    /// Melee attack with the equipped <see cref="WeaponDefinition"/> (D13): startup, active (hitbox out), recovery.
+    /// Aims up when Up is held, down when Down is held in the air, otherwise forward. Each swing hits each target at
+    /// most once. Charged attack: keep holding Attack (<see cref="AttackHeld"/>) after a swing and a charge builds;
+    /// releasing a full charge does the weapon's charged attack (tagged Heavy): a heavy swing, or a dash-strike or
+    /// lunge that carries the player forward with the hitbox out. The player moves slower while charging, and while
+    /// swinging if the weapon says so. Weapon traits handled here: every hit heavy, and a down attack that bounces.
     /// </summary>
     [RequireComponent(typeof(PlayerController2D))]
     [DisallowMultipleComponent]
     public sealed class PlayerCombat : MonoBehaviour
     {
-        [SerializeField] PlayerCombatSettings settings;
+        [SerializeField] WeaponDefinition settings;
         [Tooltip("Optional placeholder drawn over the hitbox while it is active (a 1x1-unit sprite).")]
         [SerializeField] SpriteRenderer slashVisual;
         [Tooltip("Optional placeholder shown while charging; it brightens when the charge is full.")]
@@ -28,6 +30,8 @@ namespace ShatteredAge.Player
         /// <summary>A swing hit something that blocked it (armour): no damage, and the player bounces back.</summary>
         public event Action<Health> HitBlocked;
         public event Action HeavyStarted;
+        /// <summary>A down attack bounced the player up (spear).</summary>
+        public event Action Bounced;
 
         /// <summary>Set each frame by whatever drives the player: is Attack held?</summary>
         public bool AttackHeld { get; set; }
@@ -41,10 +45,16 @@ namespace ShatteredAge.Player
         /// <summary>The current (or last) swing is a heavy one.</summary>
         public bool IsHeavy { get; private set; }
 
-        public PlayerCombatSettings Settings
+        /// <summary>The equipped weapon. Changing it cancels any attack or charge in progress.</summary>
+        public WeaponDefinition Weapon
         {
             get => settings;
-            set => settings = value;
+            set
+            {
+                if (value == settings) return;
+                CancelAttack();
+                settings = value;
+            }
         }
 
         public bool IsAttacking => phase != Phase.Idle;
@@ -67,6 +77,8 @@ namespace ShatteredAge.Player
         bool pressedSinceLastStep;
         int swingFacing = 1;
         float chargeTimer;
+        bool travelling;      // a dash-strike or lunge is carrying the player (a movement override)
+        bool bouncedThisSwing;
 
         /// <summary>Request an attack. Starts now if possible, or within the attack buffer window.</summary>
         public void PressAttack()
@@ -82,15 +94,21 @@ namespace ShatteredAge.Player
             TryGetComponent(out ownHealth);
             if (slashVisual != null) slashVisual.enabled = false;
             if (settings == null)
-                Debug.LogError($"{name}: PlayerCombat has no PlayerCombatSettings assigned.", this);
+                Debug.LogError($"{name}: PlayerCombat has no WeaponDefinition assigned.", this);
         }
 
         void OnDisable()
         {
+            AttackHeld = false;
+            CancelAttack();
+        }
+
+        void CancelAttack()
+        {
+            EndTravel();
             phase = Phase.Idle;
             bufferTimer = 0f;
             pressedSinceLastStep = false;
-            AttackHeld = false;
             StopCharging();
             if (slashVisual != null) slashVisual.enabled = false;
         }
@@ -117,6 +135,7 @@ namespace ShatteredAge.Player
             }
 
             if (phase == Phase.Active) DealHits();
+            if (!IsCharging) controller.AttackSpeedMultiplier = phase != Phase.Idle && !IsHeavy ? settings.swingMoveMultiplier : 1f;
             UpdateVisual();
         }
 
@@ -160,6 +179,7 @@ namespace ShatteredAge.Player
             CurrentDirection = AttackDirection.Forward;
             IsHeavy = true;
             hitThisSwing.Clear();
+            bouncedThisSwing = false;
             phase = Phase.Startup;
             phaseTimer = settings.heavyStartup;
             AdvancePhases();
@@ -175,6 +195,7 @@ namespace ShatteredAge.Player
             swingFacing = controller.FacingDirection;
             CurrentDirection = ChooseDirection();
             hitThisSwing.Clear();
+            bouncedThisSwing = false;
             phase = Phase.Startup;
             phaseTimer = settings.startup;
             AdvancePhases(); // handles a startup of 0
@@ -190,16 +211,34 @@ namespace ShatteredAge.Player
                     case Phase.Startup:
                         phase = Phase.Active;
                         phaseTimer += IsHeavy ? settings.heavyActive : settings.active;
+                        if (IsHeavy) StartTravel();
                         break;
                     case Phase.Active:
                         phase = Phase.Recovery;
                         phaseTimer += IsHeavy ? settings.heavyRecovery : settings.recovery;
+                        EndTravel();
                         break;
                     default:
                         phase = Phase.Idle;
                         break;
                 }
             }
+        }
+
+        /// <summary>Dash-strike and lunge thrust: the player travels the weapon's distance during the active phase.</summary>
+        void StartTravel()
+        {
+            if (!settings.ChargedAttackTravels || controller.IsOverridden) return;
+            float speed = settings.chargedTravel / Mathf.Max(0.01f, settings.heavyActive);
+            controller.BeginOverride(new Vector2(swingFacing * speed, 0f));
+            travelling = true;
+        }
+
+        void EndTravel()
+        {
+            if (!travelling) return;
+            travelling = false;
+            if (controller != null && controller.IsOverridden) controller.EndOverride(Vector2.zero);
         }
 
         AttackDirection ChooseDirection()
@@ -227,10 +266,11 @@ namespace ShatteredAge.Player
                     size = settings.forwardSize;
                     if (IsHeavy)
                     {
-                        // Longer reach: the box grows forward from the same near edge.
+                        // Longer reach: the box grows forward from the same near edge. Taller: it grows both ways.
                         float extra = size.x * (settings.heavyReachMultiplier - 1f);
                         size.x += extra;
                         offset.x += extra * 0.5f;
+                        size.y *= settings.heavyHeightMultiplier;
                     }
                     break;
             }
@@ -249,7 +289,8 @@ namespace ShatteredAge.Player
                 Health target = CombatQueries.FindHealth(overlaps[i]);
                 if (target == null || target == ownHealth || !hitThisSwing.Add(target)) continue;
                 int damage = IsHeavy ? settings.heavyDamage : settings.damage;
-                HitTags tags = IsHeavy ? HitTags.Heavy : CurrentDirection == AttackDirection.Down ? HitTags.FromAbove : HitTags.None;
+                HitTags tags = IsHeavy || settings.allHitsHeavy ? HitTags.Heavy : HitTags.None;
+                if (CurrentDirection == AttackDirection.Down) tags |= HitTags.FromAbove;
                 HitOutcome outcome = target.TakeHit(new DamageInfo(damage, body.position, gameObject, false, tags));
                 if (outcome == HitOutcome.Blocked)
                 {
@@ -261,9 +302,22 @@ namespace ShatteredAge.Player
                 if (outcome != HitOutcome.Landed && outcome != HitOutcome.Chipped) continue;
 
                 HitLanded?.Invoke(target);
-                if (CurrentDirection == AttackDirection.Forward && settings.forwardHitRecoil > 0f)
+                if (CurrentDirection == AttackDirection.Forward && settings.forwardHitRecoil > 0f && !travelling)
                     controller.ApplyRecoil(-swingFacing * settings.forwardHitRecoil, settings.recoilSeconds);
             }
+
+            if (CurrentDirection == AttackDirection.Down && settings.downHitBounces && !bouncedThisSwing) TryBounce(offset, size);
+        }
+
+        /// <summary>The spear's trait: a down attack touching an enemy, a shot or spikes bounces the player up.</summary>
+        void TryBounce(Vector2 offset, Vector2 size)
+        {
+            var filter = new ContactFilter2D { useTriggers = true }; // shots and spikes are triggers
+            filter.SetLayerMask(settings.bounceLayers);
+            if (Physics2D.OverlapBox(body.position + offset, size, 0f, filter, overlaps) == 0) return;
+            bouncedThisSwing = true;
+            controller.Bounce(settings.bounceHeight);
+            Bounced?.Invoke();
         }
 
         void UpdateVisual()

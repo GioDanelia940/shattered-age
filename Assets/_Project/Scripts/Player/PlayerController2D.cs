@@ -136,6 +136,20 @@ namespace ShatteredAge.Player
             jumpBufferTimer = 0f;
         }
 
+        /// <summary>
+        /// Sends the player straight up to about <paramref name="height"/> units, keeping their sideways speed (a
+        /// bouncing down attack). Releasing Jump doesn't cut it short, and air jumps aren't refilled.
+        /// </summary>
+        public void Bounce(float height)
+        {
+            if (settings == null || IsOverridden) return;
+            Vector2 v = body.linearVelocity;
+            v.y = Mathf.Sqrt(2f * settings.Gravity * Mathf.Max(0f, height));
+            body.linearVelocity = v;
+            IsGrounded = false;
+            jumpRising = false;
+        }
+
         /// <summary>Sets horizontal speed only (e.g. pushed back by your own attack) and briefly ignores move input.</summary>
         public void ApplyRecoil(float horizontalSpeed, float seconds)
         {

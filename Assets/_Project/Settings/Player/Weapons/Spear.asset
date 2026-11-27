@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ecc85e5f7c783f44b583472d1e6b036, type: 3}
+  m_Name: Spear
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.WeaponDefinition
+  id: 3
+  displayName: Spear
+  description: Long, narrow thrusts. A downward thrust bounces off enemies, shots and spikes.
+  damage: 1
+  targetLayers:
+    serializedVersion: 2
+    m_Bits: 2560
+  startup: 0.07
+  active: 0.1
+  recovery: 0.18
+  attackBufferTime: 0.12
+  forwardOffset: {x: 1.65, y: 1.1}
+  forwardSize: {x: 2.7, y: 0.6}
+  upOffset: {x: 0, y: 2.9}
+  upSize: {x: 0.6, y: 2.6}
+  downOffset: {x: 0, y: -0.9}
+  downSize: {x: 0.6, y: 2}
+  chargedKind: 2
+  chargeSeconds: 0.6
+  heavyDamage: 3
+  heavyReachMultiplier: 1
+  heavyHeightMultiplier: 1
+  heavyStartup: 0.06
+  heavyActive: 0.15
+  heavyRecovery: 0.3
+  chargedTravel: 3
+  chargeMoveMultiplier: 0.5
+  swingMoveMultiplier: 1
+  allHitsHeavy: 0
+  meterGainMultiplier: 1
+  blockStopsAllDamage: 0
+  parryWindowBonus: 0
+  downHitBounces: 1
+  bounceLayers:
+    serializedVersion: 2
+    m_Bits: 6656
+  bounceHeight: 2.5
+  blockedHitRecoil: 8
+  forwardHitRecoil: 4
+  recoilSeconds: 0.08
+  aimThreshold: 0.5

@@ -27,6 +27,7 @@ namespace ShatteredAge.Tests
         public PlayerDownSlam Slam;
         public PlayerGuard Guard;
         public PlayerRanged Ranged;
+        public PlayerWeapons Weapons;
         public Health Health;
         public Rigidbody2D Body;
 
@@ -47,12 +48,19 @@ namespace ShatteredAge.Tests
         public readonly int HazardLayer;
         public readonly int EnemyHitboxLayer;
         public readonly PlayerMovementSettings Movement;
-        public readonly PlayerCombatSettings Attack;
+        public readonly WeaponDefinition Attack;
         public readonly PlayerHealingSettings Healing;
         public readonly PlayerDashSettings Dash;
         public readonly PlayerDownSlamSettings Slam;
         public readonly PlayerGuardSettings Guard;
         public readonly PlayerRangedSettings Ranged;
+
+        /// <summary>
+        /// Each weapon's preset (docs/design/weapons.md), with the test layers. Players' catalogs use these, except
+        /// that the sword-and-shield slot is <see cref="Attack"/>, the plain sword without the shield trait, so the
+        /// base combat tests are unaffected. Tests of the shield use this dictionary's sword and shield.
+        /// </summary>
+        public readonly Dictionary<WeaponId, WeaponDefinition> Weapons = new Dictionary<WeaponId, WeaponDefinition>();
 
         /// <summary>Abilities the next created players have (no GameSession). Empty by default: plain movement.</summary>
         public readonly List<AbilityId> PlayerAbilities = new List<AbilityId>();
@@ -72,7 +80,7 @@ namespace ShatteredAge.Tests
 
             Movement = Track(ScriptableObject.CreateInstance<PlayerMovementSettings>());
             Movement.groundLayers = 1 << GroundLayer;
-            Attack = Track(ScriptableObject.CreateInstance<PlayerCombatSettings>());
+            Attack = Track(ScriptableObject.CreateInstance<WeaponDefinition>());
             Attack.targetLayers = (1 << EnemyLayer) | (1 << EnemyHitboxLayer); // enemies and their shots
             Healing = Track(ScriptableObject.CreateInstance<PlayerHealingSettings>());
             Dash = Track(ScriptableObject.CreateInstance<PlayerDashSettings>());
@@ -82,6 +90,20 @@ namespace ShatteredAge.Tests
             Ranged = Track(ScriptableObject.CreateInstance<PlayerRangedSettings>());
             Ranged.targetLayers = 1 << EnemyLayer;
             Ranged.blockingLayers = 1 << GroundLayer;
+            LayerMask bounceOff = (1 << EnemyLayer) | (1 << EnemyHitboxLayer) | (1 << HazardLayer);
+            foreach (WeaponId id in Enum.GetValues(typeof(WeaponId)))
+                Weapons[id] = Track(WeaponPresets.Create(id, Attack.targetLayers, bounceOff));
+        }
+
+        /// <summary>A running GameSession (respawn <paramref name="respawn"/>), listening to <paramref name="weaponChosen"/> if given.</summary>
+        public GameSession CreateSession(RoomTransitionRequest respawn, EventChannel rested = null, WeaponChannel weaponChosen = null)
+        {
+            var go = Track(new GameObject("TestSession"));
+            go.SetActive(false);
+            var session = go.AddComponent<GameSession>();
+            session.Configure(respawn, rested, weaponChosen);
+            go.SetActive(true);
+            return session;
         }
 
         /// <summary>Destroys every object and asset this world created.</summary>
@@ -133,7 +155,7 @@ namespace ShatteredAge.Tests
             var controller = go.AddComponent<PlayerController2D>();
             controller.Settings = Movement;
             var combat = go.AddComponent<PlayerCombat>();
-            combat.Settings = Attack;
+            combat.Weapon = Attack;
             var damageResponse = go.AddComponent<PlayerDamageResponse>();
             var interactor = go.AddComponent<PlayerInteractor>();
             interactor.InteractableLayers = 1 << InteractableLayer;
@@ -154,6 +176,8 @@ namespace ShatteredAge.Tests
             ranged.Settings = Ranged;
             ranged.ShotPrefab = CreatePlayerShotTemplate();
             ranged.Fired += shot => Track(shot.gameObject);
+            var weapons = go.AddComponent<PlayerWeapons>();
+            weapons.Configure(new[] { Attack, Weapons[WeaponId.Greatsword], Weapons[WeaponId.TwinDaggers], Weapons[WeaponId.Spear] });
             go.SetActive(true);
 
             return new TestPlayer
@@ -170,6 +194,7 @@ namespace ShatteredAge.Tests
                 Slam = slam,
                 Guard = guard,
                 Ranged = ranged,
+                Weapons = weapons,
                 Health = health,
                 Body = go.GetComponent<Rigidbody2D>(),
             };

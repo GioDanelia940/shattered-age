@@ -94,7 +94,9 @@ namespace ShatteredAge.Player
             bool fromFront = Mathf.Abs(dx) < 0.05f || (dx > 0f ? 1 : -1) == controller.FacingDirection;
             if (!fromFront) return GuardResult.None;
 
-            if (Time.time - lastPressTime <= settings.parryWindow)
+            WeaponDefinition weapon = combat != null ? combat.Weapon : null;
+            float window = settings.parryWindow + (weapon != null ? weapon.parryWindowBonus : 0f);
+            if (Time.time - lastPressTime <= window)
             {
                 lastPressTime = float.NegativeInfinity; // one press, one parry
                 StunAttacker(hit.Source);
@@ -108,7 +110,8 @@ namespace ShatteredAge.Player
             controller.ApplyRecoil(-controller.FacingDirection * settings.blockPushback, 0.1f);
             health.MakeInvulnerable(settings.guardInvulnerableSeconds);
             Blocked?.Invoke(hit);
-            return GuardResult.Block(hit.Amount - settings.blockDamageReduction);
+            bool shield = weapon != null && weapon.blockStopsAllDamage; // the sword and shield's trait
+            return GuardResult.Block(shield ? 0 : hit.Amount - settings.blockDamageReduction);
         }
 
         void StunAttacker(GameObject attacker)
