@@ -6,11 +6,11 @@ Strictly 2D with hand-drawn (not pixel-art) sprites. Placeholder art for now; fi
 ## Layout
 - `Assets/_Project/`: everything we own.
   - `Scripts/`: runtime code, assembly `ShatteredAge`, namespaces `ShatteredAge.<Area>`:
-    - `Core/`: `GameSession` (the one global accessor), event channels (`EventChannel<T>`, `RoomTransitionChannel`), the room system (`Room`, `RoomSpawnPoint`, `RoomLoader`, `ScreenFader`, `CoreSceneBootstrap`), `IInteractable`, `PersistentId`, `AbilityId`.
+    - `Core/`: `GameSession` (the one global accessor), event channels (`EventChannel<T>`, `RoomTransitionChannel`), the room system (`Room`, `RoomSpawnPoint`, `RoomLoader`, `ScreenFader`, `CoreSceneBootstrap`), `IInteractable`, `IUnstableGround`, `PersistentId`, `AbilityId`.
     - `Player/`: `PlayerController2D` (movement), `PlayerInputReader` (the only code that reads devices), `PlayerCombat` (attack), `PlayerDamageResponse` (knockback, hazards, death, respawn), `PlayerInteractor` (Interact), `PlayerHealing` (heal charges), `PlayerSafeGround`, `PlayerAbilities` (which abilities the player has), `PlayerDash`, `PlayerDownSlam`, `PlayerGuard` (block and perfect parry), `PlayerRanged` (shots paid from a meter), plus settings assets. Wall jump and double jump live in `PlayerController2D`.
     - `Combat/`: `Health` (with the guard hook and `HitOutcome`), `DamageInfo`, `ContactDamage`, `HitFlash`, `CombatQueries`, `Projectile`, `IParryable`.
     - `Enemies/`: `PatrolWalker`, `Lunger` (the Charger), `Shooter`, `ArmouredFront` (the Armoured), `Diver` (the Flyer).
-    - `World/`: `RoomExit` (open room edge), `Door`, `RestPoint`, `CurrencyReward`, `StayDefeatedUntilRest`, `CurrencyMarker`, `AbilityPickup`, `WeakFloor`.
+    - `World/`: `RoomExit` (open room edge), `Door`, `RestPoint`, `CurrencyReward`, `StayDefeatedUntilRest`, `CurrencyMarker`, `AbilityPickup`, `WeakFloor`, `MovingPlatform`, `CrumblingPlatform`.
     - `UI/`: `DebugHud` (placeholder IMGUI HUD).
     - `DebugTools/`: `DebugMenu` (development builds only).
   - `Editor/`: editor tools, assembly `ShatteredAge.Editor` (`SandboxBuilder`, `TestingGroundBuilder`, `BuildList`, `BatchTools`, `LightingTools`, `PhysicsLayerSetup`).
@@ -23,7 +23,7 @@ Strictly 2D with hand-drawn (not pixel-art) sprites. Placeholder art for now; fi
 - `Assets/Settings/`: URP assets from the template (`UniversalRP`, `Renderer2D`, the 2D scene template). Leave them where they are.
 - `tools/unity.sh`: headless Unity helper (below).
 - `docs/architecture/decisions.md`: architecture decision log (D1, D2, ...). Change a decision by adding one that supersedes it.
-- `docs/design/`: game design decisions, which the user makes. `world.md` holds the world structure and production order; `testing-ground.md` holds the testing-ground plan (the current phase); `core-loop.md` holds currency, death, healing, rest points and enemy respawning; `abilities.md` holds one spec per ability.
+- `docs/design/`: game design decisions, which the user makes. `world.md` holds the world structure and production order; `testing-ground.md` holds the testing-ground plan (the current phase); `core-loop.md` holds currency, death, healing, rest points and enemy respawning; `abilities.md` holds one spec per ability; `enemies.md` and `combat.md` hold the enemy roster and combat moves; `world-elements.md` holds platforms and secrets.
 - `.claude/`: Claude Code setup for this project (below).
 
 ## Claude Code setup

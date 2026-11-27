@@ -6,6 +6,7 @@ using ShatteredAge.Combat;
 using ShatteredAge.Core;
 using ShatteredAge.Enemies;
 using ShatteredAge.Player;
+using ShatteredAge.World;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -310,6 +311,33 @@ namespace ShatteredAge.Tests
             shooter.Fired += fired => Track(fired.gameObject);
             go.SetActive(true);
             return shooter;
+        }
+
+        /// <summary>A solid moving platform (Ground layer) centred on <paramref name="centre"/>, shuttling by <paramref name="travel"/>.</summary>
+        public MovingPlatform CreateMovingPlatform(Vector2 centre, Vector2 size, Vector2 travel, float speed = 3f, float pause = 0.5f)
+        {
+            var go = Track(new GameObject("TestMovingPlatform") { layer = GroundLayer });
+            go.SetActive(false);
+            go.transform.position = centre;
+            go.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
+            go.AddComponent<BoxCollider2D>().size = size;
+            var platform = go.AddComponent<MovingPlatform>();
+            platform.Configure(travel, speed, pause);
+            go.SetActive(true);
+            return platform;
+        }
+
+        /// <summary>A crumbling platform (Ground layer) centred on <paramref name="centre"/> that reacts to the Player layer.</summary>
+        public CrumblingPlatform CreateCrumblingPlatform(Vector2 centre, Vector2 size)
+        {
+            var go = Track(new GameObject("TestCrumblingPlatform") { layer = GroundLayer });
+            go.SetActive(false);
+            go.transform.position = centre;
+            go.AddComponent<BoxCollider2D>().size = size;
+            var crumbling = go.AddComponent<CrumblingPlatform>();
+            crumbling.Configure(1 << PlayerLayer);
+            go.SetActive(true);
+            return crumbling;
         }
 
         /// <summary>A Flyer (2 HP, contact damage, no gravity) centred on <paramref name="centre"/>, with a visual child to shake.</summary>

@@ -61,6 +61,10 @@ namespace ShatteredAge.EditorTools
         static readonly Color CurrencyColor = new Color(1f, 0.82f, 0.25f);
         static readonly Color PickupColor = new Color(0.45f, 1f, 0.85f);
         static readonly Color WeakFloorColor = new Color(0.58f, 0.5f, 0.4f);
+        static readonly Color MovingPlatformColor = new Color(0.5f, 0.68f, 0.8f);
+        static readonly Color PlatformPathColor = new Color(0.2f, 0.23f, 0.3f);
+        static readonly Color CrumblingColor = new Color(0.76f, 0.63f, 0.46f);
+        static readonly Color CrackColor = new Color(0.42f, 0.33f, 0.24f);
         static readonly Color ChargerColor = new Color(0.62f, 0.36f, 0.86f);
         static readonly Color TelegraphColor = new Color(1f, 0.9f, 0.2f);
         static readonly Color ShooterColor = new Color(0.3f, 0.72f, 0.5f);
@@ -244,18 +248,33 @@ namespace ShatteredAge.EditorTools
             r.Enemy("Crawler_Chamber", new Vector2(32f, 0.02f));
         }
 
+        /// <summary>
+        /// World elements: a rest point, hazards, and platforms (docs/design/world-elements.md). Crumbling stepping
+        /// stones climb over the floor spikes to a ledge. An 8-unit pit (wider than a jump) is crossed on a moving
+        /// platform. At the far end a lift rises out of a spiked shaft to a high ledge; nothing can stand under it.
+        /// Secrets come later.
+        /// </summary>
         static void BuildWorldWing(RoomBuild r)
         {
-            r.Shell(leftOpen: false, rightOpen: false, (24f, 28f)); // a pit at x = 24..28
+            r.Shell(leftOpen: false, rightOpen: false, (22f, 30f), (36.5f, 39f));
             r.Door(4f, new RoomTransitionRequest(Hub, "from-world"));
             r.Spawn("from-hub", 4f, isDefault: true);
             r.Spawn("rest", 9f);
             r.RestPoint(9f, "rest");
 
-            // Hazards send the player back to the last safe ground. Platforms and secrets come in phase 5.
+            // Hazards send the player back to the last safe ground (never a platform that moves or crumbles).
             r.Hazard("Spikes_Floor", 15f, 18f, 0f, 0.5f);
-            r.Pit(24f, 28f);
+            r.CrumblingPlatform("Crumble_1", 11f, 13.5f, 2f, 2.5f);
+            r.CrumblingPlatform("Crumble_2", 15f, 17.5f, 4f, 4.5f);
+            r.Block("Ledge_After_Crumble", 19.5f, 22f, 6f, 6.5f, SandboxBuilder.PlatformColor);
+
+            r.Pit(22f, 30f);
+            r.MovingPlatform("Ferry", 22.05f, 24.55f, -0.5f, 0f, new Vector2(5.4f, 0f)); // flush with the floor, edge to edge
             r.Block("Platform_Past_Pit", 32f, 36f, 2f, 2.5f, SandboxBuilder.PlatformColor);
+
+            r.Pit(36.5f, 39f);
+            r.MovingPlatform("Lift", 36.55f, 38.95f, -0.5f, 0f, new Vector2(0f, 7.5f));
+            r.Block("Ledge_Lift_Top", 31f, 36f, 7f, 7.5f, SandboxBuilder.PlatformColor); // clear of the shaft, so a rider can't catch on it
         }
 
         static string BuildRoom(string name, float width, SandboxBuilder.SharedAssets shared,
@@ -1115,6 +1134,74 @@ namespace ShatteredAge.EditorTools
                 go.AddComponent<PersistentId>().Id = roomName + "/" + name;
                 go.AddComponent<StayDefeatedUntilRest>().Permanent = true;
                 go.AddComponent<global::ShatteredAge.World.WeakFloor>();
+            }
+
+            /// <summary>
+            /// A solid platform (Ground layer) that shuttles forever by <paramref name="travel"/> from where it's built,
+            /// with a faint line showing its path.
+            /// </summary>
+            public void MovingPlatform(string name, float xMin, float xMax, float yMin, float yMax, Vector2 travel)
+            {
+                var size = new Vector2(xMax - xMin, yMax - yMin);
+                var centre = new Vector2((xMin + xMax) * 0.5f, (yMin + yMax) * 0.5f);
+                var go = new GameObject(name) { layer = ground };
+                go.transform.SetParent(level, false);
+                go.transform.position = centre;
+                var body = go.AddComponent<Rigidbody2D>();
+                body.bodyType = RigidbodyType2D.Kinematic;
+                body.interpolation = RigidbodyInterpolation2D.Interpolate;
+                go.AddComponent<BoxCollider2D>().size = size;
+                var sprite = go.AddComponent<SpriteRenderer>();
+                sprite.sprite = shared.Square;
+                sprite.drawMode = SpriteDrawMode.Tiled;
+                sprite.size = size;
+                sprite.color = MovingPlatformColor;
+                sprite.sortingLayerName = "Midground";
+                var platform = go.AddComponent<global::ShatteredAge.World.MovingPlatform>();
+                platform.Configure(travel, 3f, 0.5f);
+
+                var path = new GameObject(name + "_Path").AddComponent<SpriteRenderer>();
+                path.transform.SetParent(level, false);
+                path.transform.position = centre + travel * 0.5f;
+                path.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(travel.y, travel.x) * Mathf.Rad2Deg);
+                path.transform.localScale = new Vector3(travel.magnitude, 0.08f, 1f);
+                path.sprite = shared.Square;
+                path.color = PlatformPathColor;
+                path.sortingLayerName = "Background";
+            }
+
+            /// <summary>A solid platform (Ground layer) that falls away after half a second of standing on it, and comes back.</summary>
+            public void CrumblingPlatform(string name, float xMin, float xMax, float yMin, float yMax)
+            {
+                var size = new Vector2(xMax - xMin, yMax - yMin);
+                var go = new GameObject(name) { layer = ground };
+                go.transform.SetParent(level, false);
+                go.transform.position = new Vector3((xMin + xMax) * 0.5f, (yMin + yMax) * 0.5f, 0f);
+                go.AddComponent<BoxCollider2D>().size = size;
+
+                var visual = new GameObject("Visual").transform;
+                visual.SetParent(go.transform, false);
+                var sprite = new GameObject("Body").AddComponent<SpriteRenderer>();
+                sprite.transform.SetParent(visual, false);
+                sprite.sprite = shared.Square;
+                sprite.drawMode = SpriteDrawMode.Tiled;
+                sprite.size = size;
+                sprite.color = CrumblingColor;
+                sprite.sortingLayerName = "Midground";
+                // Placeholder cracks: a few dark slashes across it.
+                for (int i = 0; i < 3; i++)
+                {
+                    var crack = new GameObject("Crack_" + i).AddComponent<SpriteRenderer>();
+                    crack.transform.SetParent(visual, false);
+                    crack.transform.localPosition = new Vector3((i - 1) * size.x * 0.3f, 0f, 0f);
+                    crack.transform.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? 25f : -25f);
+                    crack.transform.localScale = new Vector3(0.08f, size.y * 0.8f, 1f);
+                    crack.sprite = shared.Square;
+                    crack.color = CrackColor;
+                    crack.sortingLayerName = "Midground";
+                    crack.sortingOrder = 1;
+                }
+                go.AddComponent<global::ShatteredAge.World.CrumblingPlatform>().Configure(LayerMask.GetMask("Player"), visual);
             }
 
             /// <summary>A Crawler with a stable id ("&lt;room&gt;/&lt;name&gt;") so it stays defeated until the player rests.</summary>

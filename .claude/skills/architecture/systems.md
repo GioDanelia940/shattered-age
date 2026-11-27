@@ -37,6 +37,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `ScreenFader`: IMGUI full-screen fade (placeholder), `Alpha`, `FadeTo(target, seconds)`.
 - `CoreSceneBootstrap`: when the first scene loaded is a room, loads `Core` additively.
 - `IInteractable`: `Interact(GameObject interactor)`. Implemented by World objects; triggers sit on the Interactable layer.
+- `IUnstableGround`: a marker for ground that moves or can vanish (moving and crumbling platforms). `PlayerSafeGround` never records it as safe.
 - `AbilityId`: the unlockable abilities (Dash, WallJump, DoubleJump, DownSlam). Add new ones at the end.
 - `PersistentId`: a stable string `Id` for objects the session remembers (D8). Generated rooms use "<room>/<object name>". Without an id, an object isn't remembered. There's no editor tool yet for ids on hand-placed objects.
 - Depends on: nothing in our code (Cinemachine for the camera hooks).
@@ -66,6 +67,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
   - Double jump (`airJumps`, refilled on landing and on walls).
   - A jump press picks ground jump (or coyote), then wall jump, then air jump.
   - State: `IsOnWall`, `WallSide`, `AirJumpsLeft`; events `WallJumped`, `AirJumped`.
+  - Moving ground: each step it takes off `CarriedVelocity` (what it added last step), works in its own velocity, then adds the velocity of the kinematic body under the feet. Nothing in World is referenced; any kinematic body moved by its velocity carries the player. In the air it keeps the sideways part until landing or touching a wall. A zero velocity at the start of a step (a teleport) clears it. `ApplyKnockback` and `ApplyRecoil` are relative to the moving ground.
 
   Intent: `MoveInput`, `JumpHeld`, `PressJump()`. Also `ApplyKnockback`, `ApplyRecoil`, `IsGrounded`, `FacingDirection`, `Velocity`, `IsControlLocked`, `InputLocked` (roots the player: no move, jump or attack), `Face(direction)`, and the movement override for bursts: `BeginOverride(velocity)`, `EndOverride(exitVelocity)` and `IsOverridden` (no gravity or input; a jump press stays buffered). Events: `Jumped`, `Landed`. Settings: `PlayerMovementSettings`.
 - `PlayerCombat`: melee with startup, active and recovery phases; aims forward, up, or down in the air. Its query includes triggers and targets Enemy plus EnemyHitbox, so swings destroy shots.
@@ -82,7 +84,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `PlayerRanged`: intent `PressShoot()`. Fires a clone of `ShotPrefab` (`Prefabs/Combat/PlayerShot.prefab`, PlayerHitbox layer) the way the player faces.
   - The `Meter` (0 to 1) fills by `meterPerHit` on `PlayerCombat.HitLanded`; a shot costs `meterPerShot`.
   - `ShotsAvailable`, `ShotsMax`, `AddMeter`; event `Fired`. Settings: `PlayerRangedSettings`.
-- `PlayerSafeGround`: `LastSafePosition`, updated while grounded, with ground under the centre and no hazard overlap.
+- `PlayerSafeGround`: `LastSafePosition`, updated while grounded, with ground under the centre that isn't `IUnstableGround`, and no hazard overlap.
 - `PlayerAbilities`: `Has(AbilityId)`. It uses the session's unlocks when a `GameSession` runs, otherwise its own list (`SetWithoutSession`; the prefab lists every ability, for the sandbox).
 - `PlayerDash`: intent `PressDash()`. Dashes `distance` in `duration` (no gravity, held direction or facing), invulnerable for `invulnerableSeconds`, with a cooldown, and `airDashes` per time in the air (refilled on landing or with `RefillAirDashes()`). It needs the Dash ability and stops when hit. `IsDashing`, `AirDashesLeft`, `Direction`; events `DashStarted`, `DashEnded`. Settings: `PlayerDashSettings` (`Settings/Player/PlayerDashSettings.asset`).
 - `PlayerDownSlam`: intent `PressSlam()`, in the air only. Plunges at `plungeSpeed` through the controller override. On landing, everything in `impactSize` on `targetLayers` (Enemy, plus Ground for weak floors) takes `damage` once, then the input locks for `recoverySeconds`. It needs the DownSlam ability and stops when hit. `IsSlamming`, `IsRecovering`; events `SlamStarted`, `SlamLanded(count)`. Settings: `PlayerDownSlamSettings`. Its hits are tagged `Heavy | FromAbove`. `PlayerInputReader` sends Down + Dash in the air here when the player has the slam, and to the dash otherwise.
@@ -106,7 +108,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
   - A hit knocks it away and cancels a windup or dive; a parry puts it in recovery for the stun. `CurrentPhase` is Hover, Windup, Dive, Recovery or Climb; also `IsTracking`, `IsStunned`, `DiveTarget`. Its damage is the body's `ContactDamage`.
 - Depends on: Combat, Core.
 
-### World (built: exits, doors, rest points, rewards, hazards; planned: the rest)
+### World (built: exits, doors, rest points, rewards, hazards, platforms; planned: secrets)
 `Scripts/World/`, `ShatteredAge.World`
 - `RoomExit`: an open room edge. When the player enters its box (a Player-layer query, no collider), it raises its `Destination` once per entry. A player who arrives inside doesn't trigger it.
 - `Door`: `IInteractable` with a trigger on the Interactable layer; raises its `Destination`.
@@ -116,6 +118,8 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `CurrencyMarker` (Core scene): shows `GameSession.Dropped` when it's in the current room, and gives it back when the player walks in (not during a transition, and not when the player arrives inside it).
 - `WeakFloor`: a Ground-layer block with `Health` that deactivates when it dies; only the slam reaches it. The builder adds `PersistentId` and a permanent `StayDefeatedUntilRest` so it stays broken.
 - `AbilityPickup`: unlocks its `AbilityId` in the session when the player walks in. It's hidden while the player has the ability.
+- `MovingPlatform`: a kinematic Ground-layer body that shuttles forever between its start and `travel` away, at `speed` with `pauseSeconds` at each end. It moves by velocity and runs early (`DefaultExecutionOrder(-100)`), so the controller reads this step's velocity. `IUnstableGround`.
+- `CrumblingPlatform`: a static Ground-layer block. While the player stands on it (a thin box query above its top, on `playerLayers`), `StandTime` grows and the `visual` shakes; at `shakeSeconds` it falls (collider off, visual drops and fades). Stepping off resets `StandTime`. It returns after `returnSeconds` once its space is clear of the player. `Crumble()`, events `Crumbled` and `Restored`. `IUnstableGround`.
 - Will own: gates, item pickups, levers, breakable walls, platforms.
 - Depends on: Combat, Core. Talks to Player through channels and physics layers.
 

@@ -49,10 +49,19 @@ namespace ShatteredAge.Player
         /// <summary>Air jumps left before landing or touching a usable wall.</summary>
         public int AirJumpsLeft { get; private set; }
 
+        /// <summary>
+        /// Velocity added on top of the player's own movement: that of the moving ground they stand on (a kinematic
+        /// body, like a moving platform), or its sideways part, kept after jumping or stepping off until they land or
+        /// touch a wall. Zero otherwise.
+        /// </summary>
+        public Vector2 CarriedVelocity => carriedVelocity;
+
         Rigidbody2D body;
         CapsuleCollider2D bodyCollider;
         PlayerAbilities abilities;
         readonly List<RaycastHit2D> groundHits = new List<RaycastHit2D>(4);
+        int groundHitCount;
+        Vector2 carriedVelocity; // added to the body's velocity last step (see CarriedVelocity)
         readonly List<RaycastHit2D> wallHits = new List<RaycastHit2D>(4);
         float wallCoyoteTimer; // a wall jump still works this long after leaving a wall
         int wallCoyoteSide;
@@ -96,6 +105,7 @@ namespace ShatteredAge.Player
             IsOverridden = true;
             overrideVelocity = velocity;
             jumpRising = false;
+            carriedVelocity = Vector2.zero;
             body.linearVelocity = velocity;
         }
 
@@ -120,7 +130,7 @@ namespace ShatteredAge.Player
         /// <summary>Sets velocity (e.g. when hurt) and ignores move and jump input for a moment.</summary>
         public void ApplyKnockback(Vector2 velocity, float controlLockSeconds)
         {
-            body.linearVelocity = velocity;
+            body.linearVelocity = velocity + carriedVelocity; // relative to any moving ground
             controlLockTimer = Mathf.Max(controlLockTimer, controlLockSeconds);
             jumpRising = false;
             jumpBufferTimer = 0f;
@@ -130,7 +140,7 @@ namespace ShatteredAge.Player
         public void ApplyRecoil(float horizontalSpeed, float seconds)
         {
             Vector2 v = body.linearVelocity;
-            v.x = horizontalSpeed;
+            v.x = horizontalSpeed + carriedVelocity.x; // relative to any moving ground
             body.linearVelocity = v;
             horizontalLockTimer = Mathf.Max(horizontalLockTimer, seconds);
         }
@@ -164,6 +174,7 @@ namespace ShatteredAge.Player
 
             if (IsOverridden)
             {
+                carriedVelocity = Vector2.zero;
                 UpdateGrounded(overrideVelocity, dt);
                 jumpPressedSinceLastStep = false; // PressJump already started the buffer; it waits for the override to end
                 body.gravityScale = 0f;
@@ -171,15 +182,39 @@ namespace ShatteredAge.Player
                 return;
             }
 
+            // Work in the player's own velocity: take off what moving ground added last step. Teleports (respawn,
+            // room changes) zero the body's velocity, so then there's nothing to take off.
+            if (v == Vector2.zero) carriedVelocity = Vector2.zero;
+            Vector2 carried = carriedVelocity;
+            v -= carried;
+            carriedVelocity = Vector2.zero;
+
             UpdateGrounded(v, dt);
             UpdateWall(dt);
             v.x = ComputeHorizontalVelocity(v.x, dt);
             v = ComputeVerticalVelocity(v, dt);
 
+            if (IsGrounded)
+                carriedVelocity = GroundVelocity(); // ride what's underfoot (zero on still ground)
+            else if (carried.x != 0f && !IsOnWall && !TouchingWall(carried.x > 0f ? 1 : -1))
+                carriedVelocity = new Vector2(carried.x, 0f); // in the air, keep moving ground's sideways speed until landing
+
             bool hanging = IsOnWall && wallStickTimer > 0f;
             float gravity = hanging ? 0f : settings.Gravity * (v.y < 0f ? settings.fallGravityMultiplier : 1f);
             body.gravityScale = gravity / Mathf.Max(0.0001f, Mathf.Abs(Physics2D.gravity.y));
-            body.linearVelocity = v;
+            body.linearVelocity = v + carriedVelocity;
+        }
+
+        /// <summary>Velocity of the kinematic body under the feet (a moving platform), or zero (uses this step's ground check).</summary>
+        Vector2 GroundVelocity()
+        {
+            for (int i = 0; i < groundHitCount; i++)
+            {
+                Rigidbody2D ground = groundHits[i].rigidbody;
+                if (ground != null && ground != body && ground.bodyType == RigidbodyType2D.Kinematic)
+                    return ground.linearVelocity;
+            }
+            return Vector2.zero;
         }
 
         void UpdateGrounded(Vector2 v, float dt)
@@ -358,7 +393,8 @@ namespace ShatteredAge.Player
             var filter = new ContactFilter2D { useTriggers = false };
             filter.SetLayerMask(settings.groundLayers);
             filter.SetNormalAngle(90f - settings.maxGroundAngle, 90f + settings.maxGroundAngle);
-            return bodyCollider.Cast(Vector2.down, filter, groundHits, settings.groundCheckDistance) > 0;
+            groundHitCount = bodyCollider.Cast(Vector2.down, filter, groundHits, settings.groundCheckDistance);
+            return groundHitCount > 0;
         }
 
         void SetFacing(int direction)

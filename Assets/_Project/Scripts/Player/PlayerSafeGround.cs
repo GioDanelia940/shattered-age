@@ -1,11 +1,12 @@
 using System.Collections.Generic;
+using ShatteredAge.Core;
 using UnityEngine;
 
 namespace ShatteredAge.Player
 {
     /// <summary>
     /// Remembers the last place the player stood safely: grounded, with ground right under the centre (not hanging
-    /// over an edge), and touching no hazard. Hazards send the player back here, and dropped currency lands here.
+    /// over an edge) that won't move or vanish (no <see cref="IUnstableGround"/>), and touching no hazard. Hazards send the player back here, and dropped currency lands here.
     /// </summary>
     [RequireComponent(typeof(PlayerController2D), typeof(CapsuleCollider2D))]
     [DisallowMultipleComponent]
@@ -44,8 +45,8 @@ namespace ShatteredAge.Player
 
             Vector2 feet = body.position;
             const float start = 0.1f;
-            if (!Physics2D.Raycast(feet + Vector2.up * start, Vector2.down, start + probeDistance, controller.Settings.groundLayers))
-                return;
+            RaycastHit2D ground = Physics2D.Raycast(feet + Vector2.up * start, Vector2.down, start + probeDistance, controller.Settings.groundLayers);
+            if (ground.collider == null || ground.collider.GetComponentInParent<IUnstableGround>() != null) return;
 
             var filter = new ContactFilter2D { useTriggers = true };
             filter.SetLayerMask(hazardLayers);
