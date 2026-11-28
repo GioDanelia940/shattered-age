@@ -34,6 +34,17 @@
 - **Gameplay timing stays in the code** (each weapon's startup, active and recovery). The frames are timed to it, so the art never changes how combat plays.
 - **Weapons** (the user's choice): stowed on the back or belt while moving, drawn to attack. There's one set of movement animations; each weapon has its own attacks (forward, up, down, charged).
 
+## Pipeline (built 2026-11-28)
+
+1. Generate the base sprite and its animations in PixelLab: PixMiniMax for motion, pinned to the first frame for loops.
+2. List each clip's job id, frames, fps and loop flag in the character's manifest (`tools/art/hero.json`).
+3. Run `python tools/art/build_character_frames.py tools/art/hero.json`. It downloads, cleans and anchors the frames into `Assets/_Project/Art/Characters/Hero/`, and writes preview GIFs to `Logs/art-preview/Hero/`.
+4. Rebuild the testing ground. `CharacterAnimationBuilder` makes the clips and the Animator, and the builder wires them into the Player prefab.
+
+The hero's clips, which play in the game:
+- idle, run start, run, jump rise, fall, land, dash, hurt, death and heal;
+- still to make: wall slide (shows the fall for now), the down slam, and all attacks (with the weapons).
+
 ## The hero (the user's brief, 2026-11-28)
 
 - A woman with short brown hair.

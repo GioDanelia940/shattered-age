@@ -1,0 +1,22 @@
+{
+  "name": "Hero",
+  "about": "The hero's animation frames (docs/design/art-direction.md). Each clip takes frames from a PixelLab job (PixMiniMax on the 128x128 base sprite); index 0 of a job is the input frame. Run tools/art/build_character_frames.py tools/art/hero.json.",
+  "canvas": 128,
+  "source_ground_row": 123,
+  "source_feet_x": 61,
+  "airborne_below_row": 110,
+  "air_center_above_feet": 46,
+  "out_dir": "Assets/_Project/Art/Characters/Hero",
+  "clips": [
+    {"name": "idle", "job": "e38e402e-e0b5-4019-a3fd-73357ec6dad6", "frames": [0, 1, 2, 3, 4, 5, 6, 7], "fps": 8, "loop": true},
+    {"name": "run_start", "job": "583e76e6-8626-4962-b44e-d38ef9d4b5f4", "frames": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 16, "loop": false},
+    {"name": "run", "job": "a2d211eb-4a78-42e9-902d-9ed26f21731d", "frames": [0, 1, 2, 3, 4, 5, 6, 7], "fps": 12, "loop": true},
+    {"name": "jump_rise", "job": "24f8d2a1-afde-47c6-b055-ce691e7a48ec", "frames": [3, 4, 5, 6], "fps": 12, "loop": false},
+    {"name": "fall", "job": "24f8d2a1-afde-47c6-b055-ce691e7a48ec", "frames": [7, 8, 9], "fps": 10, "loop": false},
+    {"name": "land", "job": "24f8d2a1-afde-47c6-b055-ce691e7a48ec", "frames": [11, 12, 13, 14, 15], "fps": 20, "loop": false},
+    {"name": "dash", "job": "b403d43e-cbaf-41a2-999d-3b43d78b86b2", "frames": [1, 2, 3, 4], "fps": 20, "loop": false},
+    {"name": "hurt", "job": "201cd23f-126f-4938-be8f-b54482820198", "frames": [1, 2, 3], "fps": 12, "loop": false},
+    {"name": "death", "job": "a08381cd-ce9a-4f35-85be-a21f48b178ef", "frames": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 10, "loop": false},
+    {"name": "heal", "job": "8542aa27-6aae-48ac-9a6d-016e7b49e3d6", "frames": [1, 2, 3, 4, 5, 6, 7], "fps": 9, "loop": false}
+  ]
+}

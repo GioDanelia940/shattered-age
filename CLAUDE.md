@@ -7,13 +7,14 @@ Strictly 2D pixel art (decided 2026-11-28, `docs/design/art-direction.md`). Plac
 - `Assets/_Project/`: everything we own.
   - `Scripts/`: runtime code, assembly `ShatteredAge`, namespaces `ShatteredAge.<Area>`:
     - `Core/`: `GameSession` (the one global accessor), event channels (`EventChannel<T>`, `RoomTransitionChannel`), the room system (`Room`, `RoomSpawnPoint`, `RoomLoader`, `ScreenFader`, `CoreSceneBootstrap`), `IInteractable`, `IUnstableGround`, `PersistentId`, `AbilityId`, `WeaponId`, `WeaponChannel`, `BoolEventChannel`, `MenuPause`.
-    - `Player/`: `PlayerController2D` (movement), `PlayerInputReader` (the only code that reads devices), `PlayerCombat` (attack), `PlayerDamageResponse` (knockback, hazards, death, respawn), `PlayerInteractor` (Interact), `PlayerHealing` (heal charges), `PlayerSafeGround`, `PlayerAbilities` (which abilities the player has), `PlayerDash`, `PlayerDownSlam`, `PlayerGuard` (block and perfect parry), `PlayerRanged` (shots paid from a meter), `PlayerWeapons` (the catalog and the equipped weapon), `WeaponDefinition` (one weapon: attacks, charged attack, trait) and `WeaponPresets`, plus settings assets. Wall jump and double jump live in `PlayerController2D`.
+    - `Player/`: `PlayerController2D` (movement), `PlayerInputReader` (the only code that reads devices), `PlayerCombat` (attack), `PlayerDamageResponse` (knockback, hazards, death, respawn), `PlayerInteractor` (Interact), `PlayerHealing` (heal charges), `PlayerSafeGround`, `PlayerAbilities` (which abilities the player has), `PlayerDash`, `PlayerDownSlam`, `PlayerGuard` (block and perfect parry), `PlayerRanged` (shots paid from a meter), `PlayerWeapons` (the catalog and the equipped weapon), `WeaponDefinition` (one weapon: attacks, charged attack, trait) and `WeaponPresets`, `PlayerAnimator` (picks the hero's animation from gameplay state, D16), plus settings assets. Wall jump and double jump live in `PlayerController2D`.
     - `Combat/`: `Health` (with the guard hook and `HitOutcome`), `DamageInfo`, `ContactDamage`, `HitFlash`, `CombatQueries`, `Projectile`, `IParryable`.
     - `Enemies/`: `PatrolWalker`, `Lunger` (the Charger), `Shooter`, `ArmouredFront` (the Armoured), `Diver` (the Flyer).
     - `World/`: `RoomExit` (open room edge), `Door`, `RestPoint`, `CurrencyReward`, `StayDefeatedUntilRest`, `CurrencyMarker`, `AbilityPickup`, `WeaponPickup`, `WeakFloor`, `MovingPlatform`, `CrumblingPlatform`.
     - `UI/`: `RestMenu` (UI Toolkit, weapon choice), `MenuInputReader` (the only reader of the UI map), `DebugHud` (placeholder IMGUI HUD).
     - `DebugTools/`: `DebugMenu` (development builds only).
-  - `Editor/`: editor tools, assembly `ShatteredAge.Editor` (`SandboxBuilder`, `TestingGroundBuilder`, `BuildList`, `BatchTools`, `LightingTools`, `PhysicsLayerSetup`).
+  - `Editor/`: editor tools, assembly `ShatteredAge.Editor` (`SandboxBuilder`, `TestingGroundBuilder`, `BuildList`, `BatchTools`, `LightingTools`, `PhysicsLayerSetup`, `PixelArtImporter`, `CharacterAnimationBuilder`).
+  - `Art/`: game art. `Art/Placeholder/` holds the generated graybox sprites (128 PPU). `Art/Characters/<Name>/` holds a character's processed frames (`Frames/<clip>/`), its `<Name>.clips.json` and its generated `Animations/` (clips and controller). Everything outside `Placeholder` imports through `PixelArtImporter`.
   - `Tests/PlayMode/`: play mode tests, assembly `ShatteredAge.Tests.PlayMode`. `TestWorld` holds the shared builders and waits.
   - `Input/GameControls.inputactions`: the project-wide actions. `Gameplay` map: Move, Jump (K / Space), Attack (J), Dash (Left Shift; Down + Dash in the air slams), Parry (L; hold to block), Ranged (I), Interact (E), Heal (Q), Map, Pause. `UI` map comes from the template, with Space and E added to Submit; menus use Navigate, Submit and Cancel.
   - `Settings/`: data assets (e.g. `Player/PlayerMovementSettings.asset`, `Player/Weapons/<Weapon>.asset` (one per weapon, D13), `Physics/NoFriction`, `Events/RoomTransitions.asset`, `Events/Rested.asset`, `Events/MenuOpen.asset`).
@@ -23,6 +24,7 @@ Strictly 2D pixel art (decided 2026-11-28, `docs/design/art-direction.md`). Plac
   - `Scenes/Sandbox/MovementSandbox.unity`: standalone graybox test scene, last in the build list.
 - `Assets/Settings/`: URP assets from the template (`UniversalRP`, `Renderer2D`, the 2D scene template). Leave them where they are.
 - `tools/unity.sh`: headless Unity helper (below).
+- `tools/art/`: the art pipeline. `build_character_frames.py <manifest>` downloads a character's PixelLab animation jobs, cleans and anchors the frames (feet at the bottom centre), and writes them into `Art/Characters/<Name>/`. Each character has a manifest (`hero.json`) listing its clips: PixelLab job, frames, fps, loop. It needs Pillow (`pip install pillow`). Rebuild the testing ground afterwards to regenerate the clips.
 - `docs/architecture/decisions.md`: architecture decision log (D1, D2, ...). Change a decision by adding one that supersedes it.
 - `docs/design/`: game design decisions, which the user makes. `world.md` holds the world structure and production order; `testing-ground.md` holds the testing-ground plan (the current phase); `core-loop.md` holds currency, death, healing, rest points and enemy respawning; `abilities.md` holds one spec per ability; `enemies.md` and `combat.md` hold the enemy roster and combat moves; `world-elements.md` holds platforms and secrets; `weapons.md` holds the four weapons; `art-direction.md` holds the art direction.
 - `.claude/`: Claude Code setup for this project (below).
@@ -62,6 +64,7 @@ unity docs Rigidbody2D.Slide --content              # scripting API page as Mark
 unity docs --package com.unity.cinemachine --content    # a package's manual, at the version we use
 unity docs toc --manual                             # manual pages and their URLs (manual pages can't be printed; read the URL)
 ```
+- For pixel-art captures, first set the game view to the native resolution: `script eval --code 'UnityEditor.PlayModeWindow.SetCustomRenderingResolution(1280, 720, "Native"); return "ok";'`. A smaller game view makes the Pixel Perfect Camera warn and add bars.
 - Unity APIs change between versions, so check anything you're unsure of before relying on memory: `unity docs` for the API reference, the package source in `Library/PackageCache/` for packages (Cinemachine, Input System, URP, 2D), and `unity recompile` as the final word.
 - Run `unity` from the Bash tool. PowerShell 5.1 breaks quotes inside `--code`.
 - Add `--caller plugin --skill <skill name>` to `unity command` calls (the `unity-cli` skill asks for it) and `--format json` when parsing.
@@ -102,7 +105,8 @@ Each run takes about 25–40 s. The first run after a package change takes about
 - `TestingGroundBuilder.Build` (*Tools > Shattered Age > Rebuild Testing Ground*) rebuilds Core and the testing-ground rooms. In builders, reload assets with `AssetDatabase.LoadAssetAtPath` after `EditorSceneManager.OpenScene`. Opening a scene unloads unreferenced assets, and `SerializedObject` saves a stale reference as null.
 - Sorting layers, back to front: Background, Midground, Default, Characters, Effects, Foreground.
 - 2D lights only light the sorting layers listed on them. After adding a sorting layer, run *Tools > Shattered Age > Make 2D Lights Affect All Sorting Layers*, or sprites render black.
-- Scale: the player is about 2 units tall with its pivot at the feet. Placeholders are 128 px per unit. The final PPU comes with the pixel-art resolution (`docs/design/art-direction.md`).
+- Scale (D17): 48 px per unit for real art; the player is 2 units (96 px) tall with the pivot at the feet. Placeholders stay 128 px per unit. The Core camera is a Pixel Perfect Camera at 1280x720 (orthographic size 7.5) with Cinemachine's pixel-perfect extension.
+- Animation (D16): characters animate frame by frame. `PlayerAnimator` picks the state; clips come from `tools/art/` and `CharacterAnimationBuilder`. To add or replace a clip, change the manifest, run the pipeline, then rebuild the testing ground.
 - `SandboxBuilder.Build` always rebuilds the sandbox scene. It keeps existing sprites, the prefab and the settings assets; delete one to regenerate it.
 
 ## Environment notes

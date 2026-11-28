@@ -10,6 +10,7 @@ using ShatteredAge.UI;
 using ShatteredAge.World;
 using Unity.Cinemachine;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -40,6 +41,13 @@ namespace ShatteredAge.EditorTools
         const string ShooterPrefabPath = Root + "/Prefabs/Enemies/Shooter.prefab";
         const string ArmouredPrefabPath = Root + "/Prefabs/Enemies/Armoured.prefab";
         const string FlyerPrefabPath = Root + "/Prefabs/Enemies/Flyer.prefab";
+        const string HeroArtFolder = Root + "/Art/Characters/Hero";
+        const string HeroManifestPath = HeroArtFolder + "/Hero.clips.json";
+        const string HeroIdleFramePath = HeroArtFolder + "/Frames/idle/idle_00.png";
+
+        /// <summary>Native resolution and pixels per unit (D17): 15 units of view height at 48 px per unit.</summary>
+        const int NativeWidth = 1280;
+        const int NativeHeight = 720;
         const string EnemyShotPrefabPath = Root + "/Prefabs/Combat/EnemyShot.prefab";
         const string WeaponsFolder = Root + "/Settings/Player/Weapons";
         const string RestMenuRequestedPath = Root + "/Settings/Events/RestMenuRequested.asset";
@@ -96,6 +104,7 @@ namespace ShatteredAge.EditorTools
             EnsureAsset<EventChannel>(RestMenuRequestedPath);
             EnsureAsset<WeaponChannel>(WeaponChosenPath);
             AddMissingPlayerWeapons(EnsureWeapons(), EnsureAsset<BoolEventChannel>(MenuOpenPath));
+            AddMissingPlayerArt();
             AddMissingEnemyRoomParts();
             EnsureChargerPrefab(shared.Square);
             EnsureShooterPrefab(shared.Square, EnsureEnemyShotPrefab(shared.Square));
@@ -345,10 +354,20 @@ namespace ShatteredAge.EditorTools
                 if (root.TryGetComponent(out cam)) break;
             if (cam == null) throw new InvalidOperationException("The scene template has no camera.");
             cam.orthographic = true;
-            cam.orthographicSize = 7f;
+            float orthoSize = NativeHeight / (2f * PixelArtImporter.PixelsPerUnit); // 7.5: 15 units of view height (D17)
+            cam.orthographicSize = orthoSize;
             cam.backgroundColor = SandboxBuilder.BackgroundColor;
             cam.transform.position = new Vector3(0f, 1.5f, -10f);
             if (!cam.TryGetComponent<CinemachineBrain>(out _)) cam.gameObject.AddComponent<CinemachineBrain>();
+
+            // Pixel-perfect output (D17): render at 1280x720, scale up by whole pixels, and smooth only the last
+            // step to sizes that aren't a whole multiple (1080p), with URP's RetroAA filter (its default).
+            if (!cam.TryGetComponent(out PixelPerfectCamera pixelPerfect)) pixelPerfect = cam.gameObject.AddComponent<PixelPerfectCamera>();
+            pixelPerfect.assetsPPU = PixelArtImporter.PixelsPerUnit;
+            pixelPerfect.refResolutionX = NativeWidth;
+            pixelPerfect.refResolutionY = NativeHeight;
+            pixelPerfect.gridSnapping = PixelPerfectCamera.GridSnapping.UpscaleRenderTexture;
+            pixelPerfect.cropFrame = PixelPerfectCamera.CropFrame.StretchFill;
 
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab, scene);
             player.transform.position = Vector3.zero;
@@ -359,13 +378,14 @@ namespace ShatteredAge.EditorTools
             var cmCamera = cmObject.AddComponent<CinemachineCamera>();
             cmCamera.Follow = player.transform;
             LensSettings lens = LensSettings.Default;
-            lens.OrthographicSize = 7f;
+            lens.OrthographicSize = orthoSize;
             cmCamera.Lens = lens;
             var composer = cmObject.AddComponent<CinemachinePositionComposer>();
             composer.CameraDistance = 10f;
             composer.TargetOffset = new Vector3(0f, 1.5f, 0f);
             composer.Damping = new Vector3(0.5f, 0.35f, 0f);
             var confiner = cmObject.AddComponent<CinemachineConfiner2D>();
+            cmObject.AddComponent<CinemachinePixelPerfect>();
 
             var game = new GameObject("Game");
             var session = game.AddComponent<GameSession>();
@@ -492,6 +512,59 @@ namespace ShatteredAge.EditorTools
         }
 
         /// <summary>Gives the Player prefab its weapon catalog, and the menu channel for its input reader.</summary>
+        /// <summary>
+        /// Gives the Player prefab the hero's art (D16): her animation clips and controller from the frames that
+        /// tools/art/build_character_frames.py wrote, a Sprite with an Animator under the visual, and PlayerAnimator to
+        /// pick the clip. The placeholder capsule and eye are switched off, and HitFlash flashes the hero sprite.
+        /// Skipped if the frames haven't been built.
+        /// </summary>
+        static void AddMissingPlayerArt()
+        {
+            AnimatorController controller = CharacterAnimationBuilder.Build(HeroManifestPath, HeroArtFolder + "/Animations", "Hero");
+            if (controller == null) return;
+            var idle = AssetDatabase.LoadAssetAtPath<Sprite>(HeroIdleFramePath);
+
+            GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
+            try
+            {
+                Transform visual = root.transform.Find("Visual");
+                Transform heroSprite = visual.Find("Sprite");
+                if (heroSprite == null)
+                {
+                    heroSprite = new GameObject("Sprite").transform;
+                    heroSprite.SetParent(visual, false);
+                }
+                if (!heroSprite.TryGetComponent(out SpriteRenderer renderer)) renderer = heroSprite.gameObject.AddComponent<SpriteRenderer>();
+                renderer.sprite = idle;
+                renderer.sortingLayerName = "Characters";
+                if (!heroSprite.TryGetComponent(out Animator animator)) animator = heroSprite.gameObject.AddComponent<Animator>();
+                animator.runtimeAnimatorController = controller;
+
+                foreach (string placeholder in new[] { "Body", "FacingMarker" })
+                {
+                    Transform part = visual.Find(placeholder);
+                    if (part != null) part.gameObject.SetActive(false);
+                }
+
+                if (root.TryGetComponent(out HitFlash flash))
+                {
+                    var flashSo = new SerializedObject(flash);
+                    SerializedProperty renderers = flashSo.FindProperty("renderers");
+                    renderers.arraySize = 1;
+                    renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+                    flashSo.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                if (!root.TryGetComponent(out PlayerAnimator view)) view = root.AddComponent<PlayerAnimator>();
+                view.Animator = animator;
+                PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
         static void AddMissingPlayerWeapons(List<WeaponDefinition> weapons, BoolEventChannel menuOpen)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);

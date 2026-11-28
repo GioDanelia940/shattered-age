@@ -189,7 +189,7 @@ D1–D5, D10 and D11 record how the code already works (as of 2026-11-21). D6–
 **Consequences:** All frames of a clip share one canvas size and a pivot at the feet, so frames don't jitter. Timings live in the settings assets, and clips are retimed to match them. Combat feel can be tuned without new art.
 
 ## D17. Pixel art at 1280×720 native, 48 px per unit, a 96 px hero (supersedes D15)
-**Status:** Proposed 2026-11-28 (the user picked it after seeing hero tests at 40, 61 and 92 px; pending the team's art-direction discussion). Not built.
+**Status:** Built 2026-11-28 for the testing hub, at the user's go-ahead (the user picked it after seeing hero tests at 40, 61 and 92 px). Still open to the team's art-direction discussion.
 
 **Context:** At 48 px the hero lacked the detail the references set as the bar. The 92 px test read well. The hero has to stay 2 units tall, because physics, movement settings and level sizes all assume it.
 

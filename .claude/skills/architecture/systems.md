@@ -92,6 +92,10 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `PlayerRanged`: intent `PressShoot()`. Fires a clone of `ShotPrefab` (`Prefabs/Combat/PlayerShot.prefab`, PlayerHitbox layer) the way the player faces.
   - The `Meter` (0 to 1) fills by `meterPerHit` (times the weapon's `meterGainMultiplier`) on `PlayerCombat.HitLanded`; a shot costs `meterPerShot`.
   - `ShotsAvailable`, `ShotsMax`, `AddMeter`; event `Fired`. Settings: `PlayerRangedSettings`.
+- `PlayerAnimator` (D16): the hero's animation view.
+  - Each frame it picks a `State` (Idle, RunStart, Run, JumpRise, Fall, Land, Dash, Hurt, Death, Heal, WallSlide) from gameplay: death, recent damage, healing, dash, slam, grounded, wall, and her own velocity (minus `CarriedVelocity`, so riding a platform isn't running).
+  - It plays the Animator state of the same name on the sprite under `Visual`. A missing state falls back to a close one; wall_slide has no clip yet, so it shows the fall.
+  - It never drives gameplay. `Current` is exposed for tests. Attacks come with the weapon art.
 - `PlayerSafeGround`: `LastSafePosition`, updated while grounded, with ground under the centre that isn't `IUnstableGround`, and no hazard overlap.
 - `PlayerAbilities`: `Has(AbilityId)`. It uses the session's unlocks when a `GameSession` runs, otherwise its own list (`SetWithoutSession`; the prefab lists every ability, for the sandbox).
 - `PlayerDash`: intent `PressDash()`. Dashes `distance` in `duration` (no gravity, held direction or facing), invulnerable for `invulnerableSeconds`, with a cooldown, and `airDashes` per time in the air (refilled on landing or with `RefillAirDashes()`). It needs the Dash ability and stops when hit. `IsDashing`, `AirDashesLeft`, `Direction`; events `DashStarted`, `DashEnded`. Settings: `PlayerDashSettings` (`Settings/Player/PlayerDashSettings.asset`).
@@ -152,6 +156,8 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 
 ### Editor tools (built)
 `Editor/`, `ShatteredAge.EditorTools` (assembly `ShatteredAge.Editor`)
+- `PixelArtImporter` (D17): an `AssetPostprocessor`. Every texture under `Art/` (not `Art/Placeholder/`) imports as a crisp sprite: 48 PPU (`PixelArtImporter.PixelsPerUnit`), point filter, no compression or mipmaps, full-rect mesh, pivot at the bottom centre (the feet).
+- `CharacterAnimationBuilder` (D16): builds a character's `.anim` clips (sprite swaps on the Animator's own SpriteRenderer, with a closing key so the last frame holds its time) and an AnimatorController with one state per clip and no transitions, from the `<Name>.clips.json` that `tools/art/build_character_frames.py` writes.
 - `SandboxBuilder` (rebuilds `MovementSandbox`; `EnsureSharedAssets()` generates missing placeholder art, settings and prefabs), `TestingGroundBuilder` (rebuilds the Core scene and the testing-ground rooms, puts them first in the build list), `BuildList` (edits the build list without dropping scenes), `PhysicsLayerSetup` (collision matrix), `LightingTools`, `BatchTools` (headless screenshots).
 - Menu items live under *Tools > Shattered Age*.
 
