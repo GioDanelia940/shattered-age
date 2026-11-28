@@ -162,6 +162,32 @@ D1–D5, D10 and D11 record how the code already works (as of 2026-11-21). D6–
 
 **Consequences:** A menu can't be seen while the editor is closed, so every menu change needs a live check. The UI scripts live in `Scripts/UI` (namespace `ShatteredAge.UI`). With time stopped, menus run in `Update` on unscaled time.
 
+## D15. Pixel art at 640×360 native, 24 px per unit, through a pixel-perfect camera
+**Status:** Proposed 2026-11-28 (resolution and hero size picked by the user; pending the team's art-direction discussion). Not built.
+
+**Context:** The game switched from hand-drawn to pixel art (`docs/design/art-direction.md`). The user chose a 640×360 native resolution with a 48 px hero.
+
+**Decision:**
+- 24 px per unit. The player stays 2 units (48 px) tall, so physics, movement settings and level sizes are unchanged. Tiles are 24 px, one unit.
+- The camera shows 15 units of height (orthographic size 7.5) through URP's Pixel Perfect Camera, with Cinemachine's pixel-perfect extension on the virtual camera. Upscaling is to whole multiples: 2× at 720p, 3× at 1080p, 4× at 1440p, 6× at 4K.
+- Sprite import: 24 PPU, point filtering, no compression, no mipmaps, pivots on whole pixels (the feet for characters).
+- Positions and sizes in level data stay in units. Art snaps to the pixel grid at render time; gameplay doesn't.
+
+**Consequences:** The 128 px-per-unit placeholders keep working until they're replaced. The camera's orthographic size changes from 7 to 7.5. Effects and UI must respect the pixel grid, or be rendered at full resolution on purpose. Revisit only if the hero size changes.
+
+## D16. Sprites animate frame by frame; an Animator follows gameplay state, never the other way round
+**Status:** Accepted 2026-11-28 (the user chose frame-by-frame animation)
+
+**Context:** Pixel art (D15). Bones that rotate sprites at runtime break the pixel grid. The art comes from PixelLab as sequences of frames.
+
+**Decision:**
+- Each move is an AnimationClip of sprite frames on the character's `visual` child (facing mirrors it, as now).
+- A view component per character reads gameplay state and sets the Animator's parameters. For the player that's grounded, velocity, wall, dash, slam, guard, heal, attack phase and direction, and the weapon. Gameplay code never waits for an animation, and animation events never drive gameplay.
+- Attack clips are timed to the weapon's startup, active and recovery (D13). Each `WeaponDefinition` will reference its own attack clips. Movement clips are shared, because weapons are stowed while moving.
+- Slash effects are separate sprites on the Effects sorting layer, shown during the active phase.
+
+**Consequences:** All frames of a clip share one canvas size and a pivot at the feet, so frames don't jitter. Timings live in the settings assets, and clips are retimed to match them. Combat feel can be tuned without new art.
+
 ---
 
 ## Template

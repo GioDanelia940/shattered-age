@@ -1,0 +1,92 @@
+# Art direction
+
+**Status:** a working proposal, started 2026-11-28. **The user is taking art and story direction to their team**, so nothing below is final until the team agrees. The user's own picks so far: **pixel art** over hand-drawn (AI-generated hand-drawn art would likely end up inconsistent, "janky"), plus the scale, mood and setting below.
+
+## The user's picks (pending the team)
+
+- **Pixel art.** Every character, enemy, tile, prop and effect is pixel art. UI may use cleaner shapes, but it must sit well next to the pixels.
+- **Quality bar:** Tevi and Blasphemous, meaning detailed modern pixel art with smooth animation. They show the level of craft we're aiming for, nothing more. Our characters, world, palette and compositions stay original: nothing lifted from those games.
+- **Where the art comes from:**
+  - generated with PixelLab, through its API or MCP server, with the key kept in an environment variable and never in the repo;
+  - cleaned up and assembled by Claude in code;
+  - touched up by hand where needed (Aseprite is optional);
+  - bought packs only if they fit the style guide.
+- **Scale** (the user's choice, 2026-11-28): a native resolution of 640×360 and a 48 px hero.
+  - That makes 24 px per unit. The player stays 2 units tall, and the view stays about 15 units tall, so rooms and jumps barely change.
+  - It scales exactly to 720p (2×), 1080p (3×), 1440p (4×) and 4K (6×).
+  - Technical setup: D15.
+- **Mood** (the user's choice): dark, with warm light. Muted, desaturated colours and deep shadows, lit by warm glows such as fire, embers and relics. Heavy atmosphere and strong silhouettes.
+- **Setting** (the user's choice): the ruins of a fallen age. A great civilisation broke apart long ago, leaving shattered stone, strange old machinery or magic, and nature taking over. Its details (who they were, what shattered them) are still open.
+
+## Animation (the user's choice, 2026-11-28)
+
+- **Frame by frame in the game.** Each move is a short sequence of pixel frames played by Unity's Animator (D16), as in Hollow Knight and Blasphemous. No bones at runtime: rotating pixel art breaks the pixel grid.
+- **Frames come from PixelLab,** posed on a skeleton or an animation template while generating, so the character stays consistent. Then they're cleaned up.
+- **Facing right only;** left is the same frames mirrored.
+- **Swings** get their weight in layers:
+  - the character's frames: windup, a stretched "smear" frame, follow-through;
+  - a separate slash-effect sprite on top, in a colour per weapon chosen from the palette;
+  - hit-stop, a white flash on the target, a small screen shake and sparks.
+- **Gameplay timing stays in the code** (each weapon's startup, active and recovery). The frames are timed to it, so the art never changes how combat plays.
+- **Weapons** (the user's choice): stowed on the back or belt while moving, drawn to attack. There's one set of movement animations; each weapon has its own attacks (forward, up, down, charged).
+
+## The hero (the user's brief, 2026-11-28)
+
+- A woman with short brown hair.
+- Light, practical rogue gear: leather, maybe some chain mail, no heavy armour.
+- Normal, practical clothes and armour, not fan service.
+- 48 px tall in side view. This first version is for the testing hub; the team may refine her later. Her name is open.
+
+## Style guide (proposed by Claude 2026-11-28, for the team to review)
+
+**Sizes** (1 unit = 24 px; the sizes follow today's colliders, and sprites may overhang them for silhouette):
+
+| Thing | Size in px |
+|---|---|
+| Player | 48 tall, about 20 wide at rest (canvas 64×64 for attacks) |
+| Crawler | about 29 × 19 |
+| Charger | about 34 × 24 |
+| Shooter | about 24 × 38 |
+| Armoured | about 34 × 34 |
+| Flyer | about 26 × 19, wings wider |
+| Tiles | 24 × 24 (one unit) |
+
+**Palette:** one master palette of about 40 colours, built in four groups:
+- **Shadow and stone** (most of the screen): deep cool blue-greys and violets. Nothing pure black: the darkest colour is a very dark blue.
+- **Overgrowth and age:** desaturated moss greens, lichen yellows and rust browns, used sparingly.
+- **Warm light:** ember orange, amber and pale gold. Only light sources and what they touch, the player's highlights, and things you can use (rest points, pickups, doors, currency).
+- **The old power:** one cold accent, a pale teal glow, for whatever shattered the age: cracks in the stone, relic machinery, the Flyer's eyes. Rare, so it always draws the eye.
+
+**Readability rules:**
+- Characters have the strongest value contrast on screen. Backgrounds get flatter and cooler with distance (three parallax depths).
+- Enemies wear a warm rim of light where it hits them, but never the gold of interactables.
+- Hazards (spikes, pits) read hot red-orange. Telegraphs (windups) flash a consistent bright yellow-white, as the placeholders already do.
+
+**Line and shading:**
+- Characters have selective outlines, coloured a darker shade of the fill rather than black, and broken where light hits.
+- Environments have no outlines.
+- Three or four shades per material, lit from above and from warm sources. No soft gradients, very little dithering, and no pillow shading (lighting every shape from its own centre).
+
+**Light in Unity:** a dim, cool global light, with warm point lights at torches, braziers and rest points that sway slightly. Teal lights at the old power. Fog layers between parallax depths. Normal maps only if a test shows they suit pixel art.
+
+**Animation** (at about 12 frames per second; attacks hold their key frames):
+- idle 6 frames, run 8, jump 3, fall 3, land 2;
+- each weapon's attacks 4 to 6, its charged release 6 to 8;
+- hurt 2, death 8;
+- enemies a similar set, plus a readable windup.
+
+**Environment motifs** for the ruins of a fallen age (proposed):
+- colossal broken architecture, with toppled statues and fractured monoliths;
+- the old age's machinery, half-buried with dead or dim cores;
+- glowing teal cracks where its power still leaks;
+- roots and moss reclaiming everything, and dust and drifting motes in the light.
+
+**UI:** dark panels with gold accents (the rest menu already does this), and a pixel font at native resolution once the real UI pass happens.
+
+## Then
+
+Production order (the user's, 2026-11-28), starting with art for the testing hub: the main character, then the main hub, weapons, abilities (effects) and enemies.
+
+1. The team settles the art direction and the story, then approves or changes the style guide above.
+2. Test pieces: the player, one enemy and one testing-ground room, generated and put in the game.
+3. Unity setup: a pixel-perfect camera, pixel-art import settings, tilemaps for levels, and a flash shader to replace `HitFlash` tinting.

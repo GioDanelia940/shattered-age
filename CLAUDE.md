@@ -1,7 +1,7 @@
 # Shattered Age
 
 2D metroidvania. Unity 6 (`6000.6.10f1`), URP with the 2D Renderer, new Input System, Cinemachine.
-Strictly 2D with hand-drawn (not pixel-art) sprites. Placeholder art for now; final art will be bought or AI-generated.
+Strictly 2D pixel art (decided 2026-11-28, `docs/design/art-direction.md`). Placeholder art for now; final art will be generated with PixelLab and cleaned up, or bought.
 
 ## Layout
 - `Assets/_Project/`: everything we own.
@@ -24,7 +24,7 @@ Strictly 2D with hand-drawn (not pixel-art) sprites. Placeholder art for now; fi
 - `Assets/Settings/`: URP assets from the template (`UniversalRP`, `Renderer2D`, the 2D scene template). Leave them where they are.
 - `tools/unity.sh`: headless Unity helper (below).
 - `docs/architecture/decisions.md`: architecture decision log (D1, D2, ...). Change a decision by adding one that supersedes it.
-- `docs/design/`: game design decisions, which the user makes. `world.md` holds the world structure and production order; `testing-ground.md` holds the testing-ground plan (the current phase); `core-loop.md` holds currency, death, healing, rest points and enemy respawning; `abilities.md` holds one spec per ability; `enemies.md` and `combat.md` hold the enemy roster and combat moves; `world-elements.md` holds platforms and secrets; `weapons.md` holds the four weapons.
+- `docs/design/`: game design decisions, which the user makes. `world.md` holds the world structure and production order; `testing-ground.md` holds the testing-ground plan (the current phase); `core-loop.md` holds currency, death, healing, rest points and enemy respawning; `abilities.md` holds one spec per ability; `enemies.md` and `combat.md` hold the enemy roster and combat moves; `world-elements.md` holds platforms and secrets; `weapons.md` holds the four weapons; `art-direction.md` holds the art direction.
 - `.claude/`: Claude Code setup for this project (below).
 
 ## Claude Code setup
@@ -34,7 +34,7 @@ Strictly 2D with hand-drawn (not pixel-art) sprites. Placeholder art for now; fi
   ```json
   { "autoMemoryDirectory": "C:/path/to/shattered-age/.claude/memory" }
   ```
-- `.claude/settings.json`: shared settings. Enables Unity's official plugin `unity@claude-plugins-official` (skills only, no MCP server). Useful skills: `unity-cli`, `create-2d-physics`, `sprite-editor`, `manage-sprite-atlas`, `create-tile-palette-or-rule-tiles`, `urp-postprocessing`, `ui-uitk`, `audio-setup-mixers`. Ignore the monetization, multiplayer, 3D and pixel-art ones.
+- `.claude/settings.json`: shared settings. Enables Unity's official plugin `unity@claude-plugins-official` (skills only, no MCP server). Useful skills: `unity-cli`, `create-2d-physics`, `sprite-editor`, `manage-sprite-atlas`, `create-tile-palette-or-rule-tiles`, `urp-postprocessing`, `ui-uitk`, `audio-setup-mixers`. Ignore the monetization, multiplayer and 3D ones. Since the switch to pixel art, `2d-pixel-perfect` applies too.
 - `.claude/hooks/`: project hooks, wired in `.claude/settings.json`. They run in Git Bash; review or switch them off with `/hooks`.
   - `compile-check.sh` (Stop): at the end of Claude's turn, if C#, asmdefs or the package manifest changed since the last clean compile and the editor is open and not playing, runs `unity recompile` and sends any errors back to Claude. State lives in `Logs/claude-hooks/`. It doesn't replace the `verify` skill.
   - `block-asset-edits.sh` (before Edit/Write): while the editor is open, refuses hand edits to Unity-serialized files (`.unity`, `.prefab`, `.asset`, `.mat`, `.anim`, `.controller`, `.meta` and similar).
@@ -102,7 +102,7 @@ Each run takes about 25–40 s. The first run after a package change takes about
 - `TestingGroundBuilder.Build` (*Tools > Shattered Age > Rebuild Testing Ground*) rebuilds Core and the testing-ground rooms. In builders, reload assets with `AssetDatabase.LoadAssetAtPath` after `EditorSceneManager.OpenScene`. Opening a scene unloads unreferenced assets, and `SerializedObject` saves a stale reference as null.
 - Sorting layers, back to front: Background, Midground, Default, Characters, Effects, Foreground.
 - 2D lights only light the sorting layers listed on them. After adding a sorting layer, run *Tools > Shattered Age > Make 2D Lights Affect All Sorting Layers*, or sprites render black.
-- Scale: the player is about 2 units tall with its pivot at the feet. Placeholders are 128 px per unit. Decide the final PPU when real art arrives.
+- Scale: the player is about 2 units tall with its pivot at the feet. Placeholders are 128 px per unit. The final PPU comes with the pixel-art resolution (`docs/design/art-direction.md`).
 - `SandboxBuilder.Build` always rebuilds the sandbox scene. It keeps existing sprites, the prefab and the settings assets; delete one to regenerate it.
 
 ## Environment notes
@@ -112,5 +112,5 @@ Each run takes about 25–40 s. The first run after a package change takes about
 ## Open decisions
 - `companyName` in Player Settings is still `DefaultCompany`. It changes the save-file path, so set it before any public build.
 - The remote is `origin` (GitHub). Push only when the user says so.
-- How to author levels for hand-drawn art: painted art over invisible collision shapes, tilemaps, or SpriteShape.
+- How to author levels: with pixel art, tilemaps (rule tiles) are the natural fit. Decide with the style guide.
 - Slopes are not handled yet: the frictionless player collider slides down slopes.
