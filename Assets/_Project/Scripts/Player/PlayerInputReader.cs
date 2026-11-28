@@ -79,6 +79,19 @@ namespace ShatteredAge.Player
             rangedAction = map.FindAction("Ranged", throwIfNotFound: false);
         }
 
+        /// <summary>The keyboard key bound to Interact, for prompts ("E"); empty if it has none.</summary>
+        public string InteractKeyName
+        {
+            get
+            {
+                if (interact == null) return "";
+                foreach (InputBinding binding in interact.bindings)
+                    if (!binding.isComposite && binding.effectivePath.StartsWith("<Keyboard>"))
+                        return InputControlPath.ToHumanReadableString(binding.effectivePath, InputControlPath.HumanReadableStringOptions.OmitDevice);
+                return "";
+            }
+        }
+
         void OnEnable()
         {
             if (!MenuOpen) map?.Enable();

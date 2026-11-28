@@ -8,6 +8,9 @@ namespace ShatteredAge.Core
     /// </summary>
     public interface IInteractable
     {
+        /// <summary>What Interact does here, shown above it while the player can use it: "Rest", "Talk", "Enter: Hub".</summary>
+        string Prompt { get; }
+
         void Interact(GameObject interactor);
     }
 }

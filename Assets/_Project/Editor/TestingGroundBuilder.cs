@@ -44,6 +44,12 @@ namespace ShatteredAge.EditorTools
         const string HeroArtFolder = Root + "/Art/Characters/Hero";
         const string HeroManifestPath = HeroArtFolder + "/Hero.clips.json";
         const string HeroIdleFramePath = HeroArtFolder + "/Frames/idle/idle_00.png";
+        const string CharactersFolder = Root + "/Art/Characters";
+        const string DialoguePath = Root + "/Settings/Events/Dialogue.asset";
+        const string DialogueUxmlPath = Root + "/UI/DialogueBox/DialogueBox.uxml";
+        const string InteractPromptUxmlPath = Root + "/UI/InteractPrompt/InteractPrompt.uxml";
+        const string MovementSettingsPath = Root + "/Settings/Player/PlayerMovementSettings.asset";
+        static readonly string[] NpcNames = { "Blacksmith", "Alchemist", "Merchant", "Veteran" };
 
         /// <summary>Native resolution and pixels per unit (D17): 15 units of view height at 48 px per unit.</summary>
         const int NativeWidth = 1280;
@@ -68,6 +74,21 @@ namespace ShatteredAge.EditorTools
         public const string DownSlamRoom = "TestingGround_DownSlam";
 
         const float RoomHeight = 16f; // default: floor top at y = 0, ceiling from 15 to 16
+
+        /// <summary>A room's name as players see it, for the prompt on doors that lead there.</summary>
+        static string RoomLabel(string room) => room switch
+        {
+            Hub => "Hub",
+            MovementWing => "Movement wing",
+            CombatWing => "Combat wing",
+            EnemiesWing => "Enemies wing",
+            WorldWing => "World wing",
+            DashRoom => "Dash trial",
+            WallJumpRoom => "Wall jump trial",
+            DoubleJumpRoom => "Double jump trial",
+            DownSlamRoom => "Down slam trial",
+            _ => room,
+        };
         const float WingWidth = 40f;
 
         static readonly Color DoorColor = new Color(0.17f, 0.14f, 0.13f);
@@ -91,6 +112,9 @@ namespace ShatteredAge.EditorTools
         static readonly Color EnemyShotColor = new Color(1f, 0.45f, 0.2f);
         static readonly Color PlayerShotColor = new Color(0.45f, 0.95f, 1f);
         static readonly Color WeaponColor = new Color(0.85f, 0.88f, 0.94f);
+        // The hub's far view (Valley_Far.png): its top and bottom rows, carried on past its edges.
+        static readonly Color SkyTopColor = new Color32(110, 82, 85, 255);
+        static readonly Color SkyBottomColor = new Color32(14, 13, 9, 255);
         static readonly Color WeaponRackColor = new Color(0.3f, 0.22f, 0.16f);
 
         [MenuItem("Tools/Shattered Age/Rebuild Testing Ground")]
@@ -105,6 +129,10 @@ namespace ShatteredAge.EditorTools
             EnsureAsset<WeaponChannel>(WeaponChosenPath);
             AddMissingPlayerWeapons(EnsureWeapons(), EnsureAsset<BoolEventChannel>(MenuOpenPath));
             AddMissingPlayerArt();
+            EnsureMovementOneWayFloors();
+            EnsureAsset<DialogueChannel>(DialoguePath);
+            foreach (string npc in NpcNames)
+                CharacterAnimationBuilder.Build($"{CharactersFolder}/{npc}/{npc}.clips.json", $"{CharactersFolder}/{npc}/Animations", npc);
             AddMissingEnemyRoomParts();
             EnsureChargerPrefab(shared.Square);
             EnsureShooterPrefab(shared.Square, EnsureEnemyShotPrefab(shared.Square));
@@ -113,7 +141,7 @@ namespace ShatteredAge.EditorTools
             EnsureFlyerPrefab(shared.Square);
 
             var scenes = new List<string> { CoreScenePath };
-            scenes.Add(BuildRoom(Hub, 60f, shared, channel, BuildHub));
+            scenes.Add(BuildRoom(Hub, 100f, shared, channel, BuildHub, depth: HubDepth));
             scenes.Add(BuildRoom(MovementWing, WingWidth, shared, channel, BuildMovementWing));
             scenes.Add(BuildRoom(CombatWing, WingWidth, shared, channel, BuildCombatWing));
             scenes.Add(BuildRoom(EnemiesWing, WingWidth, shared, channel, BuildEnemiesWing));
@@ -133,23 +161,203 @@ namespace ShatteredAge.EditorTools
         // Each room spans x = 0..width. The hub sits in the middle: combat wing to its left, enemies wing to its
         // right (open edges), movement and world wings behind its doors.
 
+        /// <summary>How far below the street the hub's room (and camera) reaches: just under the cellar floors.</summary>
+        const float HubDepth = 5f;
+        const string HubArtFolder = Root + "/Art/Environment/Hub";
+        const string StreetTopPath = HubArtFolder + "/Street/Street_Top.png";
+        const string StreetFillPath = HubArtFolder + "/Street/Street_Fill.png";
+        const string WoodTopPath = HubArtFolder + "/Street/Wood_Top.png";
+        const string CratePath = HubArtFolder + "/Props/Crate.png";
+        const string RubblePath = HubArtFolder + "/Props/Rubble.png";
+        /// <summary>The cobble strip along the street's top: one row of its tiles, as tall as their art (its top is the surface).</summary>
+        static float StreetTop => SpriteHeight(StreetTopPath, 0.5f);
+
+        static float SpriteHeight(string path, float fallback)
+        {
+            Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            return sprite != null ? sprite.bounds.size.y : fallback;
+        }
+
+        // The hub's buildings, measured from their art (tools/art/hub_scenery.json); see BuildingArt.
+        static readonly BuildingArt SmithyArt = new BuildingArt
+        {
+            Name = "Smithy", Width = 512, Height = 447, BodyLeft = 92, BodyRight = 445,
+            Floors = new[] { (92, 445, 298) }, // the upper floor; the attic floor above is too low to stand in, so it's only drawn
+            Solids = new[]
+            {
+                (92, 445, 88, 112),   // the ceiling: the roof's underside
+                (88, 100, 112, 298),  // the upper floor's walls
+                (433, 445, 112, 298),
+            },
+            Steps = new[] { StepArt.Crate(280) },
+            Cellar = new CellarArt { Left = 68, HatchLeft = 290, HatchRight = 360, Step = (312, 358, 104) }, // the crate drawn in the cellar
+        };
+
+        static readonly BuildingArt AlchemistArt = new BuildingArt
+        {
+            Name = "Alchemist", Width = 494, Height = 424, BodyLeft = 88, BodyRight = 432,
+            Floors = new[] { (245, 420, 276) }, // the open room under the gable; the rooms left of it are walled off
+            Solids = new[]
+            {
+                (88, 245, 276, 290),  // the ground floor's ceiling under the walled-off rooms
+                (232, 432, 96, 112),  // the gable room's ceiling, above its tie beam (only drawn)
+                (232, 245, 112, 276), // the gable room's walls
+                (420, 432, 112, 276),
+            },
+            Steps = new[] { StepArt.Crate(395) },
+            Cellar = new CellarArt { Left = 60, HatchLeft = 150, HatchRight = 230, Step = (160, 204, 112), DrawCrate = true },
+        };
+
+        static readonly BuildingArt MerchantArt = new BuildingArt
+        {
+            Name = "Merchant", Width = 512, Height = 466, BodyLeft = 115, BodyRight = 458,
+            Floors = new[] { (118, 455, 296) },
+            Solids = new[]
+            {
+                (118, 455, 164, 176), // the ceiling: the attic floor, too low to stand under
+                (112, 124, 176, 296), // the upper floor's walls
+                (440, 458, 176, 296),
+            },
+            Steps = new[] { StepArt.Crate(170) },
+        };
+
+        // The tower's front is its lower part; its top (Tower_Top) stays solid above it.
+        static readonly BuildingArt TowerArt = new BuildingArt
+        {
+            Name = "Tower", Width = 384, Height = 512, BodyLeft = 150, BodyRight = 380,
+            Floors = new[] { (176, 300, 308), (190, 330, 176), (192, 300, 112) }, // three broken floors
+            // A pile of fallen blocks, the step up to the first floor: stand on its top block (its top face, in perspective).
+            Steps = new[] { new StepArt { Sprite = RubblePath, Column = 245, TopRow = 6, Left = 32, Right = 72 } },
+            Solids = new[]
+            {
+                (160, 190, 0, 308),   // the walls, from the first floor up: the ground floor is open on both sides, so
+                (300, 330, 0, 308),   // there's headroom to jump onto the stair from anywhere
+                (190, 300, -12, 0),   // the ceiling under the top that stays
+            },
+        };
+
+        /// <summary>
+        /// The hub, a small settlement (docs/design/hub.md), drawn from art (tools/art/hub_scenery.json): the smithy and
+        /// the alchemist's house (each with a cellar), a shrine square with the rest point, the merchant's house and a
+        /// ruined tower with the veteran, in front of a far view of the ruins. Walk into a building and its front
+        /// fades. The exits and doors to the testing wings stay.
+        /// </summary>
         static void BuildHub(RoomBuild r)
         {
-            r.Shell(leftOpen: true, rightOpen: true);
+            // Where each building's image starts (its left edge).
+            const float smithy = 8f, alchemist = 22f, merchant = 61f, tower = 82f;
+            (float, float)[] cellars = { SmithyArt.CellarGap(smithy), AlchemistArt.CellarGap(alchemist) };
+            r.DrawShell = false; // the street art draws the floor; the hub's edges and ceiling are invisible
+            r.Shell(leftOpen: true, rightOpen: true, cellars);
             r.Exit(Side.Left, new RoomTransitionRequest(CombatWing, "from-hub"));
             r.Exit(Side.Right, new RoomTransitionRequest(EnemiesWing, "from-hub"));
-            r.Door(20f, new RoomTransitionRequest(MovementWing, "from-hub"));
-            r.Door(40f, new RoomTransitionRequest(WorldWing, "from-hub"));
+            string door = HubArtFolder + "/Props/WingDoor.png";
+            r.Door(5f, new RoomTransitionRequest(MovementWing, "from-hub"), door);
+            r.Door(40f, new RoomTransitionRequest(WorldWing, "from-hub"), door);
 
-            r.Spawn("start", 30f, isDefault: true);
-            r.RestPoint(30f, "start"); // the default respawn (GameSession) is this spot
+            r.Spawn("start", 50f, isDefault: true);
+            r.RestPoint(50f, "start", art: HubArtFolder + "/Props/Shrine.png"); // the default respawn (GameSession) is this spot
             r.Spawn("from-combat", 3f);
             r.Spawn("from-enemies", r.Width - 3f);
-            r.Spawn("from-movement", 20f);
+            r.Spawn("from-movement", 5f);
             r.Spawn("from-world", 40f);
 
-            r.Block("Ledge_Left", 8f, 13f, 2f, 2.5f, SandboxBuilder.PlatformColor);
-            r.Block("Ledge_Right", 47f, 52f, 2f, 2.5f, SandboxBuilder.PlatformColor);
+            r.Street(HubDepth, cellars);
+            r.Backdrop(HubArtFolder + "/Background/Valley_Far.png"); // a calm valley: the hub is the safe place
+
+            r.ArtBuilding(SmithyArt, smithy);
+            r.ArtBuilding(AlchemistArt, alchemist);
+            r.ArtBuilding(MerchantArt, merchant);
+            r.ArtBuilding(TowerArt, tower);
+
+            r.Npc("Blacksmith", "Harl, the smith", SmithyArt.X(smithy, 372), 0f, flip: true, new[] // at his anvil
+            {
+                "Bring me iron and coin, and I'll put an edge on whatever you carry.",
+                "That blade has seen use. Come back when you have something worth reforging.",
+            });
+            r.Npc("Alchemist", "Wenna, the alchemist", AlchemistArt.X(alchemist, 345), 0f, flip: true, new[] // at her cauldron
+            {
+                "Mind the vials. Most of them only glow when they're upset.",
+                "Your flasks could hold more. Find me what I need and I'll show you how.",
+            });
+            r.Npc("Merchant", "Oddo, the merchant", MerchantArt.X(merchant, 300), 0f, flip: true, new[] // behind his counter
+            {
+                "A traveller! Everything on my back is for sale. Except the back.",
+                "Keys, maps, curiosities. Coin first, questions after.",
+            });
+            r.Npc("Veteran", "Old Sevrin", TowerArt.X(tower, 90), 0f, flip: true, new[] // slumped by the tower, outside, clear of its front
+            {
+                "Another one come to fight the ruins? Sit, then. Or don't.",
+                "I knew a hundred ways to swing a sword. Much good it did any of us.",
+            });
+        }
+
+        /// <summary>
+        /// A walk-in building drawn from art (docs/design/hub.md). Its numbers are pixels of its front image, measured
+        /// from the art: columns from the image's left edge and rows from its top, as an image editor shows them. The
+        /// image's bottom edge stands on the street. Its interior image (same size) shows behind the front, which
+        /// fades while the player is inside the body.
+        /// </summary>
+        sealed class BuildingArt
+        {
+            /// <summary>Folder and file prefix: <c>&lt;Name&gt;/&lt;Name&gt;_Front.png</c>, <c>_Interior.png</c>, and optionally <c>_Top.png</c> (stays solid above the front) and <c>_Cellar.png</c>.</summary>
+            public string Name;
+            public int Width, Height;
+            /// <summary>The walk-in part, from wall to wall: being inside it (or within a unit of it) fades the front.</summary>
+            public int BodyLeft, BodyRight;
+            /// <summary>Jump-through floors: left, right and the row of their top.</summary>
+            public (int left, int right, int row)[] Floors = { };
+            /// <summary>Walls and ceilings: left, right, top row and bottom row.</summary>
+            public (int left, int right, int top, int bottom)[] Solids = { };
+            /// <summary>Props on the ground floor to climb on: the step up to a floor out of a jump's reach.</summary>
+            public StepArt[] Steps = { };
+            /// <summary>The basement, or null.</summary>
+            public CellarArt Cellar;
+
+            public float X(float left, float column) => left + column / PixelArtImporter.PixelsPerUnit;
+            public float Y(float row) => (Height - row) / PixelArtImporter.PixelsPerUnit;
+
+            /// <summary>The hole in the street floor that opens into the cellar, between its inner walls.</summary>
+            public (float, float) CellarGap(float left) =>
+                (X(left, Cellar.Left + CellarArt.InnerLeft), X(left, Cellar.Left + CellarArt.InnerRight));
+        }
+
+        /// <summary>
+        /// A prop to climb on, standing on a building's ground floor with its bottom centre at <see cref="Column"/> of
+        /// the front. Its top is a jump-through floor where the art's top surface is, in the prop's own pixels: you walk
+        /// past it and can stand on it.
+        /// </summary>
+        sealed class StepArt
+        {
+            public string Sprite;
+            public int Column;
+            /// <summary>The row of the surface you stand on, from the prop's top.</summary>
+            public int TopRow;
+            /// <summary>The surface's span in the prop's columns; Right 0 means the prop's full width.</summary>
+            public int Left, Right;
+
+            public static StepArt Crate(int column) => new StepArt { Sprite = CratePath, Column = column };
+        }
+
+        /// <summary>
+        /// A basement under a building, in pixels of its cellar image. Every cellar image is 400x176 with its inner walls
+        /// at columns 40 and 360 and its floor at row 152; its top edge sits just under the street.
+        /// </summary>
+        sealed class CellarArt
+        {
+            public const int Width = 400, Height = 176, InnerLeft = 40, InnerRight = 360, FloorRow = 152;
+            public const float Top = -0.5f; // the image's top edge, under the street floor
+
+            /// <summary>Where the cellar image's left edge is, in the front image's columns.</summary>
+            public int Left;
+            /// <summary>The jump-through hatch in the floor above, in cellar columns.</summary>
+            public int HatchLeft, HatchRight;
+            /// <summary>The way back up to the hatch: a block from the floor, in cellar pixels (left, right, top row).</summary>
+            public (int left, int right, int top) Step;
+            /// <summary>Draw a crate on the step (when the cellar image doesn't already have one there).</summary>
+            public bool DrawCrate;
+
+            public static float FloorY => Top - FloorRow / (float)PixelArtImporter.PixelsPerUnit;
         }
 
         /// <summary>The ability hub: a door per ability room. Wall jump, double jump and down slam get doors at 16, 22 and 28.</summary>
@@ -309,7 +517,7 @@ namespace ShatteredAge.EditorTools
         }
 
         static string BuildRoom(string name, float width, SandboxBuilder.SharedAssets shared,
-            RoomTransitionChannel channel, Action<RoomBuild> content, float height = RoomHeight)
+            RoomTransitionChannel channel, Action<RoomBuild> content, float height = RoomHeight, float depth = 2f)
         {
             string path = $"{RoomsFolder}/{name}.unity";
             Scene scene = OpenFreshScene(path, keepCamera: false, keepLight: true);
@@ -320,8 +528,8 @@ namespace ShatteredAge.EditorTools
             var room = root.AddComponent<Room>();
             var bounds = root.AddComponent<BoxCollider2D>();
             bounds.isTrigger = true;
-            bounds.offset = new Vector2(width * 0.5f, (height - 2f) * 0.5f); // y from -2 to height
-            bounds.size = new Vector2(width, height + 2f);
+            bounds.offset = new Vector2(width * 0.5f, (height - depth) * 0.5f); // y from -depth to height
+            bounds.size = new Vector2(width, height + depth);
             room.Bounds = bounds;
 
             var build = new RoomBuild(name, room, width, height, shared, channel);
@@ -344,6 +552,9 @@ namespace ShatteredAge.EditorTools
             var menuOpen = EnsureAsset<BoolEventChannel>(MenuOpenPath);
             var restMenuRequested = EnsureAsset<EventChannel>(RestMenuRequestedPath);
             var weaponChosen = EnsureAsset<WeaponChannel>(WeaponChosenPath);
+            var dialogue = EnsureAsset<DialogueChannel>(DialoguePath);
+            var dialogueUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(DialogueUxmlPath);
+            var promptUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(InteractPromptUxmlPath);
             PanelSettings panelSettings = EnsurePanelSettings();
             var restMenuUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(RestMenuUxmlPath);
             playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SandboxBuilder.PlayerPrefabPath);
@@ -434,6 +645,29 @@ namespace ShatteredAge.EditorTools
             restMenuSo.FindProperty("weaponChosen").objectReferenceValue = weaponChosen;
             restMenuSo.FindProperty("playerWeapons").objectReferenceValue = player.GetComponent<PlayerWeapons>();
             restMenuSo.ApplyModifiedPropertiesWithoutUndo();
+            // NPC dialogue (docs/design/hub.md): a box at the bottom of the screen.
+            var dialogueObject = new GameObject("DialogueBox");
+            var dialogueDocument = dialogueObject.AddComponent<UIDocument>();
+            dialogueDocument.panelSettings = panelSettings;
+            dialogueDocument.visualTreeAsset = dialogueUxml;
+            var dialogueBox = dialogueObject.AddComponent<DialogueBox>();
+            var dialogueSo = new SerializedObject(dialogueBox);
+            dialogueSo.FindProperty("document").objectReferenceValue = dialogueDocument;
+            dialogueSo.FindProperty("dialogue").objectReferenceValue = dialogue;
+            dialogueSo.ApplyModifiedPropertiesWithoutUndo();
+            // The prompt above whatever the player can use (a door, an NPC, the shrine): "E  Rest".
+            var promptObject = new GameObject("InteractPrompt");
+            var promptDocument = promptObject.AddComponent<UIDocument>();
+            promptDocument.panelSettings = panelSettings;
+            promptDocument.visualTreeAsset = promptUxml;
+            var prompt = promptObject.AddComponent<InteractPrompt>();
+            var promptSo = new SerializedObject(prompt);
+            promptSo.FindProperty("document").objectReferenceValue = promptDocument;
+            promptSo.FindProperty("interactor").objectReferenceValue = player.GetComponent<PlayerInteractor>();
+            promptSo.FindProperty("input").objectReferenceValue = player.GetComponent<PlayerInputReader>();
+            promptSo.FindProperty("menuOpen").objectReferenceValue = menuOpen;
+            promptSo.ApplyModifiedPropertiesWithoutUndo();
+
             var menuReader = restMenuObject.AddComponent<MenuInputReader>();
             var menuReaderSo = new SerializedObject(menuReader);
             menuReaderSo.FindProperty("restMenu").objectReferenceValue = restMenu;
@@ -563,6 +797,18 @@ namespace ShatteredAge.EditorTools
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
+        }
+
+        /// <summary>Jump-through floors (docs/design/world-elements.md): the movement settings treat OneWayPlatform as one-way.</summary>
+        static void EnsureMovementOneWayFloors()
+        {
+            var movement = AssetDatabase.LoadAssetAtPath<PlayerMovementSettings>(MovementSettingsPath);
+            if (movement == null) return;
+            int oneWay = LayerMask.GetMask("OneWayPlatform");
+            if ((movement.oneWayLayers.value & oneWay) != 0 && (movement.groundLayers.value & oneWay) != 0) return;
+            movement.oneWayLayers |= oneWay;
+            movement.groundLayers |= oneWay;
+            EditorUtility.SetDirty(movement);
         }
 
         static void AddMissingPlayerWeapons(List<WeaponDefinition> weapons, BoolEventChannel menuOpen)
@@ -1174,24 +1420,41 @@ namespace ShatteredAge.EditorTools
             public void Block(string name, float xMin, float xMax, float yMin, float yMax, Color color) =>
                 SandboxBuilder.Block(level, name, xMin, xMax, yMin, yMax, ground, shared.Square, color);
 
+            /// <summary>A solid block with no sprite, on the Ground layer: the art draws it.</summary>
+            public void Solid(Transform parent, string name, float xMin, float xMax, float yMin, float yMax)
+            {
+                var go = new GameObject(name) { layer = ground };
+                go.transform.SetParent(parent, false);
+                go.transform.position = new Vector3((xMin + xMax) * 0.5f, (yMin + yMax) * 0.5f, 0f);
+                go.AddComponent<BoxCollider2D>().size = new Vector2(xMax - xMin, yMax - yMin);
+            }
+
+            /// <summary>False: Shell's floor, walls and ceiling are colliders only (a room drawn from art).</summary>
+            public bool DrawShell { get; set; } = true;
+
+            void ShellBlock(string name, float xMin, float xMax, float yMin, float yMax)
+            {
+                if (DrawShell) Block(name, xMin, xMax, yMin, yMax, SandboxBuilder.GroundColor);
+                else Solid(level, name, xMin, xMax, yMin, yMax);
+            }
+
             /// <summary>
             /// Floor, ceiling and side walls. An open side has a gap at floor level for an exit.
             /// <paramref name="floorGaps"/> are (left, right) holes in the floor, in increasing order.
             /// </summary>
             public void Shell(bool leftOpen, bool rightOpen, params (float left, float right)[] floorGaps)
             {
-                Color c = SandboxBuilder.GroundColor;
                 float floorStart = 0f;
                 int part = 1;
                 foreach ((float left, float right) in floorGaps)
                 {
-                    Block("Floor_" + part++, floorStart, left, -2f, 0f, c);
+                    ShellBlock("Floor_" + part++, floorStart, left, -2f, 0f);
                     floorStart = right;
                 }
-                Block(floorGaps.Length == 0 ? "Floor" : "Floor_" + part, floorStart, Width, -2f, 0f, c);
-                Block("Ceiling", 0f, Width, Height - 1f, Height, c);
-                Block("Wall_Left", 0f, 1f, leftOpen ? ExitOpening : 0f, Height - 1f, c);
-                Block("Wall_Right", Width - 1f, Width, rightOpen ? ExitOpening : 0f, Height - 1f, c);
+                ShellBlock(floorGaps.Length == 0 ? "Floor" : "Floor_" + part, floorStart, Width, -2f, 0f);
+                ShellBlock("Ceiling", 0f, Width, Height - 1f, Height);
+                ShellBlock("Wall_Left", 0f, 1f, leftOpen ? ExitOpening : 0f, Height - 1f);
+                ShellBlock("Wall_Right", Width - 1f, Width, rightOpen ? ExitOpening : 0f, Height - 1f);
 
                 // Invisible stoppers past an open edge, so the player can't walk off the room's end.
                 if (leftOpen) Stopper("Stopper_Left", -1f);
@@ -1215,7 +1478,8 @@ namespace ShatteredAge.EditorTools
                 go.AddComponent<RoomExit>().Configure(channel, to, new Vector2(0.5f, ExitOpening), LayerMask.GetMask("Player"));
             }
 
-            public void Door(float x, RoomTransitionRequest to)
+            /// <summary>A door at <paramref name="x"/>: a graybox block, or the sprite at <paramref name="art"/> standing on the floor.</summary>
+            public void Door(float x, RoomTransitionRequest to, string art = null)
             {
                 var go = new GameObject("Door_to_" + to.Room) { layer = LayerMask.NameToLayer("Interactable") };
                 go.transform.SetParent(level, false);
@@ -1224,8 +1488,9 @@ namespace ShatteredAge.EditorTools
                 trigger.isTrigger = true;
                 trigger.size = new Vector2(2f, 3f);
                 trigger.offset = new Vector2(0f, 1.5f);
-                go.AddComponent<Door>().Configure(channel, to);
+                go.AddComponent<Door>().Configure(channel, to, RoomLabel(to.Room));
 
+                if (ArtSprite("Visual", go.transform, art, Vector2.zero, "Midground", -1) != null) return;
                 var sprite = new GameObject("Visual").AddComponent<SpriteRenderer>();
                 sprite.transform.SetParent(go.transform, false);
                 sprite.transform.localPosition = new Vector3(0f, 1.5f, 0f);
@@ -1234,6 +1499,49 @@ namespace ShatteredAge.EditorTools
                 sprite.color = DoorColor;
                 sprite.sortingLayerName = "Midground";
                 sprite.sortingOrder = -1;
+            }
+
+            /// <summary>
+            /// A sprite from <paramref name="path"/> under <paramref name="parent"/> at <paramref name="localPosition"/>
+            /// (art pivots at its bottom centre), or null when the path is null or the sprite isn't there.
+            /// </summary>
+            public SpriteRenderer ArtSprite(string name, Transform parent, string path, Vector2 localPosition, string sortingLayer, int order)
+            {
+                Sprite art = path != null ? AssetDatabase.LoadAssetAtPath<Sprite>(path) : null;
+                if (art == null)
+                {
+                    if (path != null) Debug.LogWarning($"[TestingGroundBuilder] No sprite at {path}; run tools/art/build_scenery.py.");
+                    return null;
+                }
+                var sprite = new GameObject(name).AddComponent<SpriteRenderer>();
+                sprite.transform.SetParent(parent, false);
+                sprite.transform.localPosition = localPosition;
+                sprite.sprite = art;
+                sprite.sortingLayerName = sortingLayer;
+                sprite.sortingOrder = order;
+                return sprite;
+            }
+
+            /// <summary>A sprite tiled over a rectangle, with no collider.</summary>
+            public SpriteRenderer TiledArt(string name, Transform parent, string path, float xMin, float xMax, float yMin, float yMax,
+                string sortingLayer, int order)
+            {
+                Sprite art = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (art == null)
+                {
+                    Debug.LogWarning($"[TestingGroundBuilder] No sprite at {path}; run tools/art/build_scenery.py.");
+                    return Panel(name, parent, xMin, xMax, yMin, yMax, SandboxBuilder.GroundColor, sortingLayer, order);
+                }
+                var sprite = new GameObject(name).AddComponent<SpriteRenderer>();
+                sprite.transform.SetParent(parent, false);
+                // Art pivots at its bottom centre, and a tiled sprite grows around its pivot.
+                sprite.transform.position = new Vector3((xMin + xMax) * 0.5f, yMin, 0f);
+                sprite.sprite = art;
+                sprite.drawMode = SpriteDrawMode.Tiled;
+                sprite.size = new Vector2(xMax - xMin, yMax - yMin);
+                sprite.sortingLayerName = sortingLayer;
+                sprite.sortingOrder = order;
+                return sprite;
             }
 
             /// <summary>A spawn point with feet at (x, floor), the floor being y = 0 unless given.</summary>
@@ -1248,8 +1556,11 @@ namespace ShatteredAge.EditorTools
                 if (isDefault) DefaultSpawn = spawn;
             }
 
-            /// <summary>A rest point standing on <paramref name="floor"/> at the spawn point <paramref name="spawnId"/> (create the spawn first).</summary>
-            public void RestPoint(float x, string spawnId, float floor = 0f)
+            /// <summary>
+            /// A rest point standing on <paramref name="floor"/> at the spawn point <paramref name="spawnId"/> (create the
+            /// spawn first): a graybox pillar, or the sprite at <paramref name="art"/>.
+            /// </summary>
+            public void RestPoint(float x, string spawnId, float floor = 0f, string art = null)
             {
                 var go = new GameObject("RestPoint") { layer = LayerMask.NameToLayer("Interactable") };
                 go.transform.SetParent(level, false);
@@ -1262,6 +1573,7 @@ namespace ShatteredAge.EditorTools
                 restPoint.SpawnPoint = spawns[spawnId];
                 restPoint.RestMenuRequested = AssetDatabase.LoadAssetAtPath<EventChannel>(RestMenuRequestedPath);
 
+                if (ArtSprite("Visual", go.transform, art, Vector2.zero, "Midground", -1) != null) return;
                 var sprite = new GameObject("Visual").AddComponent<SpriteRenderer>();
                 sprite.transform.SetParent(go.transform, false);
                 sprite.transform.localPosition = new Vector3(0f, 1.25f, 0f);
@@ -1299,6 +1611,228 @@ namespace ShatteredAge.EditorTools
             {
                 Block($"Pit_Bottom_{left:0}", left, right, -2f, -1.5f, SandboxBuilder.GroundColor);
                 Hazard($"Spikes_Pit_{left:0}", left, right, -1.5f, -1f);
+            }
+
+            /// <summary>
+            /// The street drawn from art across the room: earth from <paramref name="depth"/> up to a strip of cobbles
+            /// on top, which leaves out the <paramref name="cellars"/> (Shell's floor gaps): their buildings draw the floor
+            /// over them.
+            /// </summary>
+            public void Street(float depth, params (float left, float right)[] cellars)
+            {
+                var root = new GameObject("Street").transform;
+                root.SetParent(level, false);
+                TiledArt("Earth", root, StreetFillPath, 0f, Width, -depth, -StreetTop, "Midground", 0);
+                float start = 0f;
+                int part = 0;
+                foreach ((float left, float right) in cellars)
+                {
+                    TiledArt("Cobbles_" + part++, root, StreetTopPath, start, left, -StreetTop, 0f, "Midground", 2);
+                    start = right;
+                }
+                TiledArt("Cobbles_" + part, root, StreetTopPath, start, Width, -StreetTop, 0f, "Midground", 2);
+            }
+
+            /// <summary>
+            /// The far view behind the room, at the back of the Background sorting layer: the art at
+            /// <paramref name="path"/> shown at twice its size. It drifts slightly against the camera sideways and rises
+            /// half as far as the camera does (<see cref="ParallaxLayer"/>), so it stays behind the town when the camera
+            /// climbs. Its top and bottom colours carry on past its edges.
+            /// </summary>
+            public void Backdrop(string path)
+            {
+                const int scale = 2;
+                // Its bottom edge under the camera's centre: with the camera low over the street, the view shows the
+                // art from its sky down to the horizon, and the street hides the rest.
+                const float belowCamera = 4.17f;
+                var go = new GameObject("Backdrop");
+                go.transform.SetParent(level, false);
+                go.transform.position = new Vector3(Width * 0.5f, 2.5f, 0f); // where the camera sits over the street
+                go.AddComponent<ParallaxLayer>().Configure(new Vector2(0.95f, 0.5f), (float)scale / PixelArtImporter.PixelsPerUnit);
+                SpriteRenderer image = ArtSprite("Image", go.transform, path, new Vector2(0f, -belowCamera), "Background", -100);
+                if (image == null) return;
+                image.transform.localScale = new Vector3(scale, scale, 1f);
+                Vector2 size = image.sprite.bounds.size * scale;
+                float top = size.y - belowCamera, width = size.x;
+                SpriteRenderer above = Panel("Above", go.transform, 0f, width, 0f, 8f, SkyTopColor, "Background", -101);
+                above.transform.localPosition = new Vector3(0f, top + 4f, 0f);
+                SpriteRenderer below = Panel("Below", go.transform, 0f, width, 0f, 8f, SkyBottomColor, "Background", -101);
+                below.transform.localPosition = new Vector3(0f, -belowCamera - 4f, 0f);
+            }
+
+            /// <summary>A sprite with no collider on <paramref name="sortingLayer"/>.</summary>
+            public SpriteRenderer Panel(string name, Transform parent, float xMin, float xMax, float yMin, float yMax, Color color,
+                string sortingLayer, int order = 0)
+            {
+                var sprite = new GameObject(name).AddComponent<SpriteRenderer>();
+                sprite.transform.SetParent(parent, false);
+                sprite.transform.position = new Vector3((xMin + xMax) * 0.5f, (yMin + yMax) * 0.5f, 0f);
+                sprite.transform.localScale = new Vector3(xMax - xMin, yMax - yMin, 1f);
+                sprite.sprite = shared.Square;
+                sprite.color = color;
+                sprite.sortingLayerName = sortingLayer;
+                sprite.sortingOrder = order;
+                return sprite;
+            }
+
+            /// <summary>
+            /// A jump-through floor (OneWayPlatform layer): stood on from above, jumped up through, dropped through with
+            /// Down + Jump. One row of the sprite at <paramref name="art"/> is tiled along its top (the art's top edge is the
+            /// surface); with none, the art behind it draws it.
+            /// </summary>
+            public void OneWayFloor(string name, Transform parent, float xMin, float xMax, float top, string art)
+            {
+                var size = new Vector2(xMax - xMin, 0.5f);
+                var go = new GameObject(name) { layer = LayerMask.NameToLayer("OneWayPlatform") };
+                go.transform.SetParent(parent, false);
+                go.transform.position = new Vector3((xMin + xMax) * 0.5f, top - 0.25f, 0f);
+                var box = go.AddComponent<BoxCollider2D>();
+                box.size = size;
+                box.usedByEffector = true;
+                var effector = go.AddComponent<PlatformEffector2D>();
+                effector.useOneWay = true;
+                effector.surfaceArc = 160f;
+                effector.useSideFriction = false;
+                effector.useSideBounce = false;
+                if (art != null) TiledArt(name + "_Art", go.transform, art, xMin, xMax, top - SpriteHeight(art, 0.5f), top, "Midground", 2);
+            }
+
+            /// <summary>
+            /// A walk-in building drawn from art (<see cref="BuildingArt"/>), its image's left edge at <paramref name="left"/>:
+            /// the front, which fades while the player is in the body; the interior behind it; the top above it, which
+            /// stays; its jump-through floors, walls, ceilings and crate steps; and its cellar.
+            /// </summary>
+            public void ArtBuilding(BuildingArt art, float left)
+            {
+                var root = new GameObject(art.Name).transform;
+                root.SetParent(level, false);
+                root.position = new Vector3(left, 0f, 0f);
+                string files = $"{HubArtFolder}/{art.Name}/{art.Name}";
+                var centre = new Vector2(art.Width * 0.5f / PixelArtImporter.PixelsPerUnit, 0f);
+                var front = new List<SpriteRenderer>();
+                SpriteRenderer frontSprite = ArtSprite("Front", root, files + "_Front.png", centre, "Foreground", 0);
+                if (frontSprite != null) front.Add(frontSprite);
+                ArtSprite("Interior", root, files + "_Interior.png", centre, "Background", 0);
+                if (AssetDatabase.LoadAssetAtPath<Sprite>(files + "_Top.png") != null)
+                    ArtSprite("Top", root, files + "_Top.png", centre + new Vector2(0f, art.Y(0)), "Foreground", 0);
+
+                int part = 0;
+                foreach ((int l, int r, int row) in art.Floors)
+                    OneWayFloor("Floor_" + part++, root, art.X(left, l), art.X(left, r), art.Y(row), null);
+                part = 0;
+                foreach ((int l, int r, int top, int bottom) in art.Solids)
+                    Solid(root, "Solid_" + part++, art.X(left, l), art.X(left, r), art.Y(bottom), art.Y(top));
+                foreach (StepArt step in art.Steps)
+                    Step(root, step, art.X(left, step.Column), 0f);
+
+                float bottomY = 0f;
+                if (art.Cellar != null)
+                {
+                    bottomY = CellarArt.FloorY - 0.5f;
+                    front.Add(Cellar(art, left, root, files + "_Cellar.png"));
+                }
+
+                // The front starts fading a unit before the walls, so it's gone by the time the player is inside.
+                const float approach = 1f;
+                float xMin = art.X(left, art.BodyLeft) - approach, xMax = art.X(left, art.BodyRight) + approach, topY = art.Y(0);
+                var cutaway = root.gameObject.AddComponent<BuildingCutaway>();
+                cutaway.Configure(new Vector2((xMin + xMax) * 0.5f - left, (bottomY + topY) * 0.5f), new Vector2(xMax - xMin, topY - bottomY),
+                    LayerMask.GetMask("Player"), front);
+            }
+
+            /// <summary>
+            /// A building's cellar (<see cref="CellarArt"/>): its image under the street, the floor over it with the
+            /// hatch, its walls and floor, and the step back up. Returns the earth drawn over it from outside, which
+            /// fades with the building's front.
+            /// </summary>
+            SpriteRenderer Cellar(BuildingArt art, float left, Transform root, string path)
+            {
+                CellarArt cellar = art.Cellar;
+                float X(int column) => art.X(left, cellar.Left + column);
+                float Y(int row) => CellarArt.Top - row / (float)PixelArtImporter.PixelsPerUnit;
+                float imageLeft = X(0), imageRight = X(CellarArt.Width), bottom = Y(CellarArt.Height), floor = CellarArt.FloorY;
+                ArtSprite("Cellar", root, path, new Vector2((imageLeft + imageRight) * 0.5f - left, bottom), "Midground", 1);
+
+                // The floor above it: cobbles, with a wooden hatch.
+                float gapLeft = X(CellarArt.InnerLeft), gapRight = X(CellarArt.InnerRight);
+                float hatchLeft = X(cellar.HatchLeft), hatchRight = X(cellar.HatchRight);
+                if (hatchLeft > gapLeft)
+                {
+                    Solid(root, "Floor_OverCellar_Left", gapLeft, hatchLeft, -0.5f, 0f);
+                    TiledArt("Cobbles_OverCellar_Left", root, StreetTopPath, gapLeft, hatchLeft, -StreetTop, 0f, "Midground", 2);
+                }
+                if (hatchRight < gapRight)
+                {
+                    Solid(root, "Floor_OverCellar_Right", hatchRight, gapRight, -0.5f, 0f);
+                    TiledArt("Cobbles_OverCellar_Right", root, StreetTopPath, hatchRight, gapRight, -StreetTop, 0f, "Midground", 2);
+                }
+                OneWayFloor("Hatch", root, hatchLeft, hatchRight, 0f, WoodTopPath);
+
+                // Its walls and floor, and the step back up to the hatch.
+                Solid(root, "Cellar_Wall_Left", imageLeft, gapLeft, floor, -0.5f);
+                Solid(root, "Cellar_Wall_Right", gapRight, imageRight, floor, -0.5f);
+                Solid(root, "Cellar_Floor", imageLeft, imageRight, floor - 0.5f, floor);
+                (int stepLeft, int stepRight, int stepTop) = cellar.Step;
+                Solid(root, "Cellar_Step", X(stepLeft), X(stepRight), floor, Y(stepTop));
+                if (cellar.DrawCrate)
+                    ArtSprite("Cellar_Crate", root, CratePath, new Vector2((X(stepLeft) + X(stepRight)) * 0.5f - left, floor), "Midground", 3);
+
+                // From outside it's earth like the rest of the ground.
+                return TiledArt("Earth_OverCellar", root, StreetFillPath, imageLeft, imageRight, bottom, -StreetTop, "Foreground", 0);
+            }
+
+            /// <summary>
+            /// A prop to climb on (<see cref="StepArt"/>) standing at (<paramref name="x"/>, <paramref name="floor"/>). Its
+            /// top surface is a jump-through floor, so the player walks past it but can stand on it: a solid crate in a
+            /// doorway, hidden by the front until it fades, felt like an invisible wall.
+            /// </summary>
+            public void Step(Transform parent, StepArt step, float x, float floor)
+            {
+                Sprite art = AssetDatabase.LoadAssetAtPath<Sprite>(step.Sprite);
+                if (art == null)
+                {
+                    Debug.LogWarning($"[TestingGroundBuilder] No sprite at {step.Sprite}; run tools/art/build_scenery.py.");
+                    return;
+                }
+                const float ppu = PixelArtImporter.PixelsPerUnit;
+                float width = art.rect.width, height = art.rect.height, artLeft = x - width * 0.5f / ppu;
+                float right = step.Right > 0 ? step.Right : width;
+                OneWayFloor("Step", parent, artLeft + step.Left / ppu, artLeft + right / ppu, floor + (height - step.TopRow) / ppu, null);
+                ArtSprite("Step_Art", parent, step.Sprite, new Vector2(x, floor) - (Vector2)parent.position, "Midground", 3);
+            }
+
+            /// <summary>
+            /// A townsperson (docs/design/hub.md) standing at <paramref name="x"/>, <paramref name="floor"/>: an Interact
+            /// trigger with an <see cref="Npc"/> that greets on the dialogue channel, and their animated sprite (the
+            /// <c>Art/Characters/&lt;art&gt;/</c> controller, idle state) facing left when <paramref name="flip"/>.
+            /// </summary>
+            public void Npc(string art, string displayName, float x, float floor, bool flip, string[] lines)
+            {
+                var go = new GameObject("Npc_" + art) { layer = LayerMask.NameToLayer("Interactable") };
+                go.transform.SetParent(actors, false);
+                go.transform.position = new Vector3(x, floor, 0f);
+                var trigger = go.AddComponent<BoxCollider2D>();
+                trigger.isTrigger = true;
+                trigger.size = new Vector2(2f, 2.5f);
+                trigger.offset = new Vector2(0f, 1.25f);
+                go.AddComponent<global::ShatteredAge.World.Npc>().Configure(displayName, lines,
+                    AssetDatabase.LoadAssetAtPath<DialogueChannel>(DialoguePath));
+
+                var sprite = new GameObject("Sprite").AddComponent<SpriteRenderer>();
+                sprite.transform.SetParent(go.transform, false);
+                sprite.sortingLayerName = "Characters";
+                sprite.flipX = flip;
+                sprite.sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{CharactersFolder}/{art}/Frames/idle/idle_00.png");
+                var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>($"{CharactersFolder}/{art}/Animations/{art}.controller");
+                if (controller != null) sprite.gameObject.AddComponent<Animator>().runtimeAnimatorController = controller;
+                if (sprite.sprite == null)
+                {
+                    // No art yet: a placeholder block the size of a person.
+                    sprite.sprite = shared.Square;
+                    sprite.color = new Color(0.7f, 0.62f, 0.5f);
+                    sprite.transform.localPosition = new Vector3(0f, 0.95f, 0f);
+                    sprite.transform.localScale = new Vector3(0.8f, 1.9f, 1f);
+                }
             }
 
             /// <summary>Scenery with no collider, behind everything (the Background sorting layer).</summary>

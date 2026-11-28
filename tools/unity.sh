@@ -4,7 +4,9 @@
 #   tools/unity.sh check                         open, import, compile, quit; print compile errors
 #   tools/unity.sh exec <Namespace.Class.Method>  run a static editor method, then quit
 #   tools/unity.sh test [PlayMode|EditMode]      run tests and print a summary (default PlayMode)
-#   tools/unity.sh shot [scene] [out.png]        render a scene overview + main camera view to PNG
+#   tools/unity.sh shot [scene] [out.png] [-views "x,y;..."] [-hide "Front,..."]
+#                                                render a scene overview + main camera view to PNG, plus 1280x720
+#                                                close-ups at the game's scale centred on each -views spot
 #
 # Logs go to Logs/batch/. Set UNITY_EDITOR to override the editor path.
 set -uo pipefail
@@ -85,8 +87,9 @@ EOF
     scene="${1:-Assets/_Project/Scenes/Sandbox/MovementSandbox.unity}"
     out="${2:-$LOGDIR/scene.png}"
     log="$LOGDIR/shot.log"
+    shift $(( $# < 2 ? $# : 2 ))
     run_unity "$log" -executeMethod ShatteredAge.EditorTools.BatchTools.CaptureScene -quit \
-      -scene "$scene" -out "$(cygpath -w "$out")"; code=$?
+      -scene "$scene" -out "$(cygpath -w "$out")" "$@"; code=$?
     report_log "$log"
     [ $code -eq 0 ] && echo "shot: $out" || echo "shot: FAILED (exit $code) - see $log"
     exit $code ;;

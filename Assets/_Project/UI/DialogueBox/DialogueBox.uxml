@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="DialogueBox.uss" />
+    <ui:VisualElement name="dialogueBox" class="dialogue-box dialogue-box--hidden" picking-mode="Ignore">
+        <ui:VisualElement name="panel" class="dialogue-box__panel">
+            <ui:Label name="speaker" class="dialogue-box__speaker" text="Speaker" />
+            <ui:Label name="text" class="dialogue-box__text" text="..." />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

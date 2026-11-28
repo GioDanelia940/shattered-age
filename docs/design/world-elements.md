@@ -2,6 +2,11 @@
 
 Platforms, hazards and secrets: the pieces rooms are built from. The user decided the platform rules and the breakable-wall rule on 2026-11-27. Hazards and rest points are in `core-loop.md`.
 
+## Jump-through floors (decided 2026-11-28 for the hub's buildings)
+
+- One-way platforms: you jump up through them from below and land on top. Down + Jump drops you through.
+- Used for building floors and basement hatches, and reusable anywhere in the world.
+
 ## Moving platforms (built 2026-11-27)
 
 `MovingPlatform`, in the testing ground's world wing: a ferry across an 8-unit spiked pit, and a lift out of a spiked shaft.

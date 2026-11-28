@@ -62,6 +62,8 @@ namespace ShatteredAge.Player
         readonly List<RaycastHit2D> groundHits = new List<RaycastHit2D>(4);
         int groundHitCount;
         Vector2 carriedVelocity; // added to the body's velocity last step (see CarriedVelocity)
+        readonly List<Collider2D> droppingThrough = new List<Collider2D>(2); // one-way floors being dropped through
+        float dropTimer;
         readonly List<RaycastHit2D> wallHits = new List<RaycastHit2D>(4);
         float wallCoyoteTimer; // a wall jump still works this long after leaving a wall
         int wallCoyoteSide;
@@ -185,6 +187,7 @@ namespace ShatteredAge.Player
             Vector2 v = body.linearVelocity;
             controlLockTimer -= dt;
             horizontalLockTimer -= dt;
+            UpdateDropThrough(dt);
 
             if (IsOverridden)
             {
@@ -325,7 +328,15 @@ namespace ShatteredAge.Player
             jumpPressedSinceLastStep = false;
             bool free = !IsControlLocked;
 
-            if (wantsJump && free && (IsGrounded || coyoteTimer > 0f))
+            if (wantsJump && free && IsGrounded && MoveInput.y <= -settings.dropThroughInput && TryDropThrough())
+            {
+                // Down + Jump on a one-way floor: drop through it instead of jumping.
+                v.y = Mathf.Min(v.y, -settings.dropThroughSpeed);
+                IsGrounded = false;
+                coyoteTimer = 0f;
+                jumpBufferTimer = 0f;
+            }
+            else if (wantsJump && free && (IsGrounded || coyoteTimer > 0f))
             {
                 v.y = settings.JumpVelocity;
                 IsGrounded = false;
@@ -395,7 +406,7 @@ namespace ShatteredAge.Player
         bool TouchingWall(int side)
         {
             var filter = new ContactFilter2D { useTriggers = false };
-            filter.SetLayerMask(settings.groundLayers);
+            filter.SetLayerMask(settings.groundLayers & ~settings.oneWayLayers); // a floor's edge is never a wall
             int count = bodyCollider.Cast(Vector2.right * side, filter, wallHits, settings.wallCheckDistance);
             for (int i = 0; i < count; i++)
                 if (Mathf.Abs(wallHits[i].normal.x) > 0.9f) return true;
@@ -407,8 +418,54 @@ namespace ShatteredAge.Player
             var filter = new ContactFilter2D { useTriggers = false };
             filter.SetLayerMask(settings.groundLayers);
             filter.SetNormalAngle(90f - settings.maxGroundAngle, 90f + settings.maxGroundAngle);
-            groundHitCount = bodyCollider.Cast(Vector2.down, filter, groundHits, settings.groundCheckDistance);
-            return groundHitCount > 0;
+            int count = bodyCollider.Cast(Vector2.down, filter, groundHits, settings.groundCheckDistance);
+
+            // A one-way floor only counts when the feet are on top of it: not while rising or dropping through it.
+            float feet = bodyCollider.bounds.min.y;
+            int kept = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Collider2D floor = groundHits[i].collider;
+                if (IsOneWay(floor) && (droppingThrough.Contains(floor) || floor.bounds.max.y > feet + settings.groundCheckDistance))
+                    continue;
+                groundHits[kept++] = groundHits[i];
+            }
+            groundHitCount = kept;
+            return kept > 0;
+        }
+
+        bool IsOneWay(Collider2D c) => c != null && (settings.oneWayLayers.value & (1 << c.gameObject.layer)) != 0;
+
+        /// <summary>Starts dropping through the one-way floors underfoot. Refused when any solid ground is underfoot too.</summary>
+        bool TryDropThrough()
+        {
+            if (groundHitCount == 0) return false;
+            for (int i = 0; i < groundHitCount; i++)
+                if (!IsOneWay(groundHits[i].collider)) return false;
+            for (int i = 0; i < groundHitCount; i++)
+            {
+                Collider2D floor = groundHits[i].collider;
+                if (droppingThrough.Contains(floor)) continue;
+                Physics2D.IgnoreCollision(bodyCollider, floor, true);
+                droppingThrough.Add(floor);
+            }
+            dropTimer = settings.dropThroughSeconds;
+            return true;
+        }
+
+        /// <summary>Stops ignoring dropped-through floors once the time is up and the body is clear of them.</summary>
+        void UpdateDropThrough(float dt)
+        {
+            if (droppingThrough.Count == 0) return;
+            dropTimer -= dt;
+            if (dropTimer > 0f) return;
+            for (int i = droppingThrough.Count - 1; i >= 0; i--)
+            {
+                Collider2D floor = droppingThrough[i];
+                if (floor != null && bodyCollider.bounds.Intersects(floor.bounds)) continue; // still inside it
+                if (floor != null) Physics2D.IgnoreCollision(bodyCollider, floor, false);
+                droppingThrough.RemoveAt(i);
+            }
         }
 
         void SetFacing(int direction)

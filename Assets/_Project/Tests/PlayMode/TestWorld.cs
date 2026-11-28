@@ -47,6 +47,7 @@ namespace ShatteredAge.Tests
         public readonly int InteractableLayer;
         public readonly int HazardLayer;
         public readonly int EnemyHitboxLayer;
+        public readonly int OneWayLayer;
         public readonly PlayerMovementSettings Movement;
         public readonly WeaponDefinition Attack;
         public readonly PlayerHealingSettings Healing;
@@ -75,11 +76,13 @@ namespace ShatteredAge.Tests
             InteractableLayer = LayerMask.NameToLayer("Interactable");
             HazardLayer = LayerMask.NameToLayer("Hazard");
             EnemyHitboxLayer = LayerMask.NameToLayer("EnemyHitbox");
+            OneWayLayer = LayerMask.NameToLayer("OneWayPlatform");
             Assert.That(GroundLayer >= 0 && PlayerLayer >= 0 && EnemyLayer >= 0 && InteractableLayer >= 0 && HazardLayer >= 0,
                 "Ground/Player/Enemy/Interactable/Hazard layers missing from Tags and Layers.");
 
             Movement = Track(ScriptableObject.CreateInstance<PlayerMovementSettings>());
-            Movement.groundLayers = 1 << GroundLayer;
+            Movement.groundLayers = (1 << GroundLayer) | (1 << OneWayLayer);
+            Movement.oneWayLayers = 1 << OneWayLayer;
             Attack = Track(ScriptableObject.CreateInstance<WeaponDefinition>());
             Attack.targetLayers = (1 << EnemyLayer) | (1 << EnemyHitboxLayer); // enemies and their shots
             Healing = Track(ScriptableObject.CreateInstance<PlayerHealingSettings>());
@@ -336,6 +339,22 @@ namespace ShatteredAge.Tests
             shooter.Fired += fired => Track(fired.gameObject);
             go.SetActive(true);
             return shooter;
+        }
+
+        /// <summary>A jump-through floor (OneWayPlatform layer, PlatformEffector2D) centred on <paramref name="centre"/>.</summary>
+        public GameObject CreateOneWayPlatform(Vector2 centre, Vector2 size)
+        {
+            var go = Track(new GameObject("TestOneWayFloor") { layer = OneWayLayer });
+            go.transform.position = centre;
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = size;
+            box.usedByEffector = true;
+            var effector = go.AddComponent<PlatformEffector2D>();
+            effector.useOneWay = true;
+            effector.surfaceArc = 160f;
+            effector.useSideFriction = false;
+            effector.useSideBounce = false;
+            return go;
         }
 
         /// <summary>A solid moving platform (Ground layer) centred on <paramref name="centre"/>, shuttling by <paramref name="travel"/>.</summary>

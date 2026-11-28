@@ -1,0 +1,33 @@
+/* Sits centred above its target: the script sets left and top to the point above the target's trigger. */
+.interact-prompt {
+    position: absolute;
+    flex-direction: row;
+    align-items: center;
+    translate: -50% -100%;
+    padding: 4px 10px 4px 4px;
+    background-color: rgba(20, 22, 31, 0.85);
+    border-width: 2px;
+    border-color: rgb(90, 99, 120);
+    border-radius: 6px;
+}
+
+.interact-prompt--hidden {
+    display: none;
+}
+
+.interact-prompt__key {
+    min-width: 26px;
+    padding: 0 6px;
+    margin-right: 8px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(20, 22, 31);
+    background-color: rgb(224, 182, 90);
+    border-radius: 4px;
+}
+
+.interact-prompt__action {
+    font-size: 18px;
+    color: rgb(232, 226, 212);
+}

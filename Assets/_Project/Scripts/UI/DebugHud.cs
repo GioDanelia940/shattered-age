@@ -73,8 +73,11 @@ namespace ShatteredAge.UI
 
             if (showControls)
             {
-                GUI.Label(new Rect(24, y, 1100, 24),
-                    "Move: A/D or arrows   Jump: K or Space   Attack: J (hold W/S to aim; hold J to charge)   Dash: Shift (+Down in the air: slam)   Parry: L (hold to block)   Shoot: I   Interact: E   Heal: Q",
+                // Two lines: one line ran off the 1280-wide screen and hid Interact.
+                GUI.Label(new Rect(24, y, 1200, 24),
+                    "Move: A/D or arrows   Jump: K or Space (Down + Jump drops through floors)   Interact: E   Heal: Q", small);
+                GUI.Label(new Rect(24, y + 24f, 1200, 24),
+                    "Attack: J (hold W/S to aim; hold J to charge)   Dash: Shift (+Down in the air: slam)   Parry: L (hold to block)   Shoot: I",
                     small);
             }
         }

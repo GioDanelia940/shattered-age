@@ -15,7 +15,7 @@
   - That makes 48 px per unit. The player stays 2 units tall, and the view stays 15 units tall, so rooms and jumps don't change.
   - It scales exactly to 1440p (2×) and 4K (3×). At 1080p it's 1.5×, which needs a pixel-art-aware upscale.
   - Technical setup: D17, which replaces the earlier 640×360 plan (D15).
-- **Mood** (the user's choice): dark, with warm light. Muted, desaturated colours and deep shadows, lit by warm glows such as fire, embers and relics. Heavy atmosphere and strong silhouettes.
+- **Mood** (the user's choice, revised 2026-11-28): mid-tone. Not as dark as Blasphemous, not colourful either: moderately muted colours at medium brightness, with warm light from fire, embers and relics. The earlier "dark, with warm light" read too dark. Strong silhouettes stay.
 - **Setting** (the user's choice): the ruins of a fallen age. A great civilisation broke apart long ago, leaving shattered stone, strange old machinery or magic, and nature taking over. Its details (who they were, what shattered them) are still open.
 
 ## Animation (the user's choice, 2026-11-28)
@@ -44,6 +44,24 @@
 The hero's clips, which play in the game:
 - idle, run start, run, jump rise, fall, land, dash, hurt, death and heal;
 - still to make: wall slide (shows the fall for now), the down slam, and all attacks (with the weapons).
+
+**Scenery** (the hub, 2026-11-28):
+1. Generate in PixelLab:
+   - building fronts as whole images on a flat background (Pixen, up to 512 per side, about 10 by 10 units);
+   - each interior by editing its front into a cutaway (the pro edit tool keeps the outline and the floor beams in place);
+   - cellars, props, the far background (Pixen);
+   - street tiles (the side-scroller tileset tool, 32 px tiles).
+2. List each image in `tools/art/hub_scenery.json`: its job, crop, background keying, smoke to erase, and the mask (an interior keeps only the pixels inside its front).
+   - The builder treats the top edge of a surface tile (the street, the hatch) as the ground. Edge tiles from the tileset tool have empty rows above their surface, so crop those off, or everything hovers above the drawn ground. Crop down to the first fully opaque row: a row with gaps still shows the background under whatever stands there.
+   - Key out a flat background with a tight tolerance. A loose one follows dark outlines into the art and cuts holes in it. The script warns when the key takes pixels that don't look like background.
+3. Run `python tools/art/build_scenery.py tools/art/hub_scenery.json`. It writes the sprites into `Assets/_Project/Art/Environment/Hub/` and a preview sheet into `Logs/art-preview/hub_scenery/`.
+4. Measure each building's walls, floors and ceilings in pixels of its art. Enter them in its `BuildingArt` in `TestingGroundBuilder`, then rebuild the testing ground. The colliders come from those numbers, so they match the drawing.
+
+Where this differs from the proposed style guide below:
+- The generated buildings have dark outlines. The guide proposes no outlines for environments.
+- The far background is shown at twice its size (2 screen pixels per art pixel), because one image can't cover the screen at native size. It sits far back, so the chunkier pixels read as distance.
+
+The team should look at both when they review the style.
 
 ## The hero (the user's brief, 2026-11-28)
 

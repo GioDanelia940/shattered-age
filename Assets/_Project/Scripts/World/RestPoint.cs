@@ -34,6 +34,8 @@ namespace ShatteredAge.World
             set => restMenuRequested = value;
         }
 
+        public string Prompt => "Rest";
+
         public void Interact(GameObject interactor)
         {
             GameSession session = GameSession.Current;

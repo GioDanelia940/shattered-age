@@ -39,9 +39,10 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `RoomLoader` (Core scene): handles transition requests. It freezes the player (Rigidbody2D constraints), fades out, unloads the old room, loads the new one additively and makes it the active scene, then places the player, re-targets `CinemachineConfiner2D` and snaps the camera, and fades in. A same-room request only moves the player. If loading fails, it goes back to the previous room. `CurrentRoom`, `IsTransitioning`, event `RoomEntered(Room)`, `SceneSource` (`IRoomSceneSource`; tests swap it). Pressing Play in a room scene starts in that room.
 - `ScreenFader`: IMGUI full-screen fade (placeholder), `Alpha`, `FadeTo(target, seconds)`.
 - `CoreSceneBootstrap`: when the first scene loaded is a room, loads `Core` additively.
-- `IInteractable`: `Interact(GameObject interactor)`. Implemented by World objects; triggers sit on the Interactable layer.
+- `IInteractable`: `Prompt` (what Interact does there, shown above it: "Rest", "Talk", "Enter: Hub") and `Interact(GameObject interactor)`. Implemented by World objects; triggers sit on the Interactable layer.
 - `IUnstableGround`: a marker for ground that moves or can vanish (moving and crumbling platforms). `PlayerSafeGround` never records it as safe.
 - `WeaponId`: SwordAndShield, Greatsword, TwinDaggers, Spear. Add new values at the end.
+- `DialogueChannel` carrying `DialogueLine` (speaker, text): NPCs raise it, and the UI's `DialogueBox` shows it. Asset `Settings/Events/Dialogue.asset`.
 - `AbilityId`: the unlockable abilities (Dash, WallJump, DoubleJump, DownSlam). Add new ones at the end.
 - `PersistentId`: a stable string `Id` for objects the session remembers (D8). Generated rooms use "<room>/<object name>". Without an id, an object isn't remembered. There's no editor tool yet for ids on hand-placed objects.
 - Depends on: nothing in our code (Cinemachine for the camera hooks).
@@ -71,6 +72,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
   - Double jump (`airJumps`, refilled on landing and on walls).
   - A jump press picks ground jump (or coyote), then wall jump, then air jump.
   - State: `IsOnWall`, `WallSide`, `AirJumpsLeft`; events `WallJumped`, `AirJumped`.
+  - Jump-through floors: floors on `oneWayLayers` (PlatformEffector2D, one-way) count as ground only with the feet on top. Jump with Down held (`dropThroughInput`) drops through instead (`dropThroughSpeed`); the floor is ignored for `dropThroughSeconds`, and until the body is clear of it. Down + Jump on solid ground is a normal jump. One-way floors never count as walls.
   - Moving ground: each step it takes off `CarriedVelocity` (what it added last step), works in its own velocity, then adds the velocity of the kinematic body under the feet. Nothing in World is referenced; any kinematic body moved by its velocity carries the player. In the air it keeps the sideways part until landing or touching a wall. A zero velocity at the start of a step (a teleport) clears it. `ApplyKnockback` and `ApplyRecoil` are relative to the moving ground.
 
   Intent: `MoveInput`, `JumpHeld`, `PressJump()`. Also `ApplyKnockback`, `ApplyRecoil`, `IsGrounded`, `FacingDirection`, `Velocity`, `IsControlLocked`, `InputLocked` (roots the player: no move, jump or attack), `Face(direction)`, and the movement override for bursts: `BeginOverride(velocity)`, `EndOverride(exitVelocity)` and `IsOverridden` (no gravity or input; a jump press stays buffered). `Bounce(height)` sends the player up (the spear's down thrust). Events: `Jumped`, `Landed`. Settings: `PlayerMovementSettings`.
@@ -100,7 +102,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `PlayerAbilities`: `Has(AbilityId)`. It uses the session's unlocks when a `GameSession` runs, otherwise its own list (`SetWithoutSession`; the prefab lists every ability, for the sandbox).
 - `PlayerDash`: intent `PressDash()`. Dashes `distance` in `duration` (no gravity, held direction or facing), invulnerable for `invulnerableSeconds`, with a cooldown, and `airDashes` per time in the air (refilled on landing or with `RefillAirDashes()`). It needs the Dash ability and stops when hit. `IsDashing`, `AirDashesLeft`, `Direction`; events `DashStarted`, `DashEnded`. Settings: `PlayerDashSettings` (`Settings/Player/PlayerDashSettings.asset`).
 - `PlayerDownSlam`: intent `PressSlam()`, in the air only. Plunges at `plungeSpeed` through the controller override. On landing, everything in `impactSize` on `targetLayers` (Enemy, plus Ground for weak floors) takes `damage` once, then the input locks for `recoverySeconds`. It needs the DownSlam ability and stops when hit. `IsSlamming`, `IsRecovering`; events `SlamStarted`, `SlamLanded(count)`. Settings: `PlayerDownSlamSettings`. Its hits are tagged `Heavy | FromAbove`. `PlayerInputReader` sends Down + Dash in the air here when the player has the slam, and to the dash otherwise.
-- `PlayerInteractor`: intent `PressInteract()`. On the next physics step it uses the nearest `IInteractable` trigger it overlaps on `InteractableLayers`.
+- `PlayerInteractor`: intent `PressInteract()`. Every physics step it finds the nearest `IInteractable` trigger it overlaps on `InteractableLayers` (`Current`, with `CurrentBounds`); a press uses it.
 - `PlayerInputReader`: the only reader of the Gameplay map (D1): Move, Jump (K / Space / south button), Attack (J), Dash (Left Shift / right trigger), Parry (L / left trigger), Ranged (I / right shoulder), Interact (E), Heal (Q / left shoulder). Map and Pause exist but aren't wired yet. While the `menuOpen` channel says a menu is open (D14), it turns the map off and clears the intent (`MenuOpen`, `MenuOpenChannel`).
 - Abilities: unlocks live in `GameSession`. Bursts (dash, slam) are separate components that use the controller override; jump-family abilities (wall jump, double jump) go in the controller's jump logic. The `new-ability` skill has the recipe.
 - Depends on: Combat, Core.
@@ -123,7 +125,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 ### World (built: exits, doors, rest points, rewards, hazards, platforms; planned: secrets)
 `Scripts/World/`, `ShatteredAge.World`
 - `RoomExit`: an open room edge. When the player enters its box (a Player-layer query, no collider), it raises its `Destination` once per entry. A player who arrives inside doesn't trigger it.
-- `Door`: `IInteractable` with a trigger on the Interactable layer; raises its `Destination`.
+- `Door`: `IInteractable` with a trigger on the Interactable layer; raises its `Destination`. Its `label` (where it leads) goes in its prompt.
 - `RestPoint`: `IInteractable`; calls `GameSession.Rest` with its scene and its `SpawnPoint`. Event `Rested`.
 - `CurrencyReward`: adds `Amount` to the session when its `Health` dies.
 - `StayDefeatedUntilRest`: with a `PersistentId`, deactivates itself in `Awake` if the session remembers it as defeated, and records the kill on death (`Permanent` for bosses).
@@ -132,6 +134,9 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `AbilityPickup`: unlocks its `AbilityId` in the session when the player walks in. It's hidden while the player has the ability.
 - `WeaponPickup`: adds its `WeaponId` to the session's owned weapons when the player walks in (not equipped). Hidden while owned.
 - `RestPoint` also raises its `RestMenuRequested` channel after resting, to open the rest menu.
+- `BuildingCutaway`: a walk-in building (docs/design/hub.md). While the player overlaps its interior box, its `front` sprites fade to `insideAlpha`, and they fade back when the player leaves (`PlayerInside`, `FrontAlpha`).
+- `ParallaxLayer`: a background layer. In LateUpdate, after Cinemachine has moved the camera, it moves by a share (`follow`, per axis) of the camera's offset from where the layer was placed, and snaps to its texel grid. The hub's far view uses (0.95, 0.5) at twice its art's size.
+- `Npc`: `IInteractable` (a trigger on Interactable). Each Interact raises its next line (looping) on the dialogue channel with its `DisplayName`; event `Spoke`. Greetings only for now.
 - `MovingPlatform`: a kinematic Ground-layer body that shuttles forever between its start and `travel` away, at `speed` with `pauseSeconds` at each end. It moves by velocity and runs early (`DefaultExecutionOrder(-100)`), so the controller reads this step's velocity. `IUnstableGround`.
 - `CrumblingPlatform`: a static Ground-layer block. While the player stands on it (a thin box query above its top, on `playerLayers`), `StandTime` grows and the `visual` shakes; at `shakeSeconds` it falls (collider off, visual drops and fades). Stepping off resets `StandTime`. It returns after `returnSeconds` once its space is clear of the player. `Crumble()`, events `Crumbled` and `Restored`. `IUnstableGround`.
 - Will own: gates, item pickups, levers, breakable walls, platforms.
@@ -145,6 +150,8 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 ### UI (built: the rest menu; placeholder HUD)
 `Scripts/UI/`, `ShatteredAge.UI`; UXML, USS, the theme and `PanelSettings` in `Assets/_Project/UI/` (D14).
 - `RestMenu`: opens on the `RestMenuRequested` channel (rest points), lists `PlayerWeapons.Owned()` with the equipped one selected, raises `MenuOpen` (true/false) and, on `Confirm`, `WeaponChosen`. Intent: `MoveSelection(delta)` (wraps), `Select(index)`, `Confirm()`, `Close()`. `IsOpen`, `Options`, `SelectedIndex`, `Selected`; events `Opened`, `Closed`. The view is a `UIDocument` with `UI/RestMenu/RestMenu.uxml` (elements `restMenu`, `weaponList`); rows are built in C# and styled only through USS classes. Works without a document (tests). Mouse: hover selects, click equips.
+- `DialogueBox`: shows lines from the dialogue channel at the bottom of the screen for `showSeconds`, a new line replacing the old one. It doesn't pause anything. `IsShowing`, `Current`, `Show`, `Hide`; UXML `UI/DialogueBox/DialogueBox.uxml`. Works without a document (tests).
+- `InteractPrompt`: above the player's `PlayerInteractor.Current`, shows the Interact key (`PlayerInputReader.InteractKeyName`) and the target's `Prompt`; hidden while a menu is open. Placed from viewport coordinates, so the pixel-perfect upscale doesn't shift it. `IsShowing`, `Key`, `Action`; UXML `UI/InteractPrompt/InteractPrompt.uxml`. Works without a document (tests).
 - `MenuInputReader`: the only reader of the UI map (D14): Navigate (with repeat), Submit (Enter, Space, E, south button), Cancel (Esc, east button), on unscaled time, into the open menu's intent.
 - `DebugHud`: IMGUI health, heals, shots, the equipped weapon, currency, room and controls hint. To be replaced by real UI Toolkit HUD.
 - Will own: HUD, map screen, pause and other menus.

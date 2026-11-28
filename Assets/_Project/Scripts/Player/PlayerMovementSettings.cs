@@ -45,6 +45,16 @@ namespace ShatteredAge.Player
         [Tooltip("Steepest surface (degrees) that still counts as ground.")]
         [Range(0f, 89f)] public float maxGroundAngle = 50f;
 
+        [Header("Jump-through floors")]
+        [Tooltip("Layers of one-way floors (also in Ground Layers): jumped up through from below, dropped through with Down + Jump.")]
+        public LayerMask oneWayLayers;
+        [Tooltip("How far Down must be held (0-1) for Jump to drop through a one-way floor instead of jumping.")]
+        [Range(0f, 1f)] public float dropThroughInput = 0.5f;
+        [Tooltip("Speed, units/s, the player starts falling at when dropping through.")]
+        [Min(0f)] public float dropThroughSpeed = 2f;
+        [Tooltip("Seconds the floor is ignored before it can be stood on again (longer if still inside it).")]
+        [Min(0f)] public float dropThroughSeconds = 0.25f;
+
         [Header("Wall Jump (needs the WallJump ability)")]
         [Tooltip("Seconds the player hangs still after sticking to a wall, before sliding down.")]
         [Min(0f)] public float wallStickTime = 0.12f;
