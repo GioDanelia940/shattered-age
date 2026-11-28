@@ -11,17 +11,21 @@
   - cleaned up and assembled by Claude in code;
   - touched up by hand where needed (Aseprite is optional);
   - bought packs only if they fit the style guide.
-- **Scale** (the user's choice, 2026-11-28): a native resolution of 640×360 and a 48 px hero.
-  - That makes 24 px per unit. The player stays 2 units tall, and the view stays about 15 units tall, so rooms and jumps barely change.
-  - It scales exactly to 720p (2×), 1080p (3×), 1440p (4×) and 4K (6×).
-  - Technical setup: D15.
+- **Scale** (the user's choice, revised 2026-11-28 after seeing hero tests at 40, 61 and 92 px): a native resolution of 1280×720 and a 96 px hero, for detail at the level of the references.
+  - That makes 48 px per unit. The player stays 2 units tall, and the view stays 15 units tall, so rooms and jumps don't change.
+  - It scales exactly to 1440p (2×) and 4K (3×). At 1080p it's 1.5×, which needs a pixel-art-aware upscale.
+  - Technical setup: D17, which replaces the earlier 640×360 plan (D15).
 - **Mood** (the user's choice): dark, with warm light. Muted, desaturated colours and deep shadows, lit by warm glows such as fire, embers and relics. Heavy atmosphere and strong silhouettes.
 - **Setting** (the user's choice): the ruins of a fallen age. A great civilisation broke apart long ago, leaving shattered stone, strange old machinery or magic, and nature taking over. Its details (who they were, what shattered them) are still open.
 
 ## Animation (the user's choice, 2026-11-28)
 
 - **Frame by frame in the game.** Each move is a short sequence of pixel frames played by Unity's Animator (D16), as in Hollow Knight and Blasphemous. No bones at runtime: rotating pixel art breaks the pixel grid.
-- **Frames come from PixelLab,** posed on a skeleton or an animation template while generating, so the character stays consistent. Then they're cleaned up.
+- **Frames come from PixelLab's PixMiniMax animator** (the user preferred its look to skeleton posing on the hero's run test, 2026-11-28).
+  - It animates the base sprite from a description of the motion and keeps her identity.
+  - Loops pin the last frame to the first, so the cycle closes seamlessly. One-off moves animate freely.
+  - Skeleton posing is the fallback when a motion needs exact poses.
+  - Every clip gets cleaned up for stray pixels before it goes into the game.
 - **Facing right only;** left is the same frames mirrored.
 - **Swings** get their weight in layers:
   - the character's frames: windup, a stretched "smear" frame, follow-through;
@@ -35,21 +39,22 @@
 - A woman with short brown hair.
 - Light, practical rogue gear: leather, maybe some chain mail, no heavy armour.
 - Normal, practical clothes and armour, not fan service.
-- 48 px tall in side view. This first version is for the testing hub; the team may refine her later. Her name is open.
+- About 92 px tall in side view (D17). This first version is for the testing hub; the team may refine her later. Her name is open.
+- Base sprite (2026-11-28): the 96-canvas redraw of test A4-2, in `Logs/art-tests/hero-candidates/hero-A5-96.png` (not in the repo yet). It's from PixelLab's single-image tool: their character tool shrank adult-proportioned figures when turning them to face both ways.
 
 ## Style guide (proposed by Claude 2026-11-28, for the team to review)
 
-**Sizes** (1 unit = 24 px; the sizes follow today's colliders, and sprites may overhang them for silhouette):
+**Sizes** (1 unit = 48 px; the sizes follow today's colliders, and sprites may overhang them for silhouette):
 
 | Thing | Size in px |
 |---|---|
-| Player | 48 tall, about 20 wide at rest (canvas 64×64 for attacks) |
-| Crawler | about 29 × 19 |
-| Charger | about 34 × 24 |
-| Shooter | about 24 × 38 |
-| Armoured | about 34 × 34 |
-| Flyer | about 26 × 19, wings wider |
-| Tiles | 24 × 24 (one unit) |
+| Player | about 92 to 96 tall, about 38 wide at rest (base canvas 96×96; larger canvases for attacks) |
+| Crawler | about 58 × 38 |
+| Charger | about 67 × 48 |
+| Shooter | about 48 × 77 |
+| Armoured | about 67 × 67 |
+| Flyer | about 53 × 38, wings wider |
+| Tiles | 48 × 48 (one unit) |
 
 **Palette:** one master palette of about 40 colours, built in four groups:
 - **Shadow and stone** (most of the screen): deep cool blue-greys and violets. Nothing pure black: the darkest colour is a very dark blue.

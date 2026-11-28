@@ -163,7 +163,7 @@ D1–D5, D10 and D11 record how the code already works (as of 2026-11-21). D6–
 **Consequences:** A menu can't be seen while the editor is closed, so every menu change needs a live check. The UI scripts live in `Scripts/UI` (namespace `ShatteredAge.UI`). With time stopped, menus run in `Update` on unscaled time.
 
 ## D15. Pixel art at 640×360 native, 24 px per unit, through a pixel-perfect camera
-**Status:** Proposed 2026-11-28 (resolution and hero size picked by the user; pending the team's art-direction discussion). Not built.
+**Status:** Superseded by D17 (never built)
 
 **Context:** The game switched from hand-drawn to pixel art (`docs/design/art-direction.md`). The user chose a 640×360 native resolution with a 48 px hero.
 
@@ -187,6 +187,24 @@ D1–D5, D10 and D11 record how the code already works (as of 2026-11-21). D6–
 - Slash effects are separate sprites on the Effects sorting layer, shown during the active phase.
 
 **Consequences:** All frames of a clip share one canvas size and a pivot at the feet, so frames don't jitter. Timings live in the settings assets, and clips are retimed to match them. Combat feel can be tuned without new art.
+
+## D17. Pixel art at 1280×720 native, 48 px per unit, a 96 px hero (supersedes D15)
+**Status:** Proposed 2026-11-28 (the user picked it after seeing hero tests at 40, 61 and 92 px; pending the team's art-direction discussion). Not built.
+
+**Context:** At 48 px the hero lacked the detail the references set as the bar. The 92 px test read well. The hero has to stay 2 units tall, because physics, movement settings and level sizes all assume it.
+
+**Decision:**
+- 48 px per unit. The player is 2 units (96 px) tall; tiles are 48 px, one unit. Physics, movement settings and level sizes are unchanged.
+- The camera shows 15 units of height (orthographic size 7.5) at a native 1280×720.
+  - At whole-number scales (720p 1×, 1440p 2×, 4K 3×), URP's Pixel Perfect Camera handles it, with Cinemachine's pixel-perfect extension on the virtual camera.
+  - 1080p (1.5×) and other in-between sizes render at native resolution into a texture, then upscale with a pixel-art-aware filter (sharp bilinear), so pixels stay even. The method is tested when this is built.
+- Sprite import: 48 PPU, point filtering, no compression, no mipmaps, pivots on whole pixels (the feet for characters).
+- Positions and sizes in level data stay in units. Art snaps to the pixel grid at render time; gameplay doesn't.
+
+**Consequences:**
+- Every asset has twice the pixels per unit of D15. That's more work per asset, but generation cost barely changes.
+- 1080p is the most common screen and needs the filtered upscale, so check it on a 1080p display before release.
+- The 128 px-per-unit placeholders keep working until they're replaced. The camera's orthographic size changes from 7 to 7.5.
 
 ---
 
