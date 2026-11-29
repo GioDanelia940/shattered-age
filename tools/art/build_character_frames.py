@@ -5,7 +5,8 @@ Usage (from the repo root):
 
 For every clip in the manifest it:
   1. downloads the job's frames from PixelLab (no-auth download links), cached in Logs/art-cache/<job>/;
-  2. cleans each frame: alpha is made fully on or off, and lone pixels with no opaque neighbour are removed;
+  2. cleans each frame: alpha is made fully on or off, and lone pixels with no opaque neighbour are removed; a clip
+     with "keep_main_body": true also loses blobs detached from the figure (sparks the animator drew anyway);
   3. anchors it: the character's feet go to the bottom-centre of the canvas (the sprite pivot). Frames where the
      figure is in the air (bottom above `airborne_below_row`) are centred on the collider instead, because the game
      already moves the body up and down;
@@ -59,6 +60,47 @@ def clean(im):
     return im
 
 
+def keep_main_body(im, margin=2, small=12):
+    """Drop effects the animator drew despite the prompt (sparks, particles): every 8-connected blob that doesn't
+    touch the largest one is removed if it lies outside the largest blob's box (grown by `margin`) or is smaller
+    than `small` pixels. Use it only on clips where loose bits of the character can't come apart from the body."""
+    w, h = im.size
+    px = im.load()
+    seen = [[False] * w for _ in range(h)]
+    blobs = []
+    for y in range(h):
+        for x in range(w):
+            if seen[y][x] or px[x, y][3] == 0:
+                continue
+            stack, blob = [(x, y)], []
+            seen[y][x] = True
+            while stack:
+                cx, cy = stack.pop()
+                blob.append((cx, cy))
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        nx, ny = cx + dx, cy + dy
+                        if 0 <= nx < w and 0 <= ny < h and not seen[ny][nx] and px[nx, ny][3]:
+                            seen[ny][nx] = True
+                            stack.append((nx, ny))
+            blobs.append(blob)
+    if len(blobs) < 2:
+        return im
+    main = max(blobs, key=len)
+    x0 = min(p[0] for p in main) - margin
+    x1 = max(p[0] for p in main) + margin
+    y0 = min(p[1] for p in main) - margin
+    y1 = max(p[1] for p in main) + margin
+    for blob in blobs:
+        if blob is main:
+            continue
+        inside = all(x0 <= x <= x1 and y0 <= y <= y1 for x, y in blob)
+        if not inside or len(blob) < small:
+            for x, y in blob:
+                px[x, y] = (0, 0, 0, 0)
+    return im
+
+
 def anchor(im, cfg):
     """Feet to the bottom-centre; airborne frames centred on the collider instead."""
     size = cfg["canvas"]
@@ -106,7 +148,10 @@ def main():
                 os.remove(os.path.join(clip_dir, old))
         frames, paths = [], []
         for n, index in enumerate(clip["frames"]):
-            im = anchor(clean(download(clip["job"], index, cache)), cfg)
+            im = clean(download(clip["job"], index, cache))
+            if clip.get("keep_main_body"):
+                im = keep_main_body(im)
+            im = anchor(im, cfg)
             path = os.path.join(clip_dir, f"{name}_{n:02d}.png")
             im.save(path)
             frames.append(im)

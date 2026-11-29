@@ -191,7 +191,9 @@ namespace ShatteredAge.Tests
             player.Guard.ParryHeld = false;
             yield return WaitSeconds(world.Guard.guardInvulnerableSeconds + 0.1f);
             player.Guard.PressParry();
-            yield return WaitSeconds(world.Guard.parryWindow + 0.03f); // too late without the shield
+            // Halfway into the shield's bonus: too late without the shield, and a full step clear of either edge
+            // (a fixed +0.03 rounded up to the window's very end, where float error decided the result).
+            yield return WaitSeconds(world.Guard.parryWindow + player.Combat.Weapon.parryWindowBonus * 0.5f);
             HitOutcome parried = player.Health.TakeHit(new DamageInfo(1, player.Feet + new Vector2(1f, 1f)));
             Assert.That(parried, Is.EqualTo(HitOutcome.Parried), "the shield widens the parry window");
         }
