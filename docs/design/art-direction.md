@@ -16,7 +16,34 @@
   - It scales exactly to 1440p (2×) and 4K (3×). At 1080p it's 1.5×, which needs a pixel-art-aware upscale.
   - Technical setup: D17, which replaces the earlier 640×360 plan (D15).
 - **Mood** (the user's choice, revised 2026-11-28): mid-tone. Not as dark as Blasphemous, not colourful either: moderately muted colours at medium brightness, with warm light from fire, embers and relics. The earlier "dark, with warm light" read too dark. Strong silhouettes stay.
-- **Setting** (the user's choice): the ruins of a fallen age. A great civilisation broke apart long ago, leaving shattered stone, strange old machinery or magic, and nature taking over. Its details (who they were, what shattered them) are still open.
+- **Setting** (the user's choice): the ruins of a fallen age. A great civilisation broke apart long ago, leaving shattered stone, strange old machinery or magic, and nature taking over. Its details (who they were, what shattered them) are still open. The story premise (2026-11-29, `story/premise.md`) makes the world post-apocalyptic, with a disease spreading through it like a miasma; whether the miasma is what shattered the old age is open.
+- **The disease is porcelain** (the user's pick, 2026-11-29): the sick slowly turn to glazed porcelain, both beautiful and unsettling. The motif is glossy, ivory, glassy porcelain; the reference is the concept sheet `story/concept/porcelain-transformation.png`. It's the game's visual signature, and the main splash art is a porcelain creature. The stages, palette and splash-art brief are in `story/premise.md`.
+
+## The plan: pixel art first, hand-drawn at the end (the user's, 2026-11-29)
+
+1. **Pixel art first.** The whole game is made with PixelLab: every character, enemy, animation and environment.
+2. **Hand-drawn at the end.** Once everything is finished and every asset exists, all of it is redrawn as hand-drawn 2D sprites with GPT Image.
+3. **Why this order:** GPT Image costs more per try. So the trial and error happens in pixel art, and the redraw happens once, against a finished and known list of assets.
+
+**The target look** is `story/concept/protagonist-hand-drawn.png`. It shows:
+- her in-game sprite, turning around;
+- idle, run, jump, a sword combo, an arc skill and a dodge;
+- portrait expressions.
+
+**What it means while we build** (Claude's notes, so the redraw stays cheap):
+- **Gameplay is in units, not pixels.** She stays 2 units tall whatever the art's resolution. The redraw changes import settings, not the game.
+- **The pixel clips are the blueprint.** Each redrawn clip keeps the pixel clip's name, frame count, timing and pivot (feet at the bottom centre). Then `CharacterAnimationBuilder` swaps the frames without code changes. GPT Image redraws each frame with the pixel frame as the pose and the hand-drawn sheet as the style.
+- **Colliders come from measuring the art** (`BuildingArt`). Redrawn buildings keep the same footprint, or get measured again.
+- **The pixel-only setup goes at the end:**
+  - the Pixel Perfect Camera, point filtering and the 48 px-per-unit import (D17) give way to a smooth camera and filtered sprites, as a new decision then;
+  - the flash shader that replaces `HitFlash` should work for both styles.
+- **The biggest risk is frame-to-frame consistency** in GPT Image, the reason the user chose pixel art for production in the first place.
+  - Test it early on one clip (her idle and run, say) instead of finding out at the end.
+  - The test is cheap. It shows whether a frame-by-frame redraw is realistic, or whether the hand-drawn version needs bones (cut-out animation) or a cleanup pass by an artist.
+
+**Notes on the sheet:**
+- **The sword.** Her combo is with a one-handed sword and no shield, while the starting weapon is the sword and shield (`weapons.md`).
+- **The arc skill** isn't in the design yet. Treat it as mood.
 
 ## Animation (the user's choice, 2026-11-28)
 
@@ -38,7 +65,7 @@
 
 1. Generate the base sprite and its animations in PixelLab: PixMiniMax for motion, pinned to the first frame for loops.
 2. List each clip's job id, frames, fps and loop flag in the character's manifest (`tools/art/hero.json`).
-3. Run `python tools/art/build_character_frames.py tools/art/hero.json`. It downloads, cleans and anchors the frames into `Assets/_Project/Art/Characters/Hero/`, and writes preview GIFs to `Logs/art-preview/Hero/`.
+3. Run `python tools/art/build_character_frames.py tools/art/hero.json`. It downloads, cleans and anchors the frames into `Assets/_Project/Art/Characters/Hero/`, and writes preview GIFs to `Logs/art-preview/Hero/`. A clip with `"keep_main_body": true` also loses blobs that float free of the figure (sparks the animator adds despite the prompt); use it only where no part of the character comes loose.
 4. Rebuild the testing ground. `CharacterAnimationBuilder` makes the clips and the Animator, and the builder wires them into the Player prefab.
 
 The hero's clips, which play in the game:
@@ -65,11 +92,27 @@ The team should look at both when they review the style.
 
 ## The hero (the user's brief, 2026-11-28)
 
+**Revised 2026-11-29:** the user wants her remade to match the concept sheets (`story/concept/porcelain-transformation.png` and the full-body `story/concept/protagonist-sheet.png`, stage I), which look much better to them. That replaces the short hair below:
+- medium-length brown hair, tied back with a red ribbon (the ribbon matters to the story, `story/premise.md`);
+- a dark hooded cloak over leather straps and buckles;
+- the semi-realistic anime face of the sheet, which carries into the portraits.
+
+The practical gear and no fan service still stand.
+
+**Size: 96 px stays** (D17, 1280×720). A test on 2026-11-29 put the new design into a hub frame at 96 px and at 144 px (which would need the game at 1920×1080). The finer version only showed when zoomed in, and it would mean redrawing the whole world. The user picked candidate 4 of the 96 px set.
+
+**In the game since 2026-11-29:**
+- **The base sprite:** PixelLab's pro image tool, with three references: the sheet's stage I full body (outfit, colours, proportions), its bust (face, hair, ribbon), and the old sprite (camera angle and scale). She's about 100 px tall, centred on a 128×128 canvas. It's the same image as the idle clip's first frame.
+- **The clips:** all ten were redone with PixMiniMax from it, with the same motion prompts as before (job ids in `tools/art/hero.json`).
+- **Run start:** it's pinned to the run loop's first frame, so the two join without a jump.
+- **Hurt:** the animator drew a spark despite the prompt. The clip's `keep_main_body` option strips detached blobs like that.
+
+The first brief:
 - A woman with short brown hair.
 - Light, practical rogue gear: leather, maybe some chain mail, no heavy armour.
 - Normal, practical clothes and armour, not fan service.
 - About 92 px tall in side view (D17). This first version is for the testing hub; the team may refine her later. Her name is open.
-- Base sprite (2026-11-28): the 96-canvas redraw of test A4-2, in `Logs/art-tests/hero-candidates/hero-A5-96.png` (not in the repo yet). It's from PixelLab's single-image tool: their character tool shrank adult-proportioned figures when turning them to face both ways.
+- First base sprite (2026-11-28, replaced): the 96-canvas redraw of test A4-2, in `Logs/art-tests/hero-candidates/hero-A5-96.png` (not in the repo yet). It's from PixelLab's single-image tool: their character tool shrank adult-proportioned figures when turning them to face both ways.
 
 ## Style guide (proposed by Claude 2026-11-28, for the team to review)
 
@@ -113,7 +156,8 @@ The team should look at both when they review the style.
 - colossal broken architecture, with toppled statues and fractured monoliths;
 - the old age's machinery, half-buried with dead or dim cores;
 - glowing teal cracks where its power still leaks;
-- roots and moss reclaiming everything, and dust and drifting motes in the light.
+- roots and moss reclaiming everything, and dust and drifting motes in the light;
+- the porcelain disease (`story/premise.md`): glossy ivory, translucent at the edges, on near-black; serene faces, fine cracks with light inside, and husks that shatter and mend. One warm accent: the heroine's red ribbon, or firelight. What to steer clear of is listed in `story/premise.md`.
 
 **UI:** dark panels with gold accents (the rest menu already does this), and a pixel font at native resolution once the real UI pass happens.
 
