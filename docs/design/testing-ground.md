@@ -26,7 +26,7 @@ Before each ability is built, it gets an entry in `abilities.md` with its number
 
 ## Build order (accepted 2026-11-26)
 
-1. **Foundation (done 2026-11-26):** the room system (Core scene, room loading with a fade, edge exits and doors, spawn points, a camera kept inside each room), progress held in memory by `GameSession`, the hub with four mostly empty wings, and the debug menu. Shared test helpers (`TestWorld`) were extracted first. The combat wing has three training dummies and the enemies wing three Crawlers.
+1. **Foundation (done 2026-11-26):** the room system (Core scene, room loading with a fade, edge exits and doors, spawn points, a camera kept inside each room), progress held in memory by `GameSession`, the hub with four mostly empty wings, and the debug menu. Shared test helpers (`TestWorld`) were extracted first. The combat wing has three training dummies and the enemies wing three Crawlers. Since 2026-11-29 the dummies are real training dummies (`TrainingDummy`): they never die, show each hit and the round's damage per second above them, and Interact switches their mode: idle, strike (practise block and parry), shoot (practise reflecting) and guard (front hits blocked unless heavy or from above).
 2. **Core loop (done 2026-11-26)** (rules in `core-loop.md`):
    - currency dropped by enemies, with a HUD counter;
    - rest points (heal, refill charges, set the respawn, bring enemies back);

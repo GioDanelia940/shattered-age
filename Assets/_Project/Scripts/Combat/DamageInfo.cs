@@ -11,6 +11,8 @@ namespace ShatteredAge.Combat
         Heavy = 1,
         /// <summary>Comes down from above: the down attack, the slam.</summary>
         FromAbove = 2,
+        /// <summary>A shot (<see cref="Projectile"/>), fired or reflected. Its source is whoever fired or reflected it.</summary>
+        Shot = 4,
     }
 
     /// <summary>One hit: how much damage, where it came from, who dealt it, whether it's a hazard, and its tags.</summary>

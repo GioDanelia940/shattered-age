@@ -54,13 +54,13 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
   - An optional `Guard` delegate (the player's `PlayerGuard`) sees each non-hazard hit first and answers with a `GuardResult`: none, `Block(damageThatGetsThrough)` or `Parry`.
   - `TryTakeDamage` is true when damage was applied.
 - `IParryable`: `OnParried(by, stunSeconds)`, implemented by `PatrolWalker`, `Lunger` and `Shooter`. The guard calls it on a parried hit's source. `TryTakeDamage(in DamageInfo)`, `Heal`, `ResetToFull`, `Configure(max, invuln)`. Events: `Damaged(DamageInfo)`, `Died`, `Changed(current, max)`.
-- `DamageInfo`: amount, source position, source object, `ReturnsToSafeGround` (hazard hits), `Tags` (`HitTags`: Heavy, FromAbove; `Has(tag)`), `WithAmount(n)`. `HorizontalDirectionFrom(position, fallback)` gives the knockback direction.
+- `DamageInfo`: amount, source position, source object, `ReturnsToSafeGround` (hazard hits), `Tags` (`HitTags`: Heavy, FromAbove, Shot (every `Projectile` hit, fired or reflected); `Has(tag)`), `WithAmount(n)`. `HorizontalDirectionFrom(position, fallback)` gives the knockback direction.
 - `ContactDamage`: hurts overlapping targets each physics step (bodies, spikes). `TargetLayers`, `ReturnsToSafeGround`. A hazard is a trigger on the Hazard layer with `ContactDamage` and `ReturnsToSafeGround` set.
 - `HitFlash`: tints sprites on `Damaged`. Placeholder until a flash shader exists.
 - `CombatQueries.FindHealth(Collider2D)`: the collider's Health (on its body, else a parent).
 - `Projectile`: a straight-flying shot (a trigger on EnemyHitbox, kinematic body, 1-HP `Health` so attacks destroy it).
   - `Launch(velocity, source, targets, blockers)`.
-  - Each step it moves, then uses physics queries: blockers break it; the first Health on its target layers takes `damage`, and the shot is used up.
+  - Each step it moves, then uses physics queries: blockers break it; the first Health on its target layers takes `damage` (tagged `Shot`; the source is whoever fired or reflected it), and the shot is used up.
   - When a hit on a target comes back `Parried`, the shot reflects (`Reflect(newTargets, reflector)`) at the layer of whoever fired it. `Velocity`, `Source`, `IsReflected`.
   - Its lifetime ends it. `Configure(damage, lifetime)` for builders and tests.
 - Depends on: Core only.
@@ -107,7 +107,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - Abilities: unlocks live in `GameSession`. Bursts (dash, slam) are separate components that use the controller override; jump-family abilities (wall jump, double jump) go in the controller's jump logic. The `new-ability` skill has the recipe.
 - Depends on: Combat, Core.
 
-### Enemies (built: Crawler, Charger, Shooter, Armoured, Flyer)
+### Enemies (built: Crawler, Charger, Shooter, Armoured, Flyer, the training dummy)
 `Scripts/Enemies/`, `ShatteredAge.Enemies`
 - `PatrolWalker`: walks, turns at walls and ledges, knocked back and stunned when hit, destroyed after dying. Needs `Health`. Hooks for other behaviours: `Paused`, `IsStunned`, `PathBlockedAhead`.
 - `Lunger` (the Charger, `Prefabs/Enemies/Charger.prefab`): added to a `PatrolWalker`. It senses the player in front (a box on `playerLayers`, plus a line of sight against `sightBlockers`), pauses the walker, shows the `telegraph` during `windupSeconds`, lunges `lungeDistance` at `lungeSpeed` (stopping at walls and ledges), recovers, then cools down. `CurrentPhase` is Patrol, Windup, Lunge or Recovery. Its damage is the body's `ContactDamage`.
@@ -120,6 +120,12 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
   - Hovers at home until it sees the player (`playerLayers`, with a line of sight against `sightBlockers`), then drifts to a point above and beside them.
   - Cycle: windup (shows the `telegraph` and shakes `visual`), a straight dive at the player's centre (it ends when time runs out or the body stops moving, meaning it hit something), recovery, then a climb back up and a cooldown.
   - A hit knocks it away and cancels a windup or dive; a parry puts it in recovery for the stun. `CurrentPhase` is Hover, Windup, Dive, Recovery or Climb; also `IsTracking`, `IsStunned`, `DiveTarget`. Its damage is the body's `ContactDamage`.
+- `TrainingDummy`: a target for trying moves (the combat wing). Needs `Health` and a `Rigidbody2D` (kinematic).
+  - It never dies: its health refills when it drops to half, and after `resetAfterSeconds` without a hit.
+  - It tallies each round of hits: `HasHit`, `LastHit` (a `Hit`: damage, tags, `Blocked`, `Stunned`, `FromShot` from the `Shot` tag), `RoundDamage`, `RoundHits`, `RoundSeconds`, `RoundOver`.
+  - Modes (`Mode`): Idle; Strike (faces the player within `senseRadius`, telegraphs, strikes a box in front with `Health.TakeHit`, records a `StrikeResult`; a parry stuns it through `IParryable`); Shoot (enables its `Shooter`); Guard (front hits blocked unless Heavy or FromAbove, like `ArmouredFront`).
+  - `SetMode`, `NextMode`, `CurrentStrikePhase`, `LastStrike`; events `HitRecorded`, `StrikeResolved`, `ModeChanged`. `Configure`, `ConfigureTimings` for builders and tests.
+- `TrainingDummySwitch`: `IInteractable` on a child trigger (Interactable layer) that calls `NextMode`; its prompt is "Mode: <mode>".
 - Depends on: Combat, Core.
 
 ### World (built: exits, doors, rest points, rewards, hazards, platforms; planned: secrets)
@@ -144,6 +150,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 
 ### DebugTools (built; development builds only)
 `Scripts/DebugTools/`, `ShatteredAge.DebugTools`
+- `TrainingDummyReadout`: IMGUI text above a `TrainingDummy`: its mode, the last hit, the round's total and damage per second, and its last strike in Strike mode (`Describe()`). Hidden while a menu is open.
 - `DebugMenu`: IMGUI menu at the top right. Jumps to any room in the build list under `/Scenes/Rooms/`, refills health, toggles `Health.Invincible`, adds 100 currency, toggles each ability. Disables itself outside development builds (D12).
 - Depends on: anything runtime. Nothing depends on it.
 

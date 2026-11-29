@@ -2003,25 +2003,71 @@ namespace ShatteredAge.EditorTools
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            /// <summary>A static target with plenty of health for practising attacks. Feet at <paramref name="feet"/>.</summary>
-            public void Dummy(string name, Vector2 feet, Vector2 size)
+            /// <summary>
+            /// A <see cref="TrainingDummy"/> for trying moves: it never dies, tallies each round of hits (shown above it
+            /// in development builds), and switches mode on Interact (idle, strike, shoot, guard). Feet at
+            /// <paramref name="feet"/>; <paramref name="facing"/> 1 is right.
+            /// </summary>
+            public void Dummy(string name, Vector2 feet, Vector2 size, int facing = 1)
             {
                 var go = new GameObject(name) { layer = LayerMask.NameToLayer("Enemy") };
                 go.transform.SetParent(actors, false);
                 go.transform.position = feet;
+                go.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
                 var box = go.AddComponent<BoxCollider2D>();
                 box.size = size;
                 box.offset = new Vector2(0f, size.y * 0.5f);
-                go.AddComponent<Health>().Configure(99, 0f);
+                go.AddComponent<Health>().Configure(9999, 0f);
 
-                var sprite = new GameObject("Visual").AddComponent<SpriteRenderer>();
-                sprite.transform.SetParent(go.transform, false);
-                sprite.transform.localPosition = new Vector3(0f, size.y * 0.5f, 0f);
+                var visual = new GameObject("Visual").transform;
+                visual.SetParent(go.transform, false);
+                Square(visual, "Body", new Vector2(0f, size.y * 0.5f), size, DummyColor, "Characters", 0);
+                // A dark band on the side it faces, so its facing reads (it matters in Guard mode).
+                Square(visual, "Face", new Vector2(size.x * 0.3f, size.y * 0.75f), new Vector2(size.x * 0.3f, 0.15f),
+                    new Color(0.25f, 0.18f, 0.1f), "Characters", 1);
+                // The strike box, mirrored with the visual: it matches TrainingDummy's default strike offset and size.
+                GameObject strike = Square(visual, "Strike", new Vector2(1.1f, 1f), new Vector2(1.6f, 1.6f),
+                    new Color(1f, 0.3f, 0.2f, 0.35f), "Effects", 0);
+                strike.SetActive(false);
+                // In front at chest height, where the strike and the shots come from (not above it: the interact
+                // prompt shows there).
+                GameObject telegraph = Square(visual, "Telegraph", new Vector2(size.x * 0.5f + 0.2f, size.y * 0.55f),
+                    new Vector2(0.25f, 0.55f), TelegraphColor, "Effects", 0);
+                telegraph.SetActive(false);
+
+                go.AddComponent<HitFlash>();
+                var shot = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyShotPrefabPath);
+                var shooter = go.AddComponent<Shooter>();
+                shooter.Configure(LayerMask.GetMask("Player"), LayerMask.GetMask("Ground"),
+                    shot != null ? shot.GetComponent<Projectile>() : null, telegraph);
+                var dummy = go.AddComponent<TrainingDummy>();
+                var dummySo = new SerializedObject(dummy);
+                dummySo.FindProperty("facing").intValue = facing >= 0 ? 1 : -1;
+                dummySo.ApplyModifiedPropertiesWithoutUndo();
+                dummy.Configure(LayerMask.GetMask("Player"), shooter, telegraph, strike, visual);
+
+                var modeSwitch = new GameObject("ModeSwitch") { layer = LayerMask.NameToLayer("Interactable") };
+                modeSwitch.transform.SetParent(go.transform, false);
+                var trigger = modeSwitch.AddComponent<BoxCollider2D>();
+                trigger.isTrigger = true;
+                trigger.size = new Vector2(size.x + 3f, Mathf.Max(size.y, 2f)); // wide: landed swings push her back
+                trigger.offset = new Vector2(0f, trigger.size.y * 0.5f);
+                modeSwitch.AddComponent<TrainingDummySwitch>().Configure(dummy);
+
+                go.AddComponent<TrainingDummyReadout>().Configure(AssetDatabase.LoadAssetAtPath<BoolEventChannel>(MenuOpenPath));
+            }
+
+            GameObject Square(Transform parent, string name, Vector2 centre, Vector2 size, Color color, string layer, int order)
+            {
+                var sprite = new GameObject(name).AddComponent<SpriteRenderer>();
+                sprite.transform.SetParent(parent, false);
+                sprite.transform.localPosition = centre;
                 sprite.transform.localScale = new Vector3(size.x, size.y, 1f);
                 sprite.sprite = shared.Square;
-                sprite.color = DummyColor;
-                sprite.sortingLayerName = "Characters";
-                go.AddComponent<HitFlash>();
+                sprite.color = color;
+                sprite.sortingLayerName = layer;
+                sprite.sortingOrder = order;
+                return sprite.gameObject;
             }
         }
     }

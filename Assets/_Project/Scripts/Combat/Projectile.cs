@@ -100,7 +100,7 @@ namespace ShatteredAge.Combat
             Health target = CombatQueries.FindHealth(hit);
             if (target == null || target == health) return;
             if (Source != null && Source.TryGetComponent(out Health sourceHealth) && target == sourceHealth) return;
-            HitOutcome outcome = target.TakeHit(new DamageInfo(damage, position, Source));
+            HitOutcome outcome = target.TakeHit(new DamageInfo(damage, position, Source, tags: HitTags.Shot));
             if (outcome == HitOutcome.Parried && !IsReflected)
             {
                 Reflect(launcherLayers, target.gameObject); // a perfect parry sends it back at its shooter

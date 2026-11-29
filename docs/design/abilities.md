@@ -6,6 +6,12 @@ Already built: run, variable jump, coyote time, jump buffer, the directional mel
 
 **Status:** decided 2026-11-26. The user made the four marked choices; the rest are starting values.
 
+## What's next (the user's direction, 2026-11-29)
+
+The game has movement mechanics and abilities, and the abilities include combat moves: an air launcher, air moves, a downward slash from the air, and so forth. Each prime's core gives one (`story/premise.md`).
+
+Already built from that family: the down attack in the air, the spear's bouncing down thrust, and the down slam. The full list is still to be chosen: Claude can propose candidates for the user to pick from. Each one gets tried on the training dummy in the combat wing.
+
 ## Testing ground
 
 - Unlock state lives in `GameSession` (saved later with D8).
