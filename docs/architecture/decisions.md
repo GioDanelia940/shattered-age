@@ -206,6 +206,32 @@ D1–D5, D10 and D11 record how the code already works (as of 2026-11-21). D6–
 - 1080p is the most common screen and needs the filtered upscale, so check it on a 1080p display before release.
 - The 128 px-per-unit placeholders keep working until they're replaced. The camera's orthographic size changes from 7 to 7.5.
 
+## D18. Two art styles that players switch between in the settings
+**Status:** Proposed 2026-11-29. The user decided that both styles ship and players can switch. How it works is Claude's proposal. Build it when the first hand-drawn asset arrives, not before.
+
+**Context:** The whole game is built in PixelLab pixel art. Then every asset is redrawn as hand-drawn sprites with GPT Image (`docs/design/art-direction.md`). Both sets ship, and players switch between them in the settings. Gameplay must be identical in both.
+
+**Decision:**
+- **Every visual has a twin** with the same footprint, pivot, clip names, frame counts and timing. Sizes stay in units, so physics and levels don't know which style is on.
+- **One mechanism for all sprites:** the 2D Animation package's Sprite Library, which is already installed.
+  - Each visual gets a `SpriteResolver` that names a category and a label, such as "run" and "3".
+  - There's one Sprite Library Asset per style.
+  - Switching style swaps the library, and every sprite follows.
+  - Character clips key the resolver's label instead of the sprite itself. So there's one set of clips and one Animator, and the timing matches by construction.
+  - `CharacterAnimationBuilder` and the scene builders write those keys.
+  - Check the API with `unity docs` when building.
+- **Each style imports its own way:**
+  - the pixel set at 48 px per unit with point filtering (D17);
+  - the hand-drawn set at its own pixels per unit, so the same size in units, with smooth filtering.
+- **The camera follows the style.** The Pixel Perfect Camera and Cinemachine's pixel-perfect extension run only in pixel mode.
+- **The setting is a player option, not game state.** It's saved with the other options, not in a save slot (D8). The options menu raises it on a channel (D14), and visuals listen.
+- **Portraits, illustrations and voices** are the same in both styles (the user, 2026-11-29; `docs/design/dialogue.md`).
+
+**Consequences:**
+- Every art asset is made twice. A change after the redraw costs double, so assets get settled in pixel art first.
+- Until the hand-drawn set exists, the pixel set is the only library. Nothing changes for players.
+- Memory doubles if both sets stay loaded. Load only the active set (Addressables) once that matters, and apply a switch on the next room load if swapping live is too costly.
+
 ---
 
 ## Template

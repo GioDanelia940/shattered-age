@@ -1,4 +1,4 @@
 - [Commit checkpoints](feedback-commit-checkpoints.md) — commit before new work; never push without an explicit OK
 - [Roadmap](project-roadmap.md) — what's built, what the user still has to decide, what's next
 - [Team decides art and story](project-team-decides-art-story.md) — art/story picks are provisional until the user confirms the team agreed
-- [Art plan: pixel first, redraw later](project-art-plan-pixel-then-redraw.md) — whole game in PixelLab pixel art, then everything redrawn hand-drawn with GPT Image
+- [Art plan: pixel first, redraw later](project-art-plan-pixel-then-redraw.md) — whole game in PixelLab pixel art, then redrawn hand-drawn with GPT Image; both ship with an in-game switch

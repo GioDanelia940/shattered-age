@@ -24,6 +24,9 @@
 1. **Pixel art first.** The whole game is made with PixelLab: every character, enemy, animation and environment.
 2. **Hand-drawn at the end.** Once everything is finished and every asset exists, all of it is redrawn as hand-drawn 2D sprites with GPT Image.
 3. **Why this order:** GPT Image costs more per try. So the trial and error happens in pixel art, and the redraw happens once, against a finished and known list of assets.
+4. **Both styles ship** (the user, 2026-11-29). Players can switch to pixel art in the settings. The game is the same in both: only the art changes. How the switch works is D18 (proposed).
+
+So the pixel art isn't temporary: it's one of the two looks the game ships with, and it needs the same final polish. Settle each asset in pixel art before it's redrawn. A change after the redraw has to be made twice.
 
 **The target look** is `story/concept/protagonist-hand-drawn.png`. It shows:
 - her in-game sprite, turning around;
@@ -31,12 +34,11 @@
 - portrait expressions.
 
 **What it means while we build** (Claude's notes, so the redraw stays cheap):
-- **Gameplay is in units, not pixels.** She stays 2 units tall whatever the art's resolution. The redraw changes import settings, not the game.
+- **Gameplay is in units, not pixels.** She stays 2 units tall in either style, whatever the art's resolution. Each style has its own import settings; the game doesn't change.
 - **The pixel clips are the blueprint.** Each redrawn clip keeps the pixel clip's name, frame count, timing and pivot (feet at the bottom centre). Then `CharacterAnimationBuilder` swaps the frames without code changes. GPT Image redraws each frame with the pixel frame as the pose and the hand-drawn sheet as the style.
 - **Colliders come from measuring the art** (`BuildingArt`). Redrawn buildings keep the same footprint, or get measured again.
-- **The pixel-only setup goes at the end:**
-  - the Pixel Perfect Camera, point filtering and the 48 px-per-unit import (D17) give way to a smooth camera and filtered sprites, as a new decision then;
-  - the flash shader that replaces `HitFlash` should work for both styles.
+- **The pixel-only setup stays, for pixel mode.** The Pixel Perfect Camera runs only while pixel art is on. Each style imports its own way: the pixel set at 48 px per unit with point filtering (D17), the hand-drawn set at its own resolution with smooth filtering.
+- **The flash shader** that replaces `HitFlash` has to work for both styles.
 - **The biggest risk is frame-to-frame consistency** in GPT Image, the reason the user chose pixel art for production in the first place.
   - Test it early on one clip (her idle and run, say) instead of finding out at the end.
   - The test is cheap. It shows whether a frame-by-frame redraw is realistic, or whether the hand-drawn version needs bones (cut-out animation) or a cleanup pass by an artist.
