@@ -23,7 +23,7 @@
 - she wants to change the world and save it, somehow.
 
 **The primes.**
-- The world has major bosses, and each one carries a prime of the miasma.
+- The world has major bosses, and each one carries a prime of the miasma. The user's area ideas give each one an area and a belief (`areas.md`).
 - A mysterious wanderer tells the heroine where the miasma came from, and about the primes.
 - If the primes are defeated and their cores taken, the miasma could be ended.
 - What exactly the primes carry (a core, or something else) is still open.
@@ -35,13 +35,42 @@
 - Over time she loses herself. By the end she's a different person from the one who set out.
 
 **The wanderer.**
+- A hooded, mysterious man who keeps turning up through the game.
 - He stands for Eastern philosophy, mainly Buddhism and Taoism.
 - He's detached and neutral about the whole matter, and so he preserves himself through the entire ordeal.
 - He's the heroine's opposite: she gains more and more power to change things, and destroys herself doing it.
+- He sometimes appears at the start of an area and tells her about the people who lived there: what they believed, and where it led them (`areas.md`).
+
+**The pattern** (the user, 2026-11-29). Every civilization did the opposite of what the wanderer believes, and something like what the heroine is doing. The game leans towards the reveal that she's repeating the same thing.
+
+**The dilemma.** One area, the Quiet Lands (`areas.md`), made no mistake and still couldn't escape the miasma. It challenges the wanderer directly. Not everything has a clear answer, and even his philosophy, taken as the settled answer, fails at what it preaches.
+
+**The deepest layer** (the user, 2026-11-29). The game leads towards this:
+- the world's true self is formless, without abstract concepts;
+- every philosophy is a human construct laid on top of that reality, and every one is flawed;
+- that includes the wanderer's.
+
+**Her transformation is about the concepts too** (the user, 2026-11-29).
+- The more she learns about something, the more she changes, and new worldviews open up to her.
+- That can be cool, good, even beautiful. But what we learn also defines us, and changes us from what we were.
+- She also loses something she once was. After some encounters she has a new outlook, and, because it's the porcelain disease, she's less at the same time.
+- **Her body changes only by turning porcelain-like.** No replaced limbs (the user's decision).
+- **She can see memories** held in things. In metroidvania fashion, it flashes out lore and opens new areas (`abilities.md`, memory sight).
+
+**Her past.**
+- Recurring flashbacks show her past and what she lost.
+- Her selflessness, and her destructive streak, both come from loss.
+- The story draws on dukkha (suffering) and impermanence.
 
 **The endings.** There are several:
-- in one, she becomes a monster herself;
-- others might give her a chance.
+- in one, she becomes another prime of the world, perhaps the greatest one;
+- the true ending is about accepting her past and letting go. Only then can she stay human.
+
+**The guiding principles** (from the ChatGPT discussions the user liked):
+- *Every civilization tried to save the world by changing what it was. The heroine may become the last one to make that mistake.*
+- *Not every tragedy is the consequence of a mistake. Not every suffering has a lesson. And not every loss can be redeemed by understanding it.*
+- *Every answer is a way of looking at the world. None of them is the world itself.*
+- *To understand the world is to be changed by it. But becoming more than you were doesn't mean you must become everything.*
 
 **Themes:**
 - the cost of saving others, paid with yourself;
@@ -160,24 +189,46 @@ The user's direction: a porcelain creature, beautiful and unsettling. Two compos
 - **The world gets better as she gets worse.**
   - After each prime, the sickness weakens in its part of the world: the sick in the village improve, and the areas she cleared change, with fewer husks and the dust settling.
   - She changes the other way, so the player sees what each sacrifice bought.
-- **Someone she loves is sick.**
+- **Someone she loves is sick** (an earlier proposal, which her past loss may replace).
   - When she leaves, someone close to her is in the early stages, which makes the journey a race.
   - At the end they're cured, and they don't recognise her.
 - **The village is the hub** (`hub.md`).
   - It stays the safe, comfortable place the hub was designed to be, with the sick looked after there. Wenna, the alchemist, could treat them.
   - Each time she comes home after a prime, the price shows: the people she's saving grow wary of her, and fewer of them recognise who she was. That's the loneliness.
 
-## What she loses (proposed)
+## What she gains and loses (proposed)
 
-Each core takes something, and the loss shows in more than one place:
-- **In the story:** a memory, a feeling or a sense, such as fear, warmth, taste, sleep, or the faces of the people she loves.
-- **In her art:** her sprite and portrait change with each core (her hair turning white, her skin turning to glossy ivory, her expression growing distant), so the player watches it happen.
-- **In the village:** people talk to her differently, and her own lines get shorter and colder.
-- **In play, rarely:**
-  - A weaker heroine makes the game less fun, so most costs stay out of her strength.
-  - A cost can still change how she plays without weakening her. For example, Wenna's remedies stop working on her because there's too much of the disease in her, and from then on she heals by draining husks. She becomes more like the thing she's fighting.
+From the ChatGPT discussion the user liked, with Claude's notes marked.
 
-"Not every transformation is for the better": most cores trade a gain for a loss, and at least one should be a plain loss, something the player is sorry to see go.
+**She changes because she experiences the world,** not only because of the miasma. Understanding something changes the person who understands it, and you can't always go back to who you were before. It isn't corruption.
+
+**Two progressions run together:**
+- **Expansion:** new perceptions and abilities, other ways of reading reality, a deeper understanding of people, experiences she couldn't have grasped before.
+- **Erosion:** familiar physical sensations, parts of her emotional responses, memories and associations, the old way she saw ordinary things, small details that made her feel human.
+
+She grows more able to understand the world and less able to experience it as she once did. Each area's gain and loss is in `areas.md`.
+
+**Each loss has its own character.** They shouldn't all be variations on losing memories or feelings.
+
+**Not every change is a deterioration.** Some are genuinely beautiful, some make her stronger, some make her more compassionate. And some take away things she never knew mattered.
+
+**How it shows:**
+- **in the story:** a memory, a feeling or a sense, such as fear, warmth, taste or sleep;
+- **in her art:** her sprite and portrait change with each core: her eyes as she perceives more, her skin turning translucent ivory, movements that grow strangely graceful, expressions losing familiar responses;
+- **in her voice,** after the Choir (`dialogue.md`);
+- **in the village:** people talk to her differently, and her own lines get shorter and colder.
+
+**The fire** (the small detail that could be devastating):
+- Early on, she sits by a fire, warms her hands, notices the smell of the wood, rubs her cold fingers. An ordinary human moment.
+- Much later, after several changes, she meets another fire. She sees it and knows what it is, but she doesn't feel its warmth any more. She pauses.
+- The game doesn't say she's sad. The player remembers.
+
+*Claude's notes:*
+- **Losses the player feels without being weakened.** A weaker heroine makes the game less fun, so the costs mostly stay out of her strength. They can reach the player through presentation instead. After the Monastery mutes her senses, a hit shakes the screen less, and the controller rumble fades: the game feels pain less, like her. After the Choir, her own thoughts appear less often, while other voices come through more. The player senses each loss in the feel of the game, not in a stat.
+- **One cost can change how she plays without weakening her.** For example, Wenna's remedies stop working on her because there's too much of the disease in her, and from then on she heals by draining husks. She becomes more like the thing she's fighting.
+- **The rest points hold the fire scene.** Resting happens at the shrine fire, again and again, so the player sits by a fire dozens of times. One rest after a certain core, the warmth is gone from the scene: the crackle quieter, her hands no longer reaching for it. No text.
+
+**The true ending doesn't undo her.** She doesn't reverse every change and become physically normal again. That would undercut everything. She accepts that she can't become who she was. She has changed and lost things, and some won't come back. But she no longer needs to keep transforming towards some absolute understanding or perfect state. Staying human isn't staying unchanged. It's accepting change without needing to erase everything she once was. The tragic ending is her trying to become complete, beyond humanity; the true ending is accepting that being incomplete, changing and vulnerable is part of being human.
 
 ## What the primes carry (options)
 
@@ -203,9 +254,47 @@ Why the third:
 
 ## The wanderer (proposed)
 
-**How he acts:**
-- He never fights and never tells her what to do. He answers with questions, and lets her choose.
-- He turns up after each prime, unchanged while she changes, so each meeting measures how far she's gone.
+The user liked a ChatGPT discussion of him (2026-11-29). Its ideas are below, with Claude's additions marked.
+
+**Not indifferent: a different relationship with suffering.**
+- She believes suffering can be overcome through action, sacrifice and transformation. He sees a world where everything arises and passes away, and doesn't believe it can be mastered by force of will.
+- He sees her pursuit of power as another form of attachment. *"And if you succeed? Will you finally allow the world to exist without needing to save it?"*
+- **Two answers to death.** He isn't afraid of dying: not because he can't die, but because he doesn't meet death with fear. She grows desperate to survive, not for herself, but because she has to finish what she started.
+
+**Not a mentor.**
+- She meets him along the way. Sometimes he helps, sometimes he only watches, sometimes he disagrees with her. Now and then he does something unexpectedly kind that doesn't fit her picture of him.
+- He never tells the player what to think. He offers an observation or a contradiction, and lets them find the rest.
+- **He can be wrong.** Acceptance can become an excuse to do nothing, and detachment can become avoidance. His view gets challenged too. *She: "So they should have simply accepted their loss?" He: "No." A silence. "Acceptance is not the absence of grief."*
+- **Sometimes he says almost nothing.** A short exchange can say more than a speech.
+- Players should look forward to finding him, not for rewards, but because every meeting leaves them thinking.
+- His own story stays hidden for a long time. Through him the player learns what everyone else believed, while never quite knowing what he believes.
+
+**At the start of an area,** somewhere quiet and unexpected near the entrance, he tells her about the people who lived there: what they believed, what they feared, what they wanted, and where it led. He foreshadows the area's tragedy without explaining it. For example, at the City of Preservation:
+> "They once believed that suffering came from loss. They built monuments for their dead. Preserved their memories, their belongings, even the faces of those they loved. They wished for a world where nothing would ever disappear."
+> *(He pauses, looking toward the city.)* "Strange, isn't it? They feared death so much that eventually they stopped living."
+
+His theme follows the area: attachment and permanence at the Monastery, whether a self can exist apart from everything else in the Choir, grief without dismissing love in the Drowned Garden.
+
+**The open mystery:** does he understand something about the miasma that she doesn't, or has he simply chosen not to fight it?
+
+**Where he fails: the Quiet Lands.** For once he has no good answer.
+- *She: "They accepted death. They didn't try to escape it. They lived peacefully. And they still died. What did their acceptance give them?"* *He: "Nothing that could have saved them."*
+- Accepting doesn't guarantee happiness. Non-attachment doesn't prevent grief. Understanding impermanence doesn't make a loss painless. Compassion doesn't guarantee you can save someone. A philosophy can help you understand suffering without giving you the power to prevent it.
+
+**Neither of them is enough alone:**
+
+| The heroine | The wanderer |
+|---|---|
+| can't accept that some losses are inevitable | may accept things that should be resisted |
+| believes power can overcome suffering | understands that not all suffering can be overcome |
+| risks destroying herself trying to save everyone | risks abandoning people by refusing to step in |
+| treats impermanence as something to defeat | may treat impermanence as something to surrender to |
+
+*Claude's additions:*
+- **The question at his centre.** He knows where the miasma came from and what ending it takes. He's the one who tells her. So why doesn't he do it himself? And why hand her the path that's destroying her? Whatever the answer is (he tried once, he believes it mustn't be taken by force, he's waiting to see what she chooses), it's the mystery that can carry him to the end.
+- **Vary how the area visits work,** or they become a formula. He's sitting with a husk when she arrives. He arrives after her. Once he isn't there at all, and she notices.
+- **In play:** he speaks when she first enters an area. If she comes back, he's gone, or says one line.
+- **He meets her after each prime too,** unchanged while she changes, so each meeting shows how far she's gone.
 
 **Ideas he can carry,** from the real traditions:
 - **Buddhism:** impermanence; suffering comes from clinging; compassion.
@@ -218,22 +307,116 @@ Why the third:
 - Better: his calm is a real answer to suffering, and the story gives it as much weight as hers. The game shouldn't say outright which of them is right; the endings let the player find out.
 - A reader who knows these traditions well should check his lines.
 
+## Beneath the philosophies (proposed)
+
+From the ChatGPT discussion the user agreed with completely, with Claude's notes marked.
+
+**Three layers:**
+1. **Human philosophies.** Each civilization builds a model of reality to explain suffering and overcome its limits. Each captures something; none captures everything. Their common mistake: believing their understanding of reality was reality itself.
+2. **The wanderer's philosophy.** He sees the danger of clinging to concepts, and teaches acceptance and not forcing. But his view is a human interpretation too, and it becomes another attachment once it's treated as absolute truth.
+3. **Reality itself.** Something no human interpretation fully contains. Not good or evil, creation or destruction, permanence or impermanence. It doesn't necessarily have a purpose, a moral direction, or an answer waiting to be found.
+
+**What it draws on.** Buddhist ideas, as inspiration, not as a claim to represent Buddhism accurately:
+- **śūnyatā,** emptiness: things have no independent, inherent existence;
+- **dependent origination:** everything arises through conditions and relationships;
+- **Madhyamaka:** Nāgārjuna warns against turning even emptiness into an ultimate answer to cling to. So the wanderer could be making the very mistake he warns about.
+
+**Handle with care:** don't portray emptiness as literal nothingness, or as a formless cosmic substance. That would contradict the philosophy, and it would turn the game's last word into just another concept.
+
+**Not meaningless** (the user, 2026-11-29: reality is "not meaningless, but not defined by" any human shape). From the ChatGPT discussion:
+- concluding that reality is meaningless would be just another human interpretation;
+- reality doesn't need a purpose assigned by people. Meaning can live in relationships, experiences and actions without being a property of the universe;
+- impermanence doesn't make something worthless, and having no absolute definition doesn't make everything interchangeable;
+- human concepts aren't false, only limited;
+- *reality doesn't owe us an answer, and we don't need to possess one in order to live, love or act.*
+
+**The miasma** may be connected to this reality. Not evil, not a punishment: something fundamentally incompatible with the way people build and experience their world.
+
+**The final area, the Formless** (`areas.md`), is unlike every other:
+- no civilization, no religious architecture, no monuments;
+- the visual language breaks down: space without consistent geometry, objects without obvious purpose;
+- even the porcelain becomes hard to read;
+- **no wanderer** (the user, 2026-11-29): only the player and the heroine, and no boss. It's where the ending happens;
+- **nothing is said** (the user): no text, no lines. The player wonders what they're seeing and thinks it through themselves, under soothing, melancholic music or none at all (`areas.md`).
+
+*Claude's notes:*
+- **Show it; never state it.** If a character, a lore note or a narrator names what lies beneath, the game hands the player a final correct answer, which is exactly what it argues against. Nobody explains the final area, the game included.
+- **The porcelain already carries this.** Porcelain is formless clay given a fixed shape by fire. It's useful and beautiful, and brittle, and it shatters. That's what every civilization did with its philosophy, and what the miasma does to people. The title fits too: an age of shattered forms. In the final area the porcelain could stop holding a shape. Keep it an image, though, not an explanation: "reality is clay" would be just another concept.
+- **Strange to look at, honest to play.** A metroidvania lives on movement the player trusts. So in the final area, jumps, dashes and collisions stay exactly as reliable as everywhere else. The strangeness lives in the visuals, and in rooms that connect in ways they shouldn't, never in controls that betray the player.
+- **The Cradle and the final area.** The Cradle of Origins is the last civilization. The place beyond concepts could lie beneath it, or past it: the last civilization's ruins are the door to what no civilization could hold.
+- **The wanderer is no infallible sage.** He's insightful and human, limits included.
+
+## Her past and the flashbacks (proposed)
+
+From the ChatGPT discussion the user liked, with Claude's notes marked.
+
+**Three ideas build her:**
+- **loss:** something in her past changed her for good;
+- **attachment:** she can't accept that what she loved is gone and can't be brought back;
+- **self-sacrifice:** she turned her grief into a duty to save everyone, even if it destroys her. Nobody else should ever go through what she went through.
+
+**Her mistake isn't loving people too much.** It's believing that love obliges her to prevent all loss. Buddhism doesn't call love or compassion mistakes. It questions the clinging to permanence, the insistence that things stay as we want them.
+
+**The flashbacks** are a recurring part of play, not one long cutscene:
+- fragments come one at a time: a warm memory from before, a familiar place with something missing, a conversation that makes sense only later, the loss itself revealed slowly;
+- the player grows attached to the memories before learning what happened;
+- something in the present sets each one off: a familiar song, an empty chair, someone calling her name, a certain light.
+
+*Claude's notes:*
+- **The red ribbon** could come from what she lost. It runs through the flashbacks, and it's the one warm colour left on her at every stage.
+- **Letting go isn't forgetting.** In the true ending she can keep the ribbon. What she lets go of is the need to undo the loss, not the memory. ("Acceptance is not the absence of grief.")
+- **The flashbacks can unlock the true ending.** Some are hidden off the main path. Only a player who finds them all sees the whole memory, and only then does she have the choice to let go. Exploration becomes understanding.
+- **How they're shown:** most can be short visual-novel scenes with an illustration. One or two can be playable, a younger her in the place before it was lost.
+
 ## The endings (proposed)
 
 **What decides them: whether she can let go.**
 - All game the player chases power, the same as she does.
-- The endings that give her a chance ask the player to give some of it up. For example, she releases a core instead of absorbing it, and loses its ability; or she seeks out the wanderer in optional meetings and takes his way at the end.
-- That puts the theme in the player's hands: the player's attachment to upgrades is the heroine's.
+- The player spends the game getting stronger and taking the primes' power. That progress may be leading to the same catastrophe as before, which gives the whole journey a second meaning looking back.
+- The true ending asks the player to give something up: to face the past through the flashbacks, and to refuse the final transformation.
 
-**Three endings:**
-1. **The monster.**
-   - She takes every core and becomes what she fought: flawless porcelain, the Effigy.
-   - The disease leaves the world and lives on in her. She's the last prime.
-   - It's the ending she reaches if she never lets go.
-2. **The martyr.** She ends the disease with her own life.
-3. **A chance.**
-   - At the end she lets the power go, and the disease ends.
-   - She survives, changed and alone, her cracks still showing and the ribbon still red, with a chance to find who she was.
+**The endings:**
+1. **The New Prime** (decided: she becomes another prime, perhaps the greatest).
+   - She takes every core, reaches the source, and believes she has gathered enough power to destroy it. Instead she becomes something greater: not a monster, not a villain revealing her true evil.
+   - The most disturbing part: she genuinely believes she has saved the world.
+   - Perhaps it's peaceful now, and the miasma is gone as a disease. But everything bends to her nature, and people no longer suffer in the familiar way. The world is saved at the cost of its freedom, its variety and its ability to change.
+   - Her look: flawless porcelain, the Effigy, with the ribbon gone.
+2. **Letting go** (decided: the true ending; she stays human).
+   - She faces her past, not by undoing it, but by accepting that it happened.
+   - She understands that impermanence isn't something to defeat. Her compassion doesn't need her to control the world or give up her humanity.
+   - **She doesn't simply adopt the wanderer's view.** She finds her own: accept what can't be changed, and still act with compassion where action matters. She doesn't have to choose between controlling everything and doing nothing.
+   - **The last realization isn't "I finally understand reality." It's "I don't need to understand everything."** Even being free of concepts can become a concept to cling to. She doesn't need to undo her loss, explain it, justify it or make it meaningful. She can grieve, love, and go on living. The world doesn't need to become something else for her to accept that it exists.
+   - **It isn't about finding the correct philosophy.** It's about letting go of the desperate need to make reality fit one. She stays human not because she found the ultimate truth, but because she stopped trying to become something that could possess it. She still loves, acts and cares.
+   - She refuses the final transformation and stays human: still changed, her cracks showing, the ribbon still red.
+   - **Handle with care:** this ending mustn't say that accepting suffering means accepting injustice or not helping people. She can still fight the miasma and still save lives. She just no longer believes she must conquer existence to justify her love.
+3. **The martyr** (Claude's earlier proposal, optional). She ends the disease with her own life: neither the cycle nor acceptance, a middle ending.
+
+**The wanderer near the end:**
+- At first his words about the old civilizations sound like philosophy. Later they sound like warnings.
+- *She: "You knew this would happen. You watched them destroy themselves. And you did nothing."* *He: "You mistake my refusal to control the world for a refusal to care about it."*
+- Don't settle whether he was wise, cowardly, or both. The player decides.
+- **He leaves the story before the Formless** (the user's decision). Their last meeting comes before it, perhaps at the Cradle. It's quiet: no monologue, no explanation of the universe, just two people talking.
+- *A line for that meeting* (from the ChatGPT discussion, first written for the Formless): *She: "Is this what you were trying to show me all along?"* *He: "No. I was trying to show you that I, too, was looking."* He never possessed the ultimate truth. He spent his life learning not to mistake his understanding for the thing itself.
+- In the true ending she understands, alone, what he'd been saying, and goes past it.
+
+**Close to a familiar shape** (Claude's note). "The hero becomes the next link in the cycle" is a signature of Dark Souls (linking the fire) and close to Hollow Knight's sealing endings. Ours stands apart through its specifics: six civilizations, each with its own philosophy; a loss of her own; and a world saved into stillness rather than kept burning. Keep away from their imagery: a throne, a flame to rekindle, a seal to become.
+
+## Close to Land of the Lustrous (found 2026-11-29)
+
+The ChatGPT discussion names *Houseki no Kuni* (Land of the Lustrous, Haruko Ichikawa's manga) as an inspiration. It's the closest work to ours so far, closer than Ender Lilies, so the team should know how close.
+- **Its gem people** are immortal, shatter, and get pieced back together, like our porcelain husks.
+- **Its protagonist, Phos,** gains new abilities each time a lost part is replaced with another material, gold alloy among them. Phos loses memories and personality along with the old parts, and becomes a different person.
+- **Its frame is Buddhist:** a monk-like master who stays detached, and a story about impermanence and nirvana.
+- **It ends with Phos becoming a god-like being,** which is close to our New Prime ending.
+
+What keeps ours distinct, and should stay strong:
+- **the civilizations,** each a philosophy, and the reveal that she repeats their mistake;
+- **the Quiet Lands and the Formless:** the game questions every philosophy, Buddhism-inspired ones included, and ends without an answer;
+- **her own past loss** as the root of her drive, and a true ending where she stays human by letting go;
+- **porcelain, glazed and fired** (made by people, given a form): not gems that grow;
+- **the wanderer leaves before the end,** where Land of the Lustrous's master stays central.
+
+Avoid: replacing her body parts with other materials, gold limbs (one more reason the gold seams were dropped), and losing memories through lost body parts. Her losses come from what she learns, not from what breaks off. **The user agreed (2026-11-29): no replaced limbs; her body only turns porcelain-like.**
 
 ## Close to Ender Lilies (found 2026-11-29)
 
@@ -262,10 +445,11 @@ What sets ours apart, and should stay strong:
 5. **What each core takes,** and whether any cost touches play.
 6. **The splash art:** which composition, once the image tools are chosen.
 7. **The concept sheet's open points:** the colour of the cracks, and the red ribbon (above).
-8. **The wanderer:** his name, his past, and whether he's ever wrong.
-9. **The endings:** how many, and what decides them.
-10. **The heroine:**
+8. **The wanderer:** his name, his past, and the answer to his mystery (above).
+9. **The endings:** whether the martyr ending stays, and how the true ending is reached (all the flashbacks, a final choice, or both).
+10. **What she lost:** the heart of her past, which the flashbacks reveal. Who or what, and how.
+11. **The heroine:**
     - her name;
     - whether her personality from the first story carries over (tomboyish, introverted, a tsundere);
     - who in the village she loves.
-11. **Names:** her village.
+12. **Names:** her village.

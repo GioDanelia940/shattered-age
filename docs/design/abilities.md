@@ -79,3 +79,25 @@ Already built: run, variable jump, coyote time, jump buffer, the directional mel
 - **Combos:** double jump for height, then slam for more force (later, damage could grow with fall height).
 - **Taught in:** the down-slam room: steps up to a deck over a closed chamber, with part of the deck a weak floor. A Crawler waits inside, and a step under the hole is the way back up.
 - **Feedback:** screen shake and a dust ring on landing.
+
+## Memory sight: see the past held in things
+
+*Concept decided by the user 2026-11-29; the details are Claude's proposal. Not built.* Story context: `story/premise.md` and `story/areas.md`.
+
+- **The idea (the user's):**
+  - in metroidvania fashion, some things in the world hold a memory she can only see once she has this ability;
+  - seeing it flashes out lore;
+  - it also opens new areas.
+- **Proposed source:** the City of Preservation's core. Its people kept everything, so the past soaks every object there. It's the ability's first and richest area.
+- **Proposed in play:**
+  - Before she has it, a memory-holding thing looks ordinary.
+  - With it, the thing gives off a faint shimmer, and Interact shows the memory (the interact prompt reads "Remember"). Pale porcelain-white figures replay a moment where it happened, a few seconds long, while the room around them stays as it is now.
+  - **Lore:** what the people did and said there, shown as it happened, never explained.
+  - **Opening areas:**
+    - a memory shows the place as it was: a collapsed bridge stands whole for as long as the memory lasts, so she can cross;
+    - a figure in the memory walks through a door that has since been bricked up, which shows where the hidden passage is;
+    - a memory of the key, the lever or the password is how she learns to open the way now.
+  - **Once seen, stays seen:** a memory that opened something leaves the way open (saved per room, like broken walls).
+- **The irony** (Claude's note): she can read everyone's past except her own, which is fading. Her own flashbacks could use the same look, so the player sees the contrast. Some of her own memories could be found this way, in objects from her past, so the ability that erodes her memory is also how she finds it again. That ties memory sight to the true ending.
+- **Feedback:** a soft chime, the porcelain ring, as a memory surfaces; the shimmer on memory-holding things only once she has the ability.
+- **Testing ground:** a memory room off the world wing, with one lore memory, one bridge that stands only inside its memory, and one bricked-up door that a memory reveals.
