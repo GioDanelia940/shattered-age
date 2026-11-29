@@ -1,0 +1,17 @@
+{
+  "name": "TrainingDummy",
+  "about": "The training dummy's frames (docs/design/testing-ground.md). Base sprite: PixelLab's pro image tool (a sword-practice post), shifted left on a 128x128 canvas to leave room for its swing. Each clip takes frames from a PixMiniMax job on it; index 0 of a job is the input frame. Run tools/art/build_character_frames.py tools/art/dummy.json, then rebuild the testing ground.",
+  "canvas": 128,
+  "source_ground_row": 119,
+  "source_feet_x": 44,
+  "airborne_below_row": 0,
+  "air_center_above_feet": 50,
+  "out_dir": "Assets/_Project/Art/Characters/TrainingDummy",
+  "clips": [
+    {"name": "idle", "job": "22dbfba3-8d9e-49ef-88b5-08f679c91c88", "frames": [0], "fps": 1, "loop": true},
+    {"name": "hit", "job": "9a3c40b4-78b6-4806-a040-0de36a9b9f83", "frames": [3, 4, 5, 6, 7, 8], "fps": 14, "loop": false, "keep_main_body": true},
+    {"name": "windup", "job": "22dbfba3-8d9e-49ef-88b5-08f679c91c88", "frames": [3, 4, 5, 6], "fps": 10, "loop": false},
+    {"name": "strike", "job": "22dbfba3-8d9e-49ef-88b5-08f679c91c88", "frames": [9, 10], "fps": 20, "loop": false},
+    {"name": "recover", "job": "22dbfba3-8d9e-49ef-88b5-08f679c91c88", "frames": [11, 12], "fps": 6, "loop": false}
+  ]
+}

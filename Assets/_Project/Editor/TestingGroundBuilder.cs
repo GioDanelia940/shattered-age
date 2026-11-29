@@ -133,6 +133,8 @@ namespace ShatteredAge.EditorTools
             EnsureAsset<DialogueChannel>(DialoguePath);
             foreach (string npc in NpcNames)
                 CharacterAnimationBuilder.Build($"{CharactersFolder}/{npc}/{npc}.clips.json", $"{CharactersFolder}/{npc}/Animations", npc);
+            if (File.Exists(DummyManifestPath))
+                CharacterAnimationBuilder.Build(DummyManifestPath, DummyArtFolder + "/Animations", "TrainingDummy");
             AddMissingEnemyRoomParts();
             EnsureChargerPrefab(shared.Square);
             EnsureShooterPrefab(shared.Square, EnsureEnemyShotPrefab(shared.Square));
@@ -171,6 +173,22 @@ namespace ShatteredAge.EditorTools
         const string RubblePath = HubArtFolder + "/Props/Rubble.png";
         /// <summary>The cobble strip along the street's top: one row of its tiles, as tall as their art (its top is the surface).</summary>
         static float StreetTop => SpriteHeight(StreetTopPath, 0.5f);
+
+        // The combat wing as the village's training yard (tools/art/yard_scenery.json).
+        const string YardArtFolder = Root + "/Art/Environment/TrainingYard";
+        const string DummyArtFolder = CharactersFolder + "/TrainingDummy";
+        const string DummyManifestPath = DummyArtFolder + "/TrainingDummy.clips.json";
+
+        // The hanging target's sack, measured from its art: its bottom sits 54 px above the frame's base, and its
+        // centre 5 px right of the frame's centre.
+        static float SackBottom => 54f / PixelArtImporter.PixelsPerUnit;
+        static float SackOffsetX => 5f / PixelArtImporter.PixelsPerUnit;
+
+        static float SpriteWidth(string path, float fallback)
+        {
+            Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            return sprite != null ? sprite.bounds.size.x : fallback;
+        }
 
         static float SpriteHeight(string path, float fallback)
         {
@@ -396,24 +414,36 @@ namespace ShatteredAge.EditorTools
             r.Enemy("Crawler_DashThrough", new Vector2(45f, 0.02f));
         }
 
+        /// <summary>
+        /// The combat wing, drawn as the village's training yard (tools/art/yard_scenery.json): packed earth, a stone
+        /// wall on the closed left side, a fence behind, the valley beyond, and the shrine to rest at.
+        /// </summary>
         static void BuildCombatWing(RoomBuild r)
         {
+            r.DrawShell = false;
             r.Shell(leftOpen: false, rightOpen: true);
             r.Exit(Side.Right, new RoomTransitionRequest(Hub, "from-combat"));
             r.Spawn("from-hub", r.Width - 3f, isDefault: true);
+            r.Ground("Yard", 2f, YardArtFolder + "/Ground_Top.png", YardArtFolder + "/Ground_Fill.png");
+            r.Backdrop(HubArtFolder + "/Background/Valley_Far.png");
+            string wall = YardArtFolder + "/Wall.png";
+            r.Prop("Wall", wall, 1f - SpriteWidth(wall, 2f) * 0.5f, -0.5f, "Midground", 1); // its right edge is the wall's face
+            r.TiledProp("Fence", YardArtFolder + "/Fence.png", 2f, 38f, 0f, "Midground", -3);
 
             // Weapons (docs/design/weapons.md): walk past the rack to take all three, then rest to choose one.
             r.Spawn("rest", 34f);
-            r.RestPoint(34f, "rest");
-            r.Decor("Weapon_Rack", 27.2f, 31.8f, 0.8f, 2.6f, WeaponRackColor);
+            r.RestPoint(34f, "rest", art: HubArtFolder + "/Props/Shrine.png");
+            if (r.Prop("Weapon_Rack", YardArtFolder + "/WeaponRack.png", 29.5f, 0f, "Midground", -1) == null)
+                r.Decor("Weapon_Rack", 27.2f, 31.8f, 0.8f, 2.6f, WeaponRackColor);
             r.WeaponPickup(28f, WeaponId.Greatsword);
             r.WeaponPickup(29.5f, WeaponId.TwinDaggers);
             r.WeaponPickup(31f, WeaponId.Spear);
-            r.Hazard("Spikes_SpearBounce", 20.5f, 23.5f, 0f, 0.5f); // the spear's down thrust bounces off them
+            // Sharpened stakes; the spear's down thrust bounces off them.
+            r.Hazard("Spikes_SpearBounce", 20.5f, 23.5f, 0f, 0.5f, YardArtFolder + "/Stakes.png");
 
             r.Dummy("Dummy_Floor_1", new Vector2(12f, 0f), new Vector2(1f, 2f));
             r.Dummy("Dummy_Floor_2", new Vector2(18f, 0f), new Vector2(1f, 2f));
-            r.Dummy("Dummy_High", new Vector2(26f, 2.2f), new Vector2(1f, 1f)); // in reach of the up attack
+            r.HangingDummy("Dummy_Hanging", 26f); // a sack on a rope, in reach of the up attack
             r.Armoured("Armoured_1", new Vector2(6f, 0.02f)); // front blocks normal hits: charge, hit from behind or from above
         }
 
@@ -1584,8 +1614,11 @@ namespace ShatteredAge.EditorTools
                 sprite.sortingOrder = -1;
             }
 
-            /// <summary>Spikes: a trigger on the Hazard layer that hurts the player and sends them back to safe ground.</summary>
-            public void Hazard(string name, float xMin, float xMax, float yMin, float yMax)
+            /// <summary>
+            /// Spikes: a trigger on the Hazard layer that hurts the player and sends them back to safe ground. Drawn with
+            /// the sprite at <paramref name="art"/> standing on its bottom edge, or as a red graybox.
+            /// </summary>
+            public void Hazard(string name, float xMin, float xMax, float yMin, float yMax, string art = null)
             {
                 var size = new Vector2(xMax - xMin, yMax - yMin);
                 var go = new GameObject(name) { layer = LayerMask.NameToLayer("Hazard") };
@@ -1598,6 +1631,7 @@ namespace ShatteredAge.EditorTools
                 damage.TargetLayers = LayerMask.GetMask("Player");
                 damage.ReturnsToSafeGround = true;
 
+                if (art != null && ArtSprite("Visual", go.transform, art, new Vector2(0f, -size.y * 0.5f), "Midground", 1) != null) return;
                 var sprite = go.AddComponent<SpriteRenderer>();
                 sprite.sprite = shared.Square;
                 sprite.drawMode = SpriteDrawMode.Tiled;
@@ -1618,20 +1652,37 @@ namespace ShatteredAge.EditorTools
             /// on top, which leaves out the <paramref name="cellars"/> (Shell's floor gaps): their buildings draw the floor
             /// over them.
             /// </summary>
-            public void Street(float depth, params (float left, float right)[] cellars)
+            public void Street(float depth, params (float left, float right)[] cellars) =>
+                Ground("Street", depth, StreetTopPath, StreetFillPath, cellars);
+
+            /// <summary>
+            /// Ground drawn from art across the room: <paramref name="fillPath"/> from <paramref name="depth"/> up to a
+            /// strip of <paramref name="topPath"/> whose top edge is y = 0. The <paramref name="gaps"/> (Shell's floor
+            /// gaps) get no top strip.
+            /// </summary>
+            public void Ground(string name, float depth, string topPath, string fillPath, params (float left, float right)[] gaps)
             {
-                var root = new GameObject("Street").transform;
+                float top = SpriteHeight(topPath, 0.5f);
+                var root = new GameObject(name).transform;
                 root.SetParent(level, false);
-                TiledArt("Earth", root, StreetFillPath, 0f, Width, -depth, -StreetTop, "Midground", 0);
+                TiledArt("Fill", root, fillPath, 0f, Width, -depth, -top, "Midground", 0);
                 float start = 0f;
                 int part = 0;
-                foreach ((float left, float right) in cellars)
+                foreach ((float left, float right) in gaps)
                 {
-                    TiledArt("Cobbles_" + part++, root, StreetTopPath, start, left, -StreetTop, 0f, "Midground", 2);
+                    TiledArt("Top_" + part++, root, topPath, start, left, -top, 0f, "Midground", 2);
                     start = right;
                 }
-                TiledArt("Cobbles_" + part, root, StreetTopPath, start, Width, -StreetTop, 0f, "Midground", 2);
+                TiledArt("Top_" + part, root, topPath, start, Width, -top, 0f, "Midground", 2);
             }
+
+            /// <summary>A sprite with no collider standing at (<paramref name="x"/>, <paramref name="y"/>), its bottom centre there; null when the art is missing.</summary>
+            public SpriteRenderer Prop(string name, string path, float x, float y, string sortingLayer = "Midground", int order = -1) =>
+                ArtSprite(name, level, path, new Vector2(x, y), sortingLayer, order);
+
+            /// <summary>A sprite repeated from <paramref name="xMin"/> to <paramref name="xMax"/>, standing on <paramref name="y"/>, at its own height.</summary>
+            public SpriteRenderer TiledProp(string name, string path, float xMin, float xMax, float y, string sortingLayer, int order) =>
+                TiledArt(name, level, path, xMin, xMax, y, y + SpriteHeight(path, 1f), sortingLayer, order);
 
             /// <summary>
             /// The far view behind the room, at the back of the Background sorting layer: the art at
@@ -2010,29 +2061,42 @@ namespace ShatteredAge.EditorTools
             /// </summary>
             public void Dummy(string name, Vector2 feet, Vector2 size, int facing = 1)
             {
-                var go = new GameObject(name) { layer = LayerMask.NameToLayer("Enemy") };
-                go.transform.SetParent(actors, false);
-                go.transform.position = feet;
-                go.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
-                var box = go.AddComponent<BoxCollider2D>();
-                box.size = size;
-                box.offset = new Vector2(0f, size.y * 0.5f);
-                go.AddComponent<Health>().Configure(9999, 0f);
-
+                GameObject go = DummyBody(name, feet, size);
                 var visual = new GameObject("Visual").transform;
                 visual.SetParent(go.transform, false);
-                Square(visual, "Body", new Vector2(0f, size.y * 0.5f), size, DummyColor, "Characters", 0);
-                // A dark band on the side it faces, so its facing reads (it matters in Guard mode).
-                Square(visual, "Face", new Vector2(size.x * 0.3f, size.y * 0.75f), new Vector2(size.x * 0.3f, 0.15f),
-                    new Color(0.25f, 0.18f, 0.1f), "Characters", 1);
-                // The strike box, mirrored with the visual: it matches TrainingDummy's default strike offset and size.
-                GameObject strike = Square(visual, "Strike", new Vector2(1.1f, 1f), new Vector2(1.6f, 1.6f),
-                    new Color(1f, 0.3f, 0.2f, 0.35f), "Effects", 0);
-                strike.SetActive(false);
-                // In front at chest height, where the strike and the shots come from (not above it: the interact
-                // prompt shows there).
-                GameObject telegraph = Square(visual, "Telegraph", new Vector2(size.x * 0.5f + 0.2f, size.y * 0.55f),
-                    new Vector2(0.25f, 0.55f), TelegraphColor, "Effects", 0);
+
+                // The animated practice post (tools/art/dummy.json), or a graybox block with a strike box.
+                GameObject strike = null;
+                Animator animator = null;
+                SpriteRenderer art = ArtSprite("Sprite", visual, DummyArtFolder + "/Frames/idle/idle_00.png", Vector2.zero, "Characters", 0);
+                if (art != null)
+                {
+                    var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(DummyArtFolder + "/Animations/TrainingDummy.controller");
+                    if (controller != null)
+                    {
+                        animator = art.gameObject.AddComponent<Animator>();
+                        animator.runtimeAnimatorController = controller;
+                    }
+                }
+                else
+                {
+                    Square(visual, "Body", new Vector2(0f, size.y * 0.5f), size, DummyColor, "Characters", 0);
+                    // A dark band on the side it faces, so its facing reads (it matters in Guard mode).
+                    Square(visual, "Face", new Vector2(size.x * 0.3f, size.y * 0.75f), new Vector2(size.x * 0.3f, 0.15f),
+                        new Color(0.25f, 0.18f, 0.1f), "Characters", 1);
+                    // The strike box, mirrored with the visual: it matches TrainingDummy's default strike offset and size.
+                    strike = Square(visual, "Strike", new Vector2(1.1f, 1f), new Vector2(1.6f, 1.6f),
+                        new Color(1f, 0.3f, 0.2f, 0.35f), "Effects", 0);
+                    strike.SetActive(false);
+                }
+
+                // A warning sign in front of its head while it winds up, where the strike and the shots come from (not
+                // above it: the interact prompt shows there).
+                var telegraphAt = new Vector2(size.x * 0.5f + 0.3f, size.y * 0.8f);
+                SpriteRenderer sign = ArtSprite("Telegraph", visual, YardArtFolder + "/Alert.png", telegraphAt, "Effects", 0);
+                GameObject telegraph = sign != null
+                    ? sign.gameObject
+                    : Square(visual, "Telegraph", telegraphAt, new Vector2(0.25f, 0.55f), TelegraphColor, "Effects", 0);
                 telegraph.SetActive(false);
 
                 go.AddComponent<HitFlash>();
@@ -2054,7 +2118,41 @@ namespace ShatteredAge.EditorTools
                 trigger.offset = new Vector2(0f, trigger.size.y * 0.5f);
                 modeSwitch.AddComponent<TrainingDummySwitch>().Configure(dummy);
 
+                if (animator != null) go.AddComponent<TrainingDummyAnimator>().Configure(animator);
                 go.AddComponent<TrainingDummyReadout>().Configure(AssetDatabase.LoadAssetAtPath<BoolEventChannel>(MenuOpenPath));
+            }
+
+            /// <summary>
+            /// A sack hanging from a wooden frame standing at <paramref name="x"/>: a training dummy that only takes hits
+            /// (no modes), its body the sack. The frame and rope are scenery.
+            /// </summary>
+            public void HangingDummy(string name, float x)
+            {
+                Prop(name + "_Frame", YardArtFolder + "/TargetFrame.png", x, 0f, "Midground", -2);
+                string sackPath = YardArtFolder + "/TargetSack.png";
+                var size = new Vector2(SpriteWidth(sackPath, 1f), SpriteHeight(sackPath, 1.6f));
+                GameObject go = DummyBody(name, new Vector2(x + SackOffsetX, SackBottom), size);
+                var visual = new GameObject("Visual").transform;
+                visual.SetParent(go.transform, false);
+                if (ArtSprite("Sprite", visual, sackPath, Vector2.zero, "Characters", 0) == null)
+                    Square(visual, "Body", new Vector2(0f, size.y * 0.5f), size, DummyColor, "Characters", 0);
+                go.AddComponent<HitFlash>();
+                go.AddComponent<TrainingDummy>().Configure(LayerMask.GetMask("Player"), visualRoot: visual);
+                go.AddComponent<TrainingDummyReadout>().Configure(AssetDatabase.LoadAssetAtPath<BoolEventChannel>(MenuOpenPath));
+            }
+
+            /// <summary>A training dummy's body: a kinematic Enemy-layer box with feet at <paramref name="feet"/> and plenty of health.</summary>
+            GameObject DummyBody(string name, Vector2 feet, Vector2 size)
+            {
+                var go = new GameObject(name) { layer = LayerMask.NameToLayer("Enemy") };
+                go.transform.SetParent(actors, false);
+                go.transform.position = feet;
+                go.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
+                var box = go.AddComponent<BoxCollider2D>();
+                box.size = size;
+                box.offset = new Vector2(0f, size.y * 0.5f);
+                go.AddComponent<Health>().Configure(9999, 0f);
+                return go;
             }
 
             GameObject Square(Transform parent, string name, Vector2 centre, Vector2 size, Color color, string layer, int order)
