@@ -24,7 +24,7 @@ namespace ShatteredAge.Tests
         public void TearDown() => world.Cleanup();
 
         /// <summary>A dummy facing right with its feet at <paramref name="feet"/>: 10 HP, short timings, optionally a Shooter.</summary>
-        TrainingDummy CreateDummy(Vector2 feet, bool withShooter = false)
+        TrainingDummy CreateDummy(Vector2 feet, bool withShooter = false, float posture = 0f)
         {
             var go = world.Track(new GameObject("TestDummy") { layer = world.EnemyLayer });
             go.SetActive(false);
@@ -55,6 +55,7 @@ namespace ShatteredAge.Tests
             trigger.offset = new Vector2(0f, 1f);
             modeSwitch.AddComponent<TrainingDummySwitch>().Configure(dummy);
 
+            if (posture > 0f) go.AddComponent<Posture>().Configure(posture);
             go.AddComponent<TrainingDummyReadout>();
             go.SetActive(true);
             return dummy;
@@ -162,6 +163,27 @@ namespace ShatteredAge.Tests
             dummy.GetComponent<Health>().TakeHit(FromFront(1));
             Assert.That(dummy.LastHit.Stunned, Is.True);
             Assert.That(dummy.LastHit.Damage, Is.EqualTo(world.Guard.stunnedDamageMultiplier), "stunned, it takes extra damage");
+        }
+
+        [UnityTest]
+        public IEnumerator WithPosture_APerfectBlockThatBreaksIt_StaggersTheDummy()
+        {
+            world.CreateGround(-10f, 10f);
+            TrainingDummy dummy = CreateDummy(Vector2.zero, posture: world.Guard.perfectBlockPosture);
+            yield return world.CreatePlayerOnGround(1.2f, p => player = p);
+            player.Controller.Face(-1);
+
+            dummy.SetMode(TrainingDummy.Mode.Strike);
+            yield return WaitUntil(() => dummy.CurrentStrikePhase == TrainingDummy.StrikePhase.Windup, 2f, "it should wind up");
+            yield return WaitSeconds(Windup - 0.1f);
+            player.Guard.PressParry();
+            yield return WaitUntil(() => dummy.LastStrike != TrainingDummy.StrikeResult.None, 1f, "the strike should resolve");
+
+            Assert.That(dummy.LastStrike, Is.EqualTo(TrainingDummy.StrikeResult.Parried));
+            Assert.That(dummy.GetComponent<Posture>().IsBroken, Is.True, "the perfect block broke its posture");
+            Assert.That(dummy.IsStaggered, Is.True);
+            Assert.That(dummy.CurrentStrikePhase, Is.EqualTo(TrainingDummy.StrikePhase.Stunned));
+            Assert.That(dummy.GetComponent<TrainingDummyReadout>().Describe(), Does.Contain("POSTURE BROKEN"));
         }
 
         [UnityTest]

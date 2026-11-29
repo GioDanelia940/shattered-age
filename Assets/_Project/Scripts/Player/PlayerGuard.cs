@@ -5,11 +5,12 @@ using UnityEngine;
 namespace ShatteredAge.Player
 {
     /// <summary>
-    /// Block and perfect parry (docs/design/combat.md). Holding Parry (<see cref="ParryHeld"/>) blocks hits from the
+    /// Block and perfect block (docs/design/combat.md). Holding Parry (<see cref="ParryHeld"/>) blocks hits from the
     /// front: damage is reduced, the player is pushed back, moves at reduced speed and can't attack. Pressing Parry
-    /// (<see cref="PressParry"/>) just before a front hit parries it: no damage, the attacker is stunned and takes
-    /// extra damage, and shots fly back. Hits from behind and hazards aren't guarded. Hooks into
-    /// <see cref="Health.Guard"/>.
+    /// (<see cref="PressParry"/>) just before a front hit blocks it perfectly: no damage, the attacker's
+    /// <see cref="Posture"/> takes a big hit (an attacker without one is stunned and takes extra damage), and shots fly
+    /// back. Normal blocks fill her guard meter (<see cref="GuardMeter"/>); full, her guard breaks: she's staggered and
+    /// can't block for a moment. Hits from behind and hazards aren't guarded. Hooks into <see cref="Health.Guard"/>.
     /// </summary>
     [RequireComponent(typeof(PlayerController2D), typeof(Health))]
     [DisallowMultipleComponent]
@@ -21,6 +22,7 @@ namespace ShatteredAge.Player
 
         public event Action<DamageInfo> Blocked;
         public event Action<DamageInfo> Parried;
+        public event Action GuardBroken;
 
         public PlayerGuardSettings Settings
         {
@@ -33,12 +35,19 @@ namespace ShatteredAge.Player
 
         public bool IsBlocking { get; private set; }
 
+        /// <summary>Her guard meter, 0 to <see cref="GuardMax"/>: blocked damage that hasn't drained yet.</summary>
+        public float GuardMeter { get; private set; }
+        public float GuardMax => settings != null ? settings.guardMax : 1f;
+        public bool IsGuardBroken => Time.time < guardBrokenUntil;
+
         PlayerController2D controller;
         PlayerCombat combat;
         Health health;
         Rigidbody2D body;
         float lastPressTime = float.NegativeInfinity;
         float parryFlashUntil = float.NegativeInfinity;
+        float lastBlockTime = float.NegativeInfinity;
+        float guardBrokenUntil = float.NegativeInfinity;
 
         /// <summary>Parry was pressed now: a front hit within the parry window is parried.</summary>
         public void PressParry() => lastPressTime = Time.time;
@@ -66,8 +75,12 @@ namespace ShatteredAge.Player
         void FixedUpdate()
         {
             bool canBlock = settings != null && ParryHeld && !health.IsDead && !controller.IsControlLocked
-                            && (combat == null || !combat.IsAttacking);
+                            && !IsGuardBroken && (combat == null || !combat.IsAttacking);
             SetBlocking(canBlock);
+
+            // The guard meter drains once she hasn't blocked a hit for a while.
+            if (settings != null && GuardMeter > 0f && !IsGuardBroken && Time.time - lastBlockTime >= settings.guardRecoverDelay)
+                GuardMeter = Mathf.Max(0f, GuardMeter - settings.guardRecoverPerSecond * Time.fixedDeltaTime);
         }
 
         void LateUpdate()
@@ -98,8 +111,8 @@ namespace ShatteredAge.Player
             float window = settings.parryWindow + (weapon != null ? weapon.parryWindowBonus : 0f);
             if (Time.time - lastPressTime <= window)
             {
-                lastPressTime = float.NegativeInfinity; // one press, one parry
-                StunAttacker(hit.Source);
+                lastPressTime = float.NegativeInfinity; // one press, one perfect block
+                BreakAttackersPosture(hit.Source);
                 health.MakeInvulnerable(settings.guardInvulnerableSeconds);
                 parryFlashUntil = Time.time + 0.15f;
                 Parried?.Invoke(hit);
@@ -110,13 +123,34 @@ namespace ShatteredAge.Player
             controller.ApplyRecoil(-controller.FacingDirection * settings.blockPushback, 0.1f);
             health.MakeInvulnerable(settings.guardInvulnerableSeconds);
             Blocked?.Invoke(hit);
-            bool shield = weapon != null && weapon.blockStopsAllDamage; // the sword and shield's trait
-            return GuardResult.Block(shield ? 0 : hit.Amount - settings.blockDamageReduction);
+            bool fullBlock = weapon != null && weapon.blockStopsAllDamage; // no weapon has this trait since the shield went
+            GuardResult result = GuardResult.Block(fullBlock ? 0 : hit.Amount - settings.blockDamageReduction);
+            FillGuard(hit.Amount);
+            return result;
         }
 
-        void StunAttacker(GameObject attacker)
+        /// <summary>A normal block fills her guard meter by the hit's damage; full, her guard breaks.</summary>
+        void FillGuard(int damage)
+        {
+            lastBlockTime = Time.time;
+            GuardMeter = Mathf.Min(settings.guardMax, GuardMeter + Mathf.Max(1, damage));
+            if (GuardMeter < settings.guardMax) return;
+            GuardMeter = 0f;
+            guardBrokenUntil = Time.time + settings.guardBreakSeconds;
+            SetBlocking(false);
+            controller.ApplyKnockback(new Vector2(-controller.FacingDirection * settings.blockPushback, 0f), settings.guardBreakSeconds);
+            GuardBroken?.Invoke();
+        }
+
+        /// <summary>A perfect block hits the attacker's posture; one without posture is stunned outright.</summary>
+        void BreakAttackersPosture(GameObject attacker)
         {
             if (attacker == null) return;
+            if (attacker.TryGetComponent(out Posture posture))
+            {
+                posture.Add(settings.perfectBlockPosture, gameObject);
+                return;
+            }
             foreach (IParryable parryable in attacker.GetComponents<IParryable>())
                 parryable.OnParried(gameObject, settings.parryStunSeconds);
             if (attacker.TryGetComponent(out Health attackerHealth))

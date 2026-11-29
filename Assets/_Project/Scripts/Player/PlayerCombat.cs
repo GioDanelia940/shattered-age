@@ -10,10 +10,14 @@ namespace ShatteredAge.Player
     /// <summary>
     /// Melee attack with the equipped <see cref="WeaponDefinition"/> (D13): startup, active (hitbox out), recovery.
     /// Aims up when Up is held, down when Down is held in the air, otherwise forward. Each swing hits each target at
-    /// most once. Charged attack: keep holding Attack (<see cref="AttackHeld"/>) after a swing and a charge builds;
-    /// releasing a full charge does the weapon's charged attack (tagged Heavy): a heavy swing, or a dash-strike or
-    /// lunge that carries the player forward with the hitbox out. The player moves slower while charging, and while
-    /// swinging if the weapon says so. Weapon traits handled here: every hit heavy, and a down attack that bounces.
+    /// most once. On the ground the forward attack is the weapon's combo (<see cref="WeaponDefinition.combo"/>): a
+    /// press during a hit, or within <c>comboGraceSeconds</c> after it, chains to the next (<see cref="ComboStep"/>).
+    /// On the ground a weapon that roots her stops her walking and turning while swinging; only a hit's own step
+    /// moves her. Landed hits fill the target's <see cref="Posture"/>. A dash can cut a recovery short
+    /// (<see cref="InRecovery"/>, <see cref="Cancel"/>). Charged attack: keep holding Attack (<see cref="AttackHeld"/>)
+    /// after a swing and a charge builds; releasing a full charge does the weapon's charged attack (tagged Heavy): a
+    /// heavy swing, or a dash-strike or lunge that carries the player forward with the hitbox out. Weapon traits
+    /// handled here: every hit heavy, and a down attack that bounces.
     /// </summary>
     [RequireComponent(typeof(PlayerController2D))]
     [DisallowMultipleComponent]
@@ -30,6 +34,8 @@ namespace ShatteredAge.Player
         /// <summary>A swing hit something that blocked it (armour): no damage, and the player bounces back.</summary>
         public event Action<Health> HitBlocked;
         public event Action HeavyStarted;
+        /// <summary>Raised once per charge, the moment it's full.</summary>
+        public event Action ChargeFilled;
         /// <summary>A down attack bounced the player up (spear).</summary>
         public event Action Bounced;
 
@@ -64,12 +70,20 @@ namespace ShatteredAge.Player
         public bool IsHitboxActive => phase == Phase.Active;
         public AttackDirection CurrentDirection { get; private set; }
 
+        /// <summary>The combo hit being swung, from 1; 0 when the swing isn't a combo hit.</summary>
+        public int ComboStep { get; private set; }
+
+        /// <summary>The swing is in its recovery, which a dash may cut short.</summary>
+        public bool InRecovery => phase == Phase.Recovery;
+
         enum Phase { Idle, Startup, Active, Recovery }
 
         PlayerController2D controller;
         Rigidbody2D body;
         Health ownHealth;
         readonly List<Collider2D> overlaps = new List<Collider2D>(8);
+        CapsuleCollider2D bodyCollider;
+        float hitElapsed; // seconds since this swing began
         readonly HashSet<Health> hitThisSwing = new HashSet<Health>();
         Phase phase;
         float phaseTimer;
@@ -79,6 +93,11 @@ namespace ShatteredAge.Player
         float chargeTimer;
         bool travelling;      // a dash-strike or lunge is carrying the player (a movement override)
         bool bouncedThisSwing;
+        ComboHit comboHit;    // the combo hit being swung, or null
+        int nextComboIndex;
+        float comboGraceTimer;
+        bool rooted;          // this swing roots her (started on the ground with a rooting weapon)
+        bool comboQueued;     // Attack was pressed during a combo hit: the next hit follows it
 
         /// <summary>Request an attack. Starts now if possible, or within the attack buffer window.</summary>
         public void PressAttack()
@@ -91,6 +110,7 @@ namespace ShatteredAge.Player
         {
             controller = GetComponent<PlayerController2D>();
             body = GetComponent<Rigidbody2D>();
+            bodyCollider = GetComponent<CapsuleCollider2D>();
             TryGetComponent(out ownHealth);
             if (slashVisual != null) slashVisual.enabled = false;
             if (settings == null)
@@ -103,12 +123,22 @@ namespace ShatteredAge.Player
             CancelAttack();
         }
 
+        /// <summary>Stops the swing now (a dash cutting its recovery short). The combo starts over.</summary>
+        public void Cancel() => CancelAttack();
+
         void CancelAttack()
         {
             EndTravel();
             phase = Phase.Idle;
             bufferTimer = 0f;
             pressedSinceLastStep = false;
+            comboHit = null;
+            ComboStep = 0;
+            nextComboIndex = 0;
+            comboGraceTimer = 0f;
+            comboQueued = false;
+            rooted = false;
+            if (controller != null) controller.FacingLocked = false;
             StopCharging();
             if (slashVisual != null) slashVisual.enabled = false;
         }
@@ -118,25 +148,76 @@ namespace ShatteredAge.Player
             if (settings == null) return;
             float dt = Time.fixedDeltaTime;
 
-            bool wantsAttack = pressedSinceLastStep || bufferTimer > 0f;
+            // A press at any point of a combo hit queues the next one; otherwise the usual buffer applies.
+            if (pressedSinceLastStep && phase != Phase.Idle && comboHit != null) comboQueued = true;
+            bool wantsAttack = pressedSinceLastStep || bufferTimer > 0f || (comboQueued && phase == Phase.Idle);
             pressedSinceLastStep = false;
             bufferTimer -= dt;
+            if (phase == Phase.Idle && comboGraceTimer > 0f)
+            {
+                comboGraceTimer -= dt;
+                if (comboGraceTimer <= 0f) nextComboIndex = 0; // paused too long: the combo starts over
+            }
 
             if (phase == Phase.Idle)
             {
-                bool canAttack = !Suppressed && !controller.IsControlLocked && (ownHealth == null || !ownHealth.IsDead);
+                bool canAttack = CanAttack();
                 if (wantsAttack && canAttack) Begin();
                 else UpdateCharge(canAttack, dt);
             }
             else
             {
                 phaseTimer -= dt;
+                hitElapsed += dt;
                 AdvancePhases();
+                // A queued or buffered press starts the next swing in the step this one ends, so no idle frame shows
+                // between combo hits.
+                if (phase == Phase.Idle && (comboQueued || bufferTimer > 0f) && CanAttack()) Begin();
             }
 
             if (phase == Phase.Active) DealHits();
-            if (!IsCharging) controller.AttackSpeedMultiplier = phase != Phase.Idle && !IsHeavy ? settings.swingMoveMultiplier : 1f;
+            if (!IsCharging) controller.AttackSpeedMultiplier = phase != Phase.Idle && !IsHeavy && !rooted ? settings.swingMoveMultiplier : 1f;
+            controller.FacingLocked = phase != Phase.Idle;
+            if (rooted && phase != Phase.Idle) HoldInPlace();
             UpdateVisual();
+        }
+
+        bool CanAttack() => !Suppressed && !controller.IsControlLocked && (ownHealth == null || !ownHealth.IsDead);
+
+        /// <summary>
+        /// Rooted: no walking during the swing. A combo hit lunges her forward by its step instead: from partway into
+        /// the wind-up to the end of the hit, fast at first and easing out, and never into an enemy in front of her.
+        /// </summary>
+        void HoldInPlace()
+        {
+            float speed = 0f;
+            if (comboHit != null && comboHit.step > 0f)
+            {
+                float from = comboHit.startup * comboHit.lungeFrom;
+                float window = Mathf.Max(0.01f, comboHit.startup + comboHit.active - from);
+                float t = (hitElapsed - from) / window;
+                if (t >= 0f && t < 1f && !EnemyAhead())
+                    speed = 2f * comboHit.step / window * (1f - t); // a linear ease-out covering the step
+            }
+            controller.ApplyRecoil(swingFacing * speed, Time.fixedDeltaTime * 1.5f);
+        }
+
+        /// <summary>An enemy's body within the weapon's lunge-stop gap in front of her.</summary>
+        bool EnemyAhead()
+        {
+            if (settings.lungeStopGap <= 0f || bodyCollider == null) return false;
+            Bounds bounds = bodyCollider.bounds;
+            var centre = new Vector2(bounds.center.x + swingFacing * (bounds.extents.x + settings.lungeStopGap * 0.5f),
+                                     bounds.center.y);
+            var filter = new ContactFilter2D { useTriggers = false }; // bodies, not shots
+            filter.SetLayerMask(settings.targetLayers);
+            int count = Physics2D.OverlapBox(centre, new Vector2(settings.lungeStopGap, bounds.size.y * 0.8f), 0f, filter, overlaps);
+            for (int i = 0; i < count; i++)
+            {
+                Health other = CombatQueries.FindHealth(overlaps[i]);
+                if (other != null && other != ownHealth && !other.IsDead) return true;
+            }
+            return false;
         }
 
         /// <summary>Holding Attack while idle charges; letting go swings a heavy hit if the charge is full.</summary>
@@ -155,7 +236,9 @@ namespace ShatteredAge.Player
                     chargeTimer = 0f;
                     controller.AttackSpeedMultiplier = settings.chargeMoveMultiplier;
                 }
+                bool wasFull = chargeTimer >= settings.chargeSeconds;
                 chargeTimer += dt;
+                if (!wasFull && chargeTimer >= settings.chargeSeconds) ChargeFilled?.Invoke();
                 return;
             }
             if (!IsCharging) return;
@@ -178,6 +261,10 @@ namespace ShatteredAge.Player
             swingFacing = controller.FacingDirection;
             CurrentDirection = AttackDirection.Forward;
             IsHeavy = true;
+            comboHit = null;
+            ComboStep = 0;
+            nextComboIndex = 0;
+            rooted = settings.rootWhileSwinging && controller.IsGrounded && !settings.ChargedAttackTravels;
             hitThisSwing.Clear();
             bouncedThisSwing = false;
             phase = Phase.Startup;
@@ -190,16 +277,38 @@ namespace ShatteredAge.Player
         void Begin()
         {
             bufferTimer = 0f;
+            comboQueued = false;
+            hitElapsed = 0f;
             StopCharging();
             IsHeavy = false;
             swingFacing = controller.FacingDirection;
             CurrentDirection = ChooseDirection();
             hitThisSwing.Clear();
             bouncedThisSwing = false;
+            rooted = settings.rootWhileSwinging && controller.IsGrounded;
+            PickComboHit();
             phase = Phase.Startup;
-            phaseTimer = settings.startup;
+            phaseTimer = comboHit != null ? comboHit.startup : settings.startup;
             AdvancePhases(); // handles a startup of 0
             AttackStarted?.Invoke(CurrentDirection);
+        }
+
+        /// <summary>The forward attack on the ground plays the weapon's combo (a queued press continues it); anything else ends it.</summary>
+        void PickComboHit()
+        {
+            bool combo = CurrentDirection == AttackDirection.Forward && controller.IsGrounded && settings.combo != null
+                         && settings.combo.Length > 0;
+            if (!combo)
+            {
+                comboHit = null;
+                ComboStep = 0;
+                nextComboIndex = 0;
+                return;
+            }
+            int index = Mathf.Clamp(nextComboIndex, 0, settings.combo.Length - 1);
+            comboHit = settings.combo[index];
+            ComboStep = index + 1;
+            nextComboIndex = (index + 1) % settings.combo.Length;
         }
 
         void AdvancePhases()
@@ -210,16 +319,18 @@ namespace ShatteredAge.Player
                 {
                     case Phase.Startup:
                         phase = Phase.Active;
-                        phaseTimer += IsHeavy ? settings.heavyActive : settings.active;
+                        phaseTimer += IsHeavy ? settings.heavyActive : comboHit != null ? comboHit.active : settings.active;
                         if (IsHeavy) StartTravel();
                         break;
                     case Phase.Active:
                         phase = Phase.Recovery;
-                        phaseTimer += IsHeavy ? settings.heavyRecovery : settings.recovery;
+                        phaseTimer += IsHeavy ? settings.heavyRecovery : comboHit != null ? comboHit.recovery : settings.recovery;
                         EndTravel();
                         break;
                     default:
                         phase = Phase.Idle;
+                        rooted = false;
+                        if (comboHit != null) comboGraceTimer = settings.comboGraceSeconds;
                         break;
                 }
             }
@@ -262,8 +373,8 @@ namespace ShatteredAge.Player
                     size = settings.downSize;
                     break;
                 default:
-                    offset = settings.forwardOffset;
-                    size = settings.forwardSize;
+                    offset = comboHit != null ? comboHit.offset : settings.forwardOffset;
+                    size = comboHit != null ? comboHit.size : settings.forwardSize;
                     if (IsHeavy)
                     {
                         // Longer reach: the box grows forward from the same near edge. Taller: it grows both ways.
@@ -288,7 +399,7 @@ namespace ShatteredAge.Player
             {
                 Health target = CombatQueries.FindHealth(overlaps[i]);
                 if (target == null || target == ownHealth || !hitThisSwing.Add(target)) continue;
-                int damage = IsHeavy ? settings.heavyDamage : settings.damage;
+                int damage = IsHeavy ? settings.heavyDamage : comboHit != null ? comboHit.damage : settings.damage;
                 HitTags tags = IsHeavy || settings.allHitsHeavy ? HitTags.Heavy : HitTags.None;
                 if (CurrentDirection == AttackDirection.Down) tags |= HitTags.FromAbove;
                 HitOutcome outcome = target.TakeHit(new DamageInfo(damage, body.position, gameObject, false, tags));
@@ -296,12 +407,17 @@ namespace ShatteredAge.Player
                 {
                     HitBlocked?.Invoke(target);
                     if (CurrentDirection == AttackDirection.Forward && settings.blockedHitRecoil > 0f)
+                    {
+                        rooted = false; // armour throws her back: the one push back that stays (docs/design/combat.md)
                         controller.ApplyRecoil(-swingFacing * settings.blockedHitRecoil, settings.recoilSeconds * 1.5f);
+                    }
                     continue;
                 }
                 if (outcome != HitOutcome.Landed && outcome != HitOutcome.Chipped) continue;
 
                 HitLanded?.Invoke(target);
+                if (target.TryGetComponent(out Posture posture))
+                    posture.Add(IsHeavy ? settings.heavyPosture : comboHit != null ? comboHit.posture : settings.posture, gameObject);
                 if (CurrentDirection == AttackDirection.Forward && settings.forwardHitRecoil > 0f && !travelling)
                     controller.ApplyRecoil(-swingFacing * settings.forwardHitRecoil, settings.recoilSeconds);
             }

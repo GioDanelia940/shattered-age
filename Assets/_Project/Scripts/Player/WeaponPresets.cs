@@ -9,6 +9,13 @@ namespace ShatteredAge.Player
     /// </summary>
     public static class WeaponPresets
     {
+        /// <summary>
+        /// Bumped when the starting numbers change in a way existing assets must pick up. Version 2 (2026-11-29): the
+        /// sword's 3-hit combo and new identity (no shield), rooting while swinging, no push back on hits, posture.
+        /// Version 3 (2026-11-29): the combo's timings matched to the user's frame sheet (concept/sword-combo-frames.png).
+        /// </summary>
+        public const int CurrentVersion = 5;
+
         /// <summary>A new weapon definition with <paramref name="id"/>'s starting numbers (the caller owns it).</summary>
         public static WeaponDefinition Create(WeaponId id, LayerMask targets, LayerMask bounceOff)
         {
@@ -23,7 +30,12 @@ namespace ShatteredAge.Player
         {
             weapon.targetLayers = targets;
             weapon.bounceLayers = bounceOff;
+            weapon.presetVersion = CurrentVersion;
             ApplyIdentity(weapon, id);
+            weapon.forwardHitRecoil = 0f;
+            weapon.posture = 1f;
+            weapon.heavyPosture = 3f;
+            weapon.combo = new ComboHit[0];
             switch (id)
             {
                 case WeaponId.Greatsword:
@@ -33,7 +45,8 @@ namespace ShatteredAge.Player
                         down: (new Vector2(0f, -0.7f), new Vector2(2f, 1.6f)));
                     Charged(weapon, ChargedAttackKind.HeavySwing, seconds: 0.9f, damage: 5, reach: 1.25f, height: 1.4f,
                         startup: 0.15f, active: 0.15f, recovery: 0.4f, travel: 0f);
-                    weapon.forwardHitRecoil = 3f;
+                    weapon.posture = 2f;
+                    weapon.heavyPosture = 4f;
                     break;
 
                 case WeaponId.TwinDaggers:
@@ -43,7 +56,7 @@ namespace ShatteredAge.Player
                         down: (new Vector2(0f, -0.45f), new Vector2(1f, 1f)));
                     Charged(weapon, ChargedAttackKind.DashStrike, seconds: 0.6f, damage: 2, reach: 1f, height: 1f,
                         startup: 0.04f, active: 0.2f, recovery: 0.2f, travel: 4f);
-                    weapon.forwardHitRecoil = 2f;
+                    weapon.posture = 0.5f;
                     break;
 
                 case WeaponId.Spear:
@@ -53,19 +66,60 @@ namespace ShatteredAge.Player
                         down: (new Vector2(0f, -0.9f), new Vector2(0.6f, 2f)));
                     Charged(weapon, ChargedAttackKind.LungeThrust, seconds: 0.6f, damage: 3, reach: 1f, height: 1f,
                         startup: 0.06f, active: 0.15f, recovery: 0.3f, travel: 3f);
-                    weapon.forwardHitRecoil = 4f;
                     break;
 
-                default: // sword and shield: the base attack
-                    Attack(weapon, damage: 1, startup: 0.03f, active: 0.1f, recovery: 0.17f,
-                        forward: (new Vector2(1.05f, 1f), new Vector2(1.6f, 1.1f)),
-                        up: (new Vector2(0f, 2.45f), new Vector2(1.3f, 1.4f)),
-                        down: (new Vector2(0f, -0.55f), new Vector2(1.3f, 1.3f)));
+                default: // the sword: the base attack. Forward here is the single swing in the air; on the ground it's the combo.
+                    Attack(weapon, damage: 1, startup: 0.05f, active: 0.1f, recovery: 0.17f,
+                        forward: (new Vector2(1.2f, 1f), new Vector2(2.2f, 1.4f)),
+                        up: (new Vector2(0.4f, 2.2f), new Vector2(2.4f, 2f)),
+                        down: (new Vector2(0f, -0.55f), new Vector2(1.6f, 1.4f)));
                     Charged(weapon, ChargedAttackKind.HeavySwing, seconds: 0.6f, damage: 3, reach: 1.5f, height: 1f,
                         startup: 0.08f, active: 0.12f, recovery: 0.3f, travel: 0f);
-                    weapon.forwardHitRecoil = 4f;
+                    weapon.combo = SwordCombo();
                     break;
             }
+        }
+
+        /// <summary>
+        /// The sword's 3-hit combo (docs/design/weapons.md): heavy horizontal, reverse sweep, upward cleave, with hit 1's
+        /// wind-up slower on purpose. Each hit lunges her forward. Doubled on 2026-11-29, with longer lunges: the user
+        /// found the first timings far too fast, and wanted her to lunge rather than stand. The clips
+        /// (sword_combo1-3) follow these times: tools/art/hero.json holds each frame so the slash frames show during the
+        /// active window. Change both together.
+        /// </summary>
+        public static ComboHit[] SwordCombo() => new[]
+        {
+            new ComboHit { name = "heavy horizontal", damage = 1, posture = 1f, startup = 0.26f, active = 0.2f, recovery = 0.34f,
+                offset = new Vector2(1.3f, 1f), size = new Vector2(2.4f, 1.4f), step = 0.9f },
+            new ComboHit { name = "reverse sweep", damage = 1, posture = 1f, startup = 0.16f, active = 0.2f, recovery = 0.44f,
+                offset = new Vector2(1.3f, 1.05f), size = new Vector2(2.4f, 1.6f), step = 0.7f },
+            new ComboHit { name = "upward cleave", damage = 2, posture = 2f, startup = 0.3f, active = 0.26f, recovery = 0.38f,
+                offset = new Vector2(1.4f, 1.2f), size = new Vector2(2.6f, 2.4f), step = 1.2f },
+        };
+
+        /// <summary>
+        /// Brings an asset made from an older version up to <see cref="CurrentVersion"/>, once, and leaves later tuning
+        /// alone. Returns true if it changed anything.
+        /// </summary>
+        public static bool Upgrade(WeaponDefinition weapon)
+        {
+            if (weapon.presetVersion >= CurrentVersion) return false;
+            if (weapon.presetVersion < 2)
+            {
+                weapon.forwardHitRecoil = 0f;
+                weapon.rootWhileSwinging = weapon.id != WeaponId.TwinDaggers;
+                weapon.posture = weapon.id == WeaponId.Greatsword ? 2f : weapon.id == WeaponId.TwinDaggers ? 0.5f : 1f;
+                weapon.heavyPosture = weapon.id == WeaponId.Greatsword ? 4f : 3f;
+                if (weapon.id == WeaponId.Sword)
+                {
+                    LayerMask targets = weapon.targetLayers, bounce = weapon.bounceLayers;
+                    Apply(weapon, WeaponId.Sword, targets, bounce); // a new move set: the old swing numbers go too
+                }
+            }
+            if (weapon.presetVersion < 5 && weapon.id == WeaponId.Sword)
+                weapon.combo = SwordCombo(); // v3: the combo; v4: half speed, longer lunges; v5: a forward finisher
+            weapon.presetVersion = CurrentVersion;
+            return true;
         }
 
         /// <summary>
@@ -76,6 +130,7 @@ namespace ShatteredAge.Player
         {
             weapon.id = id;
             weapon.swingMoveMultiplier = 1f;
+            weapon.rootWhileSwinging = id != WeaponId.TwinDaggers; // the daggers attack at full speed
             weapon.allHitsHeavy = false;
             weapon.meterGainMultiplier = 1f;
             weapon.blockStopsAllDamage = false;
@@ -101,9 +156,8 @@ namespace ShatteredAge.Player
                     weapon.downHitBounces = true;
                     break;
                 default:
-                    weapon.displayName = "Sword and shield";
-                    weapon.description = "A steady blade, and a shield that stops every blow from the front.";
-                    weapon.blockStopsAllDamage = true;
+                    weapon.displayName = "Sword";
+                    weapon.description = "A three-hit combo with weight, and a blade made for parrying: a wider perfect-block window.";
                     weapon.parryWindowBonus = 0.05f;
                     break;
             }

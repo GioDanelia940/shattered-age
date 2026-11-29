@@ -9,13 +9,16 @@ For every clip in the manifest it:
      with "keep_main_body": true also loses blobs detached from the figure (sparks the animator drew anyway);
   3. anchors it: the character's feet go to the bottom-centre of the canvas (the sprite pivot). Frames where the
      figure is in the air (bottom above `airborne_below_row`) are centred on the collider instead, because the game
-     already moves the body up and down;
+     already moves the body up and down. A clip with "anchor_from": N moves every frame the way its job's frame N
+     moves (a weapon reaching below an airborne body would fool the per-frame check). A frame can also be
+     {"job": ..., "index": ...} to borrow it from another job;
   4. writes <out_dir>/Frames/<clip>/<clip>_NN.png, a <Name>.clips.json manifest for the Unity animation builder,
      and a preview GIF per clip in Logs/art-preview/<Name>/.
 
 Needs Pillow (pip install pillow).
 """
 import json
+from collections import Counter, deque
 import os
 import sys
 import urllib.error
@@ -101,21 +104,576 @@ def keep_main_body(im, margin=2, small=12):
     return im
 
 
-def anchor(im, cfg):
-    """Feet to the bottom-centre; airborne frames centred on the collider instead."""
-    size = cfg["canvas"]
+def canvas_size(cfg):
+    """The output canvas, (width, height): "canvas" is a number (square) or [width, height]."""
+    c = cfg["canvas"]
+    return (c, c) if isinstance(c, int) else (c[0], c[1])
+
+
+def offset(im, cfg):
+    """How far to move a frame: feet to the bottom-centre; airborne frames centred on the collider instead."""
+    width, height = canvas_size(cfg)
+    ground = cfg["source_ground_row"]
+    dx = width // 2 - cfg["source_feet_x"]
+    dy = (height - 1) - ground
     bbox = im.getchannel("A").getbbox()
     if bbox is None:
-        return im
-    ground = cfg["source_ground_row"]
-    dx = size // 2 - cfg["source_feet_x"]
-    dy = (size - 1) - ground
+        return dx, dy
     bottom = bbox[3] - 1
     if bottom < cfg["airborne_below_row"]:
         center = (bbox[1] + bottom) / 2
         dy += round((ground - cfg["air_center_above_feet"]) - center)
-    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    out.paste(im, (dx, dy), im)
+    return dx, dy
+
+
+def place(im, cfg, shift):
+    out = Image.new("RGBA", canvas_size(cfg), (0, 0, 0, 0))
+    out.paste(im, shift, im)
+    return out
+
+
+def anchor(im, cfg):
+    return place(im, cfg, offset(im, cfg))
+
+
+def border_colours(im, share=0.02):
+    """The flat background's colours: the colours making up at least `share` of the image border, pure black left out."""
+    w, h = im.size
+    px = im.convert("RGB").load()
+    border = [px[x, y] for x in range(w) for y in (0, 1, h - 2, h - 1)] +              [px[x, y] for y in range(h) for x in (0, 1, w - 2, w - 1)]
+    border = [c for c in border if c != (0, 0, 0)]
+    counts = Counter(border)
+    return [c for c, n in counts.items() if n >= share * len(border)]
+
+
+def key_background(im, bg, tol=2, enclosed=25):
+    """
+    Clear the flat sheet background: flood from the border through pixels that are background, meaning pure black,
+    within `tol` (per channel) of one of the `bg` colours, or a neutral grey no lighter than them (the sheet's dark
+    smear halos). Converted sheets put the figure's darkest cloth only a few units off the background, so the
+    tolerance stays tight. Background shut in by the figure (between the legs, inside a slash arc) is cleared too
+    when it is a patch of at least `enclosed` pixels.
+    """
+    w, h = im.size
+    px = im.load()
+    darkest_bg = max(max(b) for b in bg) if bg else 0
+
+    def near(c):
+        if c[3] == 0 or c[:3] == (0, 0, 0):
+            return True
+        if max(c[:3]) <= darkest_bg and max(c[:3]) - min(c[:3]) <= tol:
+            return True
+        return any(max(abs(c[0] - b[0]), abs(c[1] - b[1]), abs(c[2] - b[2])) <= tol for b in bg)
+
+    def flood(seeds):
+        patch, stack = [], list(seeds)
+        while stack:
+            x, y = stack.pop()
+            if (x, y) in seen or not (0 <= x < w and 0 <= y < h):
+                continue
+            seen.add((x, y))
+            if not near(px[x, y]):
+                continue
+            patch.append((x, y))
+            stack.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+        return patch
+
+    seen = set()
+    border = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
+    for x, y in flood(border):
+        px[x, y] = (0, 0, 0, 0)
+    for y in range(h):
+        for x in range(w):
+            if (x, y) in seen or not near(px[x, y]):
+                continue
+            patch = flood([(x, y)])
+            if len(patch) >= enclosed:
+                for qx, qy in patch:
+                    px[qx, qy] = (0, 0, 0, 0)
+    return im
+
+
+def is_body(c):
+    """A pixel of the figure itself: dark and not the red scarf (slash arcs and steel are light)."""
+    r, g, b, a = c
+    return a > 0 and 0.3 * r + 0.59 * g + 0.11 * b < 95 and r - g < 35
+
+
+def is_figure(c):
+    """A body pixel that isn't the near-black grey of a slash's smear (the figure's own darks are warm)."""
+    if not is_body(c):
+        return False
+    r, g, b, _ = c
+    return not (max(r, g, b) - min(r, g, b) <= 2 and 0.3 * r + 0.59 * g + 0.11 * b < 35)
+
+
+def stitch_row(clip, cache):
+    """
+    Put the converted sheet windows back together as one row. Each window (`window` sheet pixels wide, centred on
+    `cells[i]`) was converted with its neighbours' edges in it; every column of the row comes from the window whose
+    centre is nearest. The background is keyed per job first.
+    """
+    per_pair, tol = clip.get("per_pair", 2), clip.get("key_tolerance", 2)
+    cells = []
+    for job in clip["pairs"]:
+        pair = download(job, 0, cache)
+        bg = border_colours(pair)
+        cw = pair.width // per_pair
+        for i in range(per_pair):
+            cells.append(key_background(pair.crop((i * cw, 0, (i + 1) * cw, pair.height)).convert("RGBA"), bg, tol))
+    centres = clip["cells"]
+    cells = cells[:len(centres)]
+    cw, ch = cells[0].size
+    scale = cw / clip["window"]
+    x0 = centres[0] - clip["window"] / 2
+    at = [(c - x0) * scale for c in centres]
+    width = round((centres[-1] + clip["window"] / 2 - x0) * scale)
+    row = Image.new("RGBA", (width, ch), (0, 0, 0, 0))
+    for i, cell in enumerate(cells):
+        left = round(at[i] - cw / 2)
+        lo = 0 if i == 0 else round((at[i - 1] + at[i]) / 2)
+        hi = width if i == len(cells) - 1 else round((at[i] + at[i + 1]) / 2)
+        row.paste(cell.crop((lo - left, 0, hi - left, ch)), (lo, 0))
+    return row
+
+
+def clear_ruled_lines(im, feet, top_band=25, min_run=30):
+    """
+    Remove the sheet's ruled lines: the baseline at the feet (pixels of long runs there without a boot above them,
+    meaning fewer than three opaque pixels in the four rows above) and long one- or two-pixel lines near the top
+    (row separators).
+    """
+    w, h = im.size
+    px = im.load()
+    for y in range(max(feet - 2, 0), min(feet + 4, h)):
+        x = 0
+        while x < w:
+            if not px[x, y][3]:
+                x += 1
+                continue
+            end = x
+            while end < w and px[end, y][3]:
+                end += 1
+            if end - x >= 15:
+                for q in range(x, end):
+                    if sum(1 for d in range(1, 5) if y - d >= 0 and px[q, y - d][3]) < 3:
+                        px[q, y] = (0, 0, 0, 0)
+            x = end
+    for y in range(min(top_band, h)):
+        x = 0
+        while x < w:
+            if not px[x, y][3]:
+                x += 1
+                continue
+            end = x
+            while end < w and px[end, y][3]:
+                end += 1
+            if end - x >= min_run:
+                for q in range(x, end):
+                    if all(not (0 <= y + d < h) or px[q, y + d][3] == 0 for d in (-2, 2)):
+                        px[q, y] = (0, 0, 0, 0)
+            x = end
+    return im
+
+
+def find_figures(row, feet, min_gap=100):
+    """The figures' x positions: peaks of body pixels between hips and chest, at least `min_gap` apart."""
+    w, h = row.size
+    px = row.load()
+    top, bottom = max(feet - 75, 0), max(feet - 30, 1)
+    column = [sum(is_body(px[x, y]) for y in range(top, bottom)) for x in range(w)]
+    k = 12
+    smooth = [sum(column[max(0, x - k):x + k + 1]) for x in range(w)]
+    peaks = []
+    for x in sorted(range(w), key=lambda x: -smooth[x]):
+        if smooth[x] < 0.25 * max(smooth):
+            break
+        if all(abs(x - p) >= min_gap for p in peaks):
+            peaks.append(x)
+    return sorted(peaks)
+
+
+def blobs_of(im, part=lambda c: c[3] > 0):
+    """8-connected blobs of the pixels `part` accepts (by default every opaque one), as pixel lists."""
+    w, h = im.size
+    px = im.load()
+    seen = [[False] * w for _ in range(h)]
+    blobs = []
+    for y in range(h):
+        for x in range(w):
+            if seen[y][x] or not part(px[x, y]):
+                continue
+            stack, blob = [(x, y)], []
+            seen[y][x] = True
+            while stack:
+                cx, cy = stack.pop()
+                blob.append((cx, cy))
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        nx, ny = cx + dx, cy + dy
+                        if 0 <= nx < w and 0 <= ny < h and not seen[ny][nx] and part(px[nx, ny]):
+                            seen[ny][nx] = True
+                            stack.append((nx, ny))
+            blobs.append(blob)
+    return blobs
+
+
+def drop_loose_bits(im, big=120, near=8):
+    """Keep blobs of at least `big` pixels and the smaller ones within `near` pixels of them; drop the rest
+    (numbers, title letters, a neighbour's stray sword tip)."""
+    w, h = im.size
+    px = im.load()
+    blobs = blobs_of(im)
+    grid = [[False] * w for _ in range(h)]
+    for blob in blobs:
+        if len(blob) >= big:
+            for x, y in blob:
+                grid[y][x] = True
+    for blob in blobs:
+        if len(blob) >= big:
+            continue
+        close = any(grid[ny][nx] for x, y in blob
+                    for ny in range(max(y - near, 0), min(y + near + 1, h))
+                    for nx in range(max(x - near, 0), min(x + near + 1, w)))
+        if not close:
+            for x, y in blob:
+                px[x, y] = (0, 0, 0, 0)
+    return im
+
+
+def rear_heel(im, feet, lo, hi, rows=5):
+    """The leftmost body pixel in the last `rows` rows above the feet line, between columns lo and hi."""
+    px = im.load()
+    xs = [x for y in range(max(feet - rows, 0), feet + 1) for x in range(max(lo, 0), min(hi, im.width))
+          if is_body(px[x, y])]
+    return min(xs) if xs else None
+
+
+def sheet_frames(clip, cache):
+    """
+    A clip converted from a frame sheet: image_to_pixelart jobs, each holding `per_pair` sheet windows side by side
+    (window i centred on `cells[i]` in sheet pixels, `window` wide). The windows are stitched back into the sheet's
+    row, the sheet's ruled lines cleared, and the figures found where they really are: a generated sheet doesn't put
+    every figure over its number, and two numbers can share one figure. The dark figures and the light slashes and
+    steel are split apart, and every piece goes to the figure in whose half its centre lies (a piece reaching across
+    a neighbour's centre is cut at the halfway line). Loose bits (numbers, titles) are dropped, figures listed in
+    `skip` (indices, for frames the conversion ruined) are left out, and each frame is placed so the figure's rear
+    heel stays at one spot (the swing roots her) and the feet are on the canvas's bottom row. The canvas grows if a
+    slash reaches past it.
+    """
+    row = stitch_row(clip, cache)
+    w, h = row.size
+    px = row.load()
+    # The baseline: the lowest row at least 30% as full as the fullest (numbers under it are sparse).
+    counts = [sum(1 for x in range(w) if px[x, y][3]) for y in range(h)]
+    feet = max(y for y in range(h) if counts[y] >= 0.3 * max(counts))
+    row = clear_ruled_lines(row, feet)
+    figures = find_figures(row, feet, clip.get("min_figure_gap", 100))
+    if "count" in clip:
+        figures = figures[:clip["count"]]
+    halves = [0] + [round((a + b) / 2) for a, b in zip(figures, figures[1:])] + [w]
+
+    def half_of(x):
+        return next(i for i in range(len(figures)) if x < halves[i + 1] or i == len(figures) - 1)
+
+    def by_position(blob):
+        xs = [x for x, _ in blob]
+        home = half_of(sum(xs) / len(xs))
+        if not any(min(xs) <= f <= max(xs) for i, f in enumerate(figures) if i != home):
+            owned[home].extend(blob)
+        else:
+            for x, y in blob:
+                owned[half_of(x)].append((x, y))
+
+    # The figures' dark pieces go by position. Everything else (slashes and their smears, steel, skin, the scarf)
+    # goes to the figure whose dark pixels it touches most, so a slash stays whole with the figure swinging it; a
+    # small piece touching no figure is a loose end of some slash and is dropped, a big one goes by position.
+    owned = [[] for _ in figures]
+    for blob in blobs_of(row, is_figure):
+        by_position(blob)
+    owner = {}
+    for i, pixels in enumerate(owned):
+        for p in pixels:
+            owner[p] = i
+    for blob in blobs_of(row, lambda c: c[3] > 0 and not is_figure(c)):
+        touches = Counter(owner[(x + dx, y + dy)] for x, y in blob for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                          if (x + dx, y + dy) in owner)
+        if touches:
+            owned[touches.most_common(1)[0][0]].extend(blob)
+        elif len(blob) >= clip.get("loose_effect_pixels", 300):
+            by_position(blob)
+    raw = []
+    for i, pixels in enumerate(owned):
+        frame = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        fp = frame.load()
+        for x, y in pixels:
+            fp[x, y] = px[x, y]
+        frame = clean(drop_loose_bits(frame))
+        heel = rear_heel(frame, feet, halves[i], halves[i + 1])
+        raw.append((frame, heel if heel is not None else figures[i] - 30, frame.getchannel("A").getbbox()))
+    skip = set(clip.get("skip", []))
+    raw = [r for i, r in enumerate(raw) if r[2] and i not in skip]
+    # The ground: the median lowest row with a few body pixels (soles may sit a row or two below the ruled line).
+    soles = []
+    for f, _, _ in raw:
+        fp = f.load()
+        rows = [y for y in range(h) if sum(is_body(fp[x, y]) for x in range(w)) >= 3]
+        if rows:
+            soles.append(max(rows))
+    feet = sorted(soles)[len(soles) // 2]
+    # The first frame's stance is centred; every frame keeps its rear heel where the first one's is.
+    first, first_heel, first_box = raw[0]
+    width, height = clip["canvas"]
+    spot = width // 2 - (first_box[2] - first_heel) // 2
+    reach_left = max(heel - box[0] for _, heel, box in raw)
+    reach_right = max(box[2] - heel for _, heel, box in raw)
+    spot = max(spot, reach_left)
+    width = max(width, spot + reach_right)
+    width += width % 2
+    height = max(height, feet + 1 - min(box[1] for _, _, box in raw))
+    out = []
+    for f, heel, _ in raw:
+        canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        canvas.paste(f, (spot - heel, (height - 1) - feet), f)
+        out.append(canvas)
+    # Hand fixes: "erase" lists [frame, x0, y0, x1, y1] boxes (output pixels, end exclusive) to clear, for a
+    # neighbour's slash end that touches the figure and so can't be told apart automatically.
+    for index, x0, y0, x1, y1 in clip.get("erase", []):
+        out[index].paste((0, 0, 0, 0), (x0, y0, x1, y1))
+    return out
+
+
+def matte_dark_background(win, cfg):
+    """
+    Cut a figure out of a near-black sheet background (a generated hand-drawn sheet). The figure's darkest cloth is
+    only a little brighter than the background, so plain keying eats holes into it. Instead:
+      - the background floods in from the window's edge through dark pixels (max channel <= "background"), but only
+        where a (2*"open"+1)-pixel square of dark fits, then grows back "open" px: the flood can't seep into the thin
+        dark gaps between cloak and legs;
+      - big enclosed patches darker still ("pocket", at least "pocket_min" px) are background too;
+      - the figure is the biggest blob plus loose bits of 40 px or more (ribbon ends) that don't touch the window's
+        sides (those are the neighbouring frames);
+      - its outline gets a soft edge: alpha ramps with brightness over "edge" [low, high], and the edge colours are
+        un-darkened (the background is black, so colour / alpha).
+    Returns the window as RGBA, same size: no resampling.
+    """
+    t_bg, t_pocket = cfg.get("background", 22), cfg.get("pocket", 14)
+    pocket_min, r = cfg.get("pocket_min", 150), cfg.get("open", 3)
+    edge_lo, edge_hi = cfg.get("edge", [8, 40])
+    w, h = win.size
+    px = win.load()
+    m = [[max(px[x, y]) for x in range(w)] for y in range(h)]
+    dark = [[m[y][x] <= t_bg for x in range(w)] for y in range(h)]
+    across = [[all(0 <= x + d < w and dark[y][x + d] for d in range(-r, r + 1)) for x in range(w)] for y in range(h)]
+    wide = [[all(0 <= y + d < h and across[y + d][x] for d in range(-r, r + 1)) for x in range(w)] for y in range(h)]
+    bg = [[False] * w for _ in range(h)]
+    queue = deque((x, y) for x in range(w) for y in (r, h - 1 - r))
+    queue.extend((x, y) for y in range(h) for x in (r, w - 1 - r))
+    while queue:
+        x, y = queue.popleft()
+        if bg[y][x] or not wide[y][x]:
+            continue
+        bg[y][x] = True
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= nx < w and 0 <= ny < h and not bg[ny][nx]:
+                queue.append((nx, ny))
+    for _ in range(r + 1):
+        grow = [(x, y) for y in range(h) for x in range(w)
+                if not bg[y][x] and dark[y][x] and any(0 <= x + dx < w and 0 <= y + dy < h and bg[y + dy][x + dx]
+                                                       for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+        for x, y in grow:
+            bg[y][x] = True
+    seen = [[False] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            if bg[y][x] or seen[y][x] or m[y][x] > t_pocket:
+                continue
+            patch, queue = [], deque([(x, y)])
+            seen[y][x] = True
+            while queue:
+                cx, cy = queue.popleft()
+                patch.append((cx, cy))
+                for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and not seen[ny][nx] and not bg[ny][nx] and m[ny][nx] <= t_pocket:
+                        seen[ny][nx] = True
+                        queue.append((nx, ny))
+            if len(patch) >= pocket_min:
+                for cx, cy in patch:
+                    bg[cy][cx] = True
+
+    mask = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    mp = mask.load()
+    for y in range(h):
+        for x in range(w):
+            if not bg[y][x]:
+                mp[x, y] = (255, 255, 255, 255)
+    blobs = blobs_of(mask)
+    main = max(blobs, key=len)
+    keep = set(main)
+    for blob in blobs:
+        if blob is not main and len(blob) >= 40 and not any(x in (0, w - 1) for x, _ in blob):
+            keep.update(blob)
+
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    op = out.load()
+    for x, y in keep:
+        alpha = 1.0
+        if any(0 <= x + dx < w and 0 <= y + dy < h and (x + dx, y + dy) not in keep
+               for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            alpha = min(1.0, max(0.0, (m[y][x] - edge_lo) / (edge_hi - edge_lo)))
+        if alpha <= 0.05:
+            continue
+        cr, cg, cb = px[x, y][:3]
+        op[x, y] = tuple(min(255, round(v / alpha)) for v in (cr, cg, cb)) + (round(alpha * 255),)
+    return out
+
+
+def strip_frames(clip):
+    """
+    A clip drawn as a row of equal cells on a near-black sheet ("strip", "cells", "cell_width"), e.g. a hand-drawn
+    sheet from ChatGPT. Each cell is cut with a window reaching "pad" [left, right] px past it (cloak tips cross the
+    cell line) and matted (matte_dark_background). All frames get one shift, so the sheet's own alignment is kept:
+    the feet (the median bottom row and middle of the boots) go to the bottom centre of the canvas. Nothing is
+    resampled. Prints how far each frame's feet sit from the shared spot, the jitter check.
+    """
+    sheet = Image.open(clip["strip"]).convert("RGB")
+    count, cell = clip["cells"], clip["cell_width"]
+    pad_left, pad_right = clip.get("pad", [60, 20])
+    raw = []
+    for i in range(count):
+        # crop past the sheet's edge pads with black, which is background
+        win = sheet.crop((i * cell - pad_left, 0, (i + 1) * cell + pad_right, sheet.height))
+        raw.append(matte_dark_background(win, clip.get("matte", {})))
+    feet = []
+    for f in raw:
+        fp = f.load()
+        w, h = f.size
+        rows = [y for y in range(h) if sum(1 for x in range(w) if fp[x, y][3] > 128) >= 3]
+        bottom = max(rows)
+        xs = [x for y in range(bottom - 12, bottom + 1) for x in range(w) if fp[x, y][3] > 128]
+        feet.append((bottom, (min(xs) + max(xs)) / 2))
+    feet_row = sorted(b for b, _ in feet)[len(feet) // 2]
+    feet_x = round(sorted(c for _, c in feet)[len(feet) // 2])
+    for i, (b, c) in enumerate(feet):
+        if abs(b - feet_row) > 1 or abs(c - feet_x) > 2:
+            print(f"  {clip['name']} frame {i}: feet {c - feet_x:+.0f} px across, {b - feet_row:+d} px down from the rest")
+    boxes = [f.getchannel("A").getbbox() for f in raw]
+    reach = max(max(feet_x - b[0], b[2] - feet_x) for b in boxes)
+    width = 2 * reach
+    height = feet_row + 1 - min(b[1] for b in boxes)
+    out = []
+    for f in raw:
+        canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        canvas.paste(f, (width // 2 - feet_x, (height - 1) - feet_row), f)
+        out.append(canvas)
+    return out
+
+
+def drop_effects(im, ground_row, keep_big=300, near_ground=14, spark_band=60, dust_band=24):
+    """
+    Remove what the animator draws despite "no effects" in the prompt:
+      - sparks: bright, saturated warm pixels (yellow, orange) in the `spark_band` rows above the ground, where only
+        her boots are (their browns are much darker);
+      - dust: light pixels in the `dust_band` rows above the ground, where only her dark boots are (a puff kicked up
+        at her feet, or the bottom of a slash that reaches the ground);
+      - dust puffs and specks: blobs not joined to her that are small, or that reach the ground;
+    Big blobs off the ground stay: a slash smear can come apart from the blade.
+    """
+    w, h = im.size
+    px = im.load()
+    for y in range(max(ground_row - spark_band, 0), h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a and max(r, g, b) >= 190 and min(r, g, b) <= 120 and r >= g >= b and r - b >= 110:
+                px[x, y] = (0, 0, 0, 0)
+            elif a and y >= ground_row - dust_band and min(r, g, b) >= 140:
+                px[x, y] = (0, 0, 0, 0)
+    blobs = blobs_of(im)
+    if len(blobs) < 2:
+        return im
+    main = max(blobs, key=len)
+    for blob in blobs:
+        if blob is main:
+            continue
+        lowest = max(y for _, y in blob)
+        if len(blob) < keep_big or lowest >= ground_row - near_ground:
+            for x, y in blob:
+                px[x, y] = (0, 0, 0, 0)
+    return im
+
+
+def defringe(im, reach=3):
+    """
+    Soft edge pixels take the colour of the nearest solid pixel (within `reach`), keeping their alpha: a figure cut
+    from a white sheet otherwise keeps a light halo. See-through pixels with no solid art that close are dropped
+    (haze left by the background).
+    """
+    w, h = im.size
+    px = im.load()
+    solid = lambda x, y: 0 <= x < w and 0 <= y < h and px[x, y][3] >= 250
+    fixes = []
+    for y in range(h):
+        for x in range(w):
+            a = px[x, y][3]
+            if a == 0 or a >= 250:
+                continue
+            found = None
+            for r in range(1, reach + 1):
+                ring = [(x + dx, y + dy) for dx in range(-r, r + 1) for dy in range(-r, r + 1)
+                        if max(abs(dx), abs(dy)) == r and solid(x + dx, y + dy)]
+                if ring:
+                    found = tuple(round(sum(px[q][c] for q in ring) / len(ring)) for c in range(3))
+                    break
+            fixes.append((x, y, found + (a,) if found else (0, 0, 0, 0)))
+    for x, y, c in fixes:
+        px[x, y] = c
+    return im
+
+
+def torso_x(im):
+    """The middle of her torso: the mean x of solid pixels between 30% and 60% down her bounding box."""
+    box = im.getchannel("A").getbbox()
+    px = im.load()
+    top, bottom = box[1] + (box[3] - box[1]) * 0.3, box[1] + (box[3] - box[1]) * 0.6
+    xs = [x for y in range(int(top), int(bottom)) for x in range(box[0], box[2]) if px[x, y][3] > 200]
+    return sum(xs) / len(xs)
+
+
+def file_frames(clip):
+    """
+    A clip given as separate PNG frames ("files": a folder, frames in name order), such as ChatGPT's exported frames.
+    "defringe": true cleans edges cut from a light sheet (see defringe). "align": "torso" lines every frame up on the
+    middle of her torso, because generated frames drift inside their cells; the drawn bob up and down stays. The
+    ground (the lowest foot of the clip) goes to the canvas's bottom row and the torso to its centre, so the pivot is
+    under her body on the ground. Whole-pixel moves only: nothing is resampled.
+    """
+    folder = clip["files"]
+    raw = [Image.open(os.path.join(folder, f)).convert("RGBA") for f in sorted(os.listdir(folder)) if f.endswith(".png")]
+    if clip.get("defringe"):
+        raw = [defringe(f) for f in raw]
+    centres = [torso_x(f) for f in raw]
+    target = sorted(centres)[len(centres) // 2]
+    shifts = [round(target - c) if clip.get("align") == "torso" else 0 for c in centres]
+    drift = max(abs(s) for s in shifts)
+    if drift:
+        print(f"  {clip['name']}: lined up on the torso, frames moved up to {drift} px sideways")
+    grounds = []
+    for f in raw:
+        px = f.load()
+        w, h = f.size
+        rows = [y for y in range(h) if sum(1 for x in range(w) if px[x, y][3] > 128) >= 3]
+        grounds.append(max(rows))
+    ground = max(grounds)
+    boxes = [f.getchannel("A").getbbox() for f in raw]
+    pivot = round(target)
+    reach = max(max(pivot - (b[0] + s), (b[2] + s) - pivot) for b, s in zip(boxes, shifts))
+    width = 2 * reach
+    height = ground + 1 - min(b[1] for b in boxes)
+    out = []
+    for f, s in zip(raw, shifts):
+        canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        canvas.paste(f, (width // 2 - pivot + s, (height - 1) - ground), f)
+        out.append(canvas)
     return out
 
 
@@ -141,24 +699,90 @@ def main():
     unity_clips = []
     for clip in cfg["clips"]:
         name = clip["name"]
-        clip_dir = os.path.join(out_dir, "Frames", name)
+        clip_dir = os.path.join(out_dir, clip.get("folder", "Frames"), name)  # "folder": e.g. HandDrawn/Human
         os.makedirs(clip_dir, exist_ok=True)
         for old in os.listdir(clip_dir):
             if old.endswith(".png"):
                 os.remove(os.path.join(clip_dir, old))
         frames, paths = [], []
-        for n, index in enumerate(clip["frames"]):
-            im = clean(download(clip["job"], index, cache))
+        # "pixels_per_unit": the clip's own scale, for art drawn at a different size from the rest of the character;
+        # the importer reads it from import.json next to the frames (HandDrawnArtImporter), so nothing is resampled.
+        sidecar = os.path.join(clip_dir, "import.json")
+        if "pixels_per_unit" in clip:
+            with open(sidecar, "w", encoding="utf-8") as f:
+                json.dump({"pixelsPerUnit": clip["pixels_per_unit"]}, f)
+        elif os.path.exists(sidecar):
+            os.remove(sidecar)
+        if "files" in clip:  # separate PNG frames (see file_frames)
+            for n, im in enumerate(file_frames(clip)):
+                path = os.path.join(clip_dir, f"{name}_{n:02d}.png")
+                im.save(path)
+                frames.append(im)
+                paths.append(path.replace("\\", "/"))
+            preview(frames, os.path.join(preview_dir, f"{name}.gif"), clip["fps"], scale=1)
+            unity_clips.append({"name": name, "fps": clip["fps"], "loop": clip["loop"], "frames": paths})
+            print(f"{name}: {len(frames)} frames from files, {frames[0].width}x{frames[0].height}")
+            continue
+        if "strip" in clip:  # a hand-drawn strip (see strip_frames)
+            for n, im in enumerate(strip_frames(clip)):
+                path = os.path.join(clip_dir, f"{name}_{n:02d}.png")
+                im.save(path)
+                frames.append(im)
+                paths.append(path.replace("\\", "/"))
+            preview(frames, os.path.join(preview_dir, f"{name}.gif"), clip["fps"], scale=1)
+            unity_clips.append({"name": name, "fps": clip["fps"], "loop": clip["loop"], "frames": paths})
+            print(f"{name}: {len(frames)} frames from a strip, {frames[0].width}x{frames[0].height}")
+            continue
+        if "pairs" in clip:  # converted from a frame sheet (see sheet_frames)
+            # "holds": how many 1/fps ticks each frame shows (0 leaves it out), so a clip can match a move's
+            # startup, active and recovery times. The Unity manifest lists a frame once per tick.
+            made = sheet_frames(clip, cache)
+            holds = clip.get("holds", [1] * len(made))
+            if len(holds) != len(made):
+                sys.exit(f"{name}: {len(holds)} holds for {len(made)} frames")
+            for n, (im, hold) in enumerate(zip(made, holds)):
+                if hold == 0:
+                    continue
+                path = os.path.join(clip_dir, f"{name}_{n:02d}.png")
+                im.save(path)
+                frames.extend([im] * hold)
+                paths.extend([path.replace("\\", "/")] * hold)
+            preview(frames, os.path.join(preview_dir, f"{name}.gif"), clip["fps"])
+            unity_clips.append({"name": name, "fps": clip["fps"], "loop": clip["loop"], "frames": paths})
+            print(f"{name}: {sum(1 for h in holds if h)} frames from a sheet, {len(paths)} ticks at {clip['fps']} fps")
+            continue
+        # A clip from a bigger job canvas (room for a sword) sets its own "canvas", "source_ground_row",
+        # "source_feet_x" and "airborne_below_row"; the rest come from the manifest's top level.
+        ccfg = dict(cfg)
+        for key in ("canvas", "source_ground_row", "source_feet_x", "airborne_below_row", "air_center_above_feet"):
+            if key in clip:
+                ccfg[key] = clip[key]
+        # "anchor_from": a frame index of the clip's job whose shift every frame uses, for clips where a weapon
+        # reaching below the body would fool the per-frame airborne check (a down slash in the air).
+        fixed = None
+        if "anchor_from" in clip:
+            fixed = offset(clean(download(clip["job"], clip["anchor_from"], cache)), ccfg)
+        holds = clip.get("holds", [1] * len(clip["frames"]))
+        if len(holds) != len(clip["frames"]):
+            sys.exit(f"{name}: {len(holds)} holds for {len(clip['frames'])} frames")
+        for n, (ref, hold) in enumerate(zip(clip["frames"], holds)):
+            if hold == 0:
+                continue
+            # A frame is an index into the clip's job, or {"job": ..., "index": ...} to borrow one from another job.
+            job, index = (ref["job"], ref["index"]) if isinstance(ref, dict) else (clip["job"], ref)
+            im = clean(download(job, index, cache))
             if clip.get("keep_main_body"):
                 im = keep_main_body(im)
-            im = anchor(im, cfg)
+            if clip.get("drop_effects", cfg.get("drop_effects", False)):
+                im = drop_effects(im, ccfg["source_ground_row"])
+            im = place(im, ccfg, fixed) if fixed is not None else anchor(im, ccfg)
             path = os.path.join(clip_dir, f"{name}_{n:02d}.png")
             im.save(path)
-            frames.append(im)
-            paths.append(path.replace("\\", "/"))
+            frames.extend([im] * hold)
+            paths.extend([path.replace("\\", "/")] * hold)
         preview(frames, os.path.join(preview_dir, f"{name}.gif"), clip["fps"])
         unity_clips.append({"name": name, "fps": clip["fps"], "loop": clip["loop"], "frames": paths})
-        print(f"{name}: {len(frames)} frames")
+        print(f"{name}: {sum(1 for h in holds if h)} frames" + (f", {len(paths)} ticks" if "holds" in clip else ""))
 
     with open(os.path.join(out_dir, f"{cfg['name']}.clips.json"), "w", encoding="utf-8") as f:
         json.dump({"clips": unity_clips}, f, indent=2)

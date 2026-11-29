@@ -106,12 +106,13 @@ namespace ShatteredAge.Player
             && cooldownTimer <= 0f
             && !controller.IsControlLocked
             && (health == null || !health.IsDead)
-            && (combat == null || !combat.IsAttacking)
+            && (combat == null || !combat.IsAttacking || combat.InRecovery) // a dash can cut a swing's recovery short
             && (controller.IsGrounded || AirDashesLeft > 0);
 
         void Begin()
         {
             bufferTimer = 0f;
+            if (combat != null && combat.IsAttacking) combat.Cancel(); // cutting a swing's recovery short
             float input = controller.MoveInput.x;
             Direction = Mathf.Abs(input) >= controller.Settings.moveDeadzone ? (input > 0f ? 1 : -1) : controller.FacingDirection;
             controller.Face(Direction);

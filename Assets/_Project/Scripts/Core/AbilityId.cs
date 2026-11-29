@@ -10,5 +10,6 @@ namespace ShatteredAge.Core
         WallJump,
         DoubleJump,
         DownSlam,
+        Sprint,
     }
 }

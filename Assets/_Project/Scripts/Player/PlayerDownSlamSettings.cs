@@ -10,6 +10,8 @@ namespace ShatteredAge.Player
         [Min(1f)] public float plungeSpeed = 30f;
         [Tooltip("Damage dealt on landing to everything in the impact area (enemies, weak floors).")]
         [Min(0)] public int damage = 2;
+        [Tooltip("Posture the slam deals to what it lands on (Posture).")]
+        [Min(0f)] public float posture = 2f;
         [Tooltip("Impact area in units: width, and height from half a unit below the feet.")]
         public Vector2 impactSize = new Vector2(3f, 1.5f);
         [Tooltip("Layers the impact hits: Enemy, and Ground for weak floors.")]

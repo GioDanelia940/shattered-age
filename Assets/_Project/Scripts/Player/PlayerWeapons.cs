@@ -17,7 +17,7 @@ namespace ShatteredAge.Player
         [Tooltip("Every weapon in the game, in menu order.")]
         [SerializeField] List<WeaponDefinition> catalog = new List<WeaponDefinition>();
         [Tooltip("Equipped when there's no game session (the sandbox).")]
-        [SerializeField] WeaponId withoutSession = WeaponId.SwordAndShield;
+        [SerializeField] WeaponId withoutSession = WeaponId.Sword;
 
         public IReadOnlyList<WeaponDefinition> Catalog => catalog;
 
@@ -27,7 +27,7 @@ namespace ShatteredAge.Player
         PlayerCombat combat;
 
         /// <summary>Set up from code (tests, builders).</summary>
-        public void Configure(IEnumerable<WeaponDefinition> weapons, WeaponId equippedWithoutSession = WeaponId.SwordAndShield)
+        public void Configure(IEnumerable<WeaponDefinition> weapons, WeaponId equippedWithoutSession = WeaponId.Sword)
         {
             catalog = new List<WeaponDefinition>(weapons);
             withoutSession = equippedWithoutSession;

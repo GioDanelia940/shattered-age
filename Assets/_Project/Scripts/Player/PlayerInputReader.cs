@@ -47,6 +47,7 @@ namespace ShatteredAge.Player
         InputAction dashAction;
         InputAction parry;
         InputAction rangedAction;
+        InputAction walk;
 
         void Awake()
         {
@@ -77,6 +78,7 @@ namespace ShatteredAge.Player
             dashAction = map.FindAction("Dash", throwIfNotFound: false);
             parry = map.FindAction("Parry", throwIfNotFound: false);
             rangedAction = map.FindAction("Ranged", throwIfNotFound: false);
+            walk = map.FindAction("Walk", throwIfNotFound: false);
         }
 
         /// <summary>The keyboard key bound to Interact, for prompts ("E"); empty if it has none.</summary>
@@ -116,6 +118,7 @@ namespace ShatteredAge.Player
         {
             if (controller == null) return;
             controller.MoveInput = Vector2.zero;
+            controller.WalkHeld = false;
             controller.JumpHeld = false;
             if (guard != null) guard.ParryHeld = false;
             if (combat != null) combat.AttackHeld = false;
@@ -142,6 +145,7 @@ namespace ShatteredAge.Player
         {
             if (MenuOpen) return;
             controller.MoveInput = move.ReadValue<Vector2>();
+            controller.WalkHeld = walk != null && walk.IsPressed();
             controller.JumpHeld = jump.IsPressed();
             if (jump.WasPressedThisFrame()) controller.PressJump();
             if (combat != null && attack != null)

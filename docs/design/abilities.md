@@ -1,6 +1,6 @@
 # Abilities
 
-One entry per ability, in the order the player gets them. Numbers are *starting values*: they go into a settings asset and get tuned by playing. Reach figures come from the current movement tuning (`metroidvania-design`): run 9 units/s, a full jump about 3.0 units high and about 6 units across at top speed.
+One entry per ability, in the order the player gets them. Numbers are *starting values*: they go into a settings asset and get tuned by playing. Reach figures come from the current movement tuning (`metroidvania-design`): run 7.2 units/s, a full jump about 3.0 units high and about 4.8 units across at top speed (6 before the run slowed from 9 to 7.2 on 2026-11-29; the ability rooms' gaps were sized for 6 and need re-checking).
 
 Already built: run, variable jump, coyote time, jump buffer, the directional melee attack (forward, up, down in the air), and healing.
 
@@ -32,6 +32,46 @@ Already built from that family: the down attack in the air, the spear's bouncing
 - **Combos:** a jump plus a dash at the top carries about 9.4 units, so gaps up to 8 are comfortable.
 - **Taught in:** the dash room. Its first gap is too wide to jump, with safe ground below.
 - **Feedback:** a short afterimage trail (placeholder) and a whoosh later.
+
+## Walk: the slow pace
+
+*Built 2026-11-29* from the user's spec: running is the default; holding Walk (Left Ctrl) or tilting the stick only a little walks, at 2 units/s (`walkSpeed`; a tilt under `walkTiltThreshold`, 0.6, walks). Walking never turns into a sprint. Its clip is `walk` (16 fps, matched to the speed). Tests: `WalkTests`.
+
+## Slide: drop low while running
+
+*Built 2026-11-30*, the user's request. Available from the start (the user's choice).
+- **Input:** Down while running (at least 60% of run speed). Down standing still is still the crouch; walking never slides.
+- **Numbers:** starts at 12 units/s (or her own speed if faster) and slows evenly to 4 over 0.45 s, about 3.6 units. 0.2 s before the next.
+- **Low body (the user's choice):** her body drops from 1.9 to 0.9 units, so she fits through gaps about 1 unit high, and high attacks and shots pass over her.
+- **Low ceilings:** if the slide ends under something too low to stand in, she stays low and crawls (2 units/s, move input) until she can stand. Jump does nothing there.
+- **Ends** at the end of its burst, by jumping out (on open ground), sliding off a ledge, dashing, attacking or getting hit. Sprinting stops for it.
+- **Opens:** low gaps: shortcuts, secrets, ducking under attacks.
+- **Clip:** `slide`, PixelLab from her mid-run frame. Crawling holds its last frame for now.
+- **Tests:** `SlideTests`.
+
+## Crouch and look up
+
+*Built 2026-11-30*, the user's request. Not an unlock; she always can.
+- **Input:** standing still on the ground, hold Down (S) to crouch or Up (W) to look up. Down + Jump still drops through platforms, Up/Down + Attack still aims, and Down + Dash in the air still slams.
+- **Camera:** after 0.35 s of holding, the camera pans 4 units down or up, and comes back when she stops (`PlayerLook`).
+- **Ends** when she moves, jumps, attacks, charges, blocks, heals or gets knocked about.
+- **Crouching is a pose only:** her hitbox doesn't shrink, so she can't duck under shots. That would be a gameplay mechanic for the user to decide.
+- **Clips:** `crouch` and `look_up`, PixelLab from the base frame.
+- **Tests:** `PlayerLookTests`.
+
+## Sprint: running turns into a faster sprint
+
+*Built 2026-11-29* (`PlayerSprint`, tuned in `Settings/Player/PlayerSprintSettings.asset`), from the user's spec. No room or pickup yet: the user wants only her on the plain stage for now. Unlock it with the debug menu.
+
+- **Input:** none of its own. Running is the default movement; sprint is an unlockable upgrade of it.
+- **Numbers:**
+  - before it's unlocked, running never turns into a sprint;
+  - once unlocked, it starts after 2 s of unbroken running on the ground, or at once when a dash ends with its direction still held;
+  - top speed ×1.5 while sprinting (7.2 → 10.8 units/s; it was 9 → 13.5 until the run slowed on 2026-11-29).
+- **Ends** when she lets go, turns round, stops against something (she has to actually move; pushing on a wall doesn't count), attacks, charges, blocks, heals, dashes or gets hit. The 2 s count starts over. A jump keeps it, so she carries the speed through the air.
+- **Opens:** longer jumps from the sprint speed (not measured yet); later, timed runs and chases.
+- **Animation:** its own hand-drawn clip, `sprint` (22 fps), over the run (16 fps). How fast a clip plays is its fps in `tools/art/hero.json`, apart from the movement numbers.
+- **Tests:** `SprintTests`, plus the sprint state in `PlayerAnimatorTests`.
 
 ## Wall jump: stick to walls, slide down them and kick off them
 

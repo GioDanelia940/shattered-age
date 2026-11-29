@@ -13,25 +13,63 @@ MonoBehaviour:
   m_Name: SwordAndShield
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerCombatSettings
   id: 0
-  displayName: Sword and shield
-  description: A steady blade, and a shield that stops every blow from the front.
+  displayName: Sword
+  description: 'A three-hit combo with weight, and a blade made for parrying: a wider perfect-block window.'
+  animationPrefix: sword
+  presetVersion: 5
+  combo:
+  - name: heavy horizontal
+    damage: 1
+    posture: 1
+    startup: 0.26
+    active: 0.2
+    recovery: 0.34
+    offset: {x: 1.3, y: 1}
+    size: {x: 2.4, y: 1.4}
+    step: 0.9
+    lungeFrom: 0.4
+  - name: reverse sweep
+    damage: 1
+    posture: 1
+    startup: 0.16
+    active: 0.2
+    recovery: 0.44
+    offset: {x: 1.3, y: 1.05}
+    size: {x: 2.4, y: 1.6}
+    step: 0.7
+    lungeFrom: 0.4
+  - name: upward cleave
+    damage: 2
+    posture: 2
+    startup: 0.3
+    active: 0.26
+    recovery: 0.38
+    offset: {x: 1.4, y: 1.2}
+    size: {x: 2.6, y: 2.4}
+    step: 1.2
+    lungeFrom: 0.4
+  comboGraceSeconds: 0.25
+  rootWhileSwinging: 1
+  lungeStopGap: 0.3
   damage: 1
+  posture: 1
   targetLayers:
     serializedVersion: 2
     m_Bits: 2560
-  startup: 0.03
+  startup: 0.05
   active: 0.1
   recovery: 0.17
   attackBufferTime: 0.12
-  forwardOffset: {x: 1.05, y: 1}
-  forwardSize: {x: 1.6, y: 1.1}
-  upOffset: {x: 0, y: 2.45}
-  upSize: {x: 1.3, y: 1.4}
+  forwardOffset: {x: 1.2, y: 1}
+  forwardSize: {x: 2.2, y: 1.4}
+  upOffset: {x: 0.4, y: 2.2}
+  upSize: {x: 2.4, y: 2}
   downOffset: {x: 0, y: -0.55}
-  downSize: {x: 1.3, y: 1.3}
+  downSize: {x: 1.6, y: 1.4}
   chargedKind: 0
   chargeSeconds: 0.6
   heavyDamage: 3
+  heavyPosture: 3
   heavyReachMultiplier: 1.5
   heavyHeightMultiplier: 1
   heavyStartup: 0.08
@@ -42,7 +80,7 @@ MonoBehaviour:
   swingMoveMultiplier: 1
   allHitsHeavy: 0
   meterGainMultiplier: 1
-  blockStopsAllDamage: 1
+  blockStopsAllDamage: 0
   parryWindowBonus: 0.05
   downHitBounces: 0
   bounceLayers:
@@ -50,6 +88,6 @@ MonoBehaviour:
     m_Bits: 6656
   bounceHeight: 2.5
   blockedHitRecoil: 8
-  forwardHitRecoil: 4
+  forwardHitRecoil: 0
   recoilSeconds: 0.08
   aimThreshold: 0.5

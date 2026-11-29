@@ -38,6 +38,25 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
+        public IEnumerator Sprinting_ShowsTheSprint_AndStoppingItShowsTheRunAgain()
+        {
+            world.PlayerAbilities.Add(ShatteredAge.Core.AbilityId.Sprint);
+            world.CreateGround(30f, 120f);
+            yield return PlayerWithView();
+            player.Controller.MoveInput = Vector2.right;
+            yield return WaitUntil(() => player.Sprint.IsSprinting, world.Sprint.secondsToSprint + 0.5f, "she should sprint");
+            yield return null;
+            Assert.That(view.Current, Is.EqualTo(PlayerAnimator.State.Sprint));
+
+            player.Combat.PressAttack(); // ends the sprint
+            yield return WaitUntil(() => player.Combat.IsAttacking, 0.2f, "the swing should start");
+            yield return WaitUntil(() => !player.Combat.IsAttacking, 2f, "the swing should end");
+            // A rooted swing leaves her standing for a moment, so she eases back into the run (run start, then run).
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.Run, 1f, "back to the run");
+            Assert.That(player.Sprint.IsSprinting, Is.False, "the attack ended the sprint");
+        }
+
+        [UnityTest]
         public IEnumerator StandingStill_IsIdle_StartingToRun_EasesIntoTheRunLoop()
         {
             yield return PlayerWithView();
@@ -77,6 +96,74 @@ namespace ShatteredAge.Tests
             player.Health.TakeHit(new DamageInfo(99, player.Feet + Vector2.right));
             yield return null;
             Assert.That(view.Current, Is.EqualTo(PlayerAnimator.State.Death), "dead shows the death clip");
+        }
+
+        [UnityTest]
+        public IEnumerator Attacking_ShowsTheSwingForItsDirection_ThenIdleAgain()
+        {
+            yield return PlayerWithView();
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.AttackForward, 0.2f, "a swing should show the forward attack");
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.Idle, 1f, "after the swing, idle again");
+
+            player.Controller.MoveInput = Vector2.up;
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.AttackUp, 0.2f, "aiming up should show the up attack");
+            yield return WaitUntil(() => !player.Combat.IsAttacking, 1f, "the up attack should end");
+
+            player.Controller.MoveInput = Vector2.down;
+            player.Controller.JumpHeld = true;
+            player.Controller.PressJump();
+            yield return WaitSeconds(0.1f);
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.AttackDown, 0.2f, "aiming down in the air should show the down attack");
+        }
+
+        [UnityTest]
+        public IEnumerator TheSwordsComboHits_EachShowTheirOwnState()
+        {
+            yield return PlayerWithView();
+            player.Weapons.Configure(new[] { world.Weapons[WeaponId.Sword] });
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.Combo1, 0.3f, "hit 1 should show combo1");
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.Combo2, 1.5f, "hit 2 should show combo2");
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.Combo3, 1.5f, "hit 3 should show combo3");
+        }
+
+        [UnityTest]
+        public IEnumerator ASwingRightAfterASwing_RestartsTheSwingClip()
+        {
+            yield return PlayerWithView();
+            int swings = 0;
+            player.Combat.AttackStarted += _ => swings++;
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.AttackForward, 0.2f, "the first swing should show");
+            int plays = view.PlayCount;
+
+            // Pressed near the swing's end, inside the attack buffer: the next swing starts as this one ends, so the
+            // state never leaves AttackForward.
+            yield return WaitSeconds(world.Attack.TotalDuration - world.Attack.attackBufferTime * 0.5f);
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => swings == 2, 1f, "the second swing should start");
+            yield return null; // the view updates
+            Assert.That(view.Current, Is.EqualTo(PlayerAnimator.State.AttackForward));
+            Assert.That(view.PlayCount, Is.GreaterThan(plays), "the clip starts again for the new swing");
+        }
+
+        [UnityTest]
+        public IEnumerator HoldingAttack_ShowsTheCharge_AndReleasing_ShowsTheHeavySwing()
+        {
+            yield return PlayerWithView();
+            player.Combat.AttackHeld = true;
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.Charge, world.Attack.TotalDuration + 0.3f,
+                "holding after the swing should show the charge");
+            yield return WaitUntil(() => player.Combat.IsCharged, world.Attack.chargeSeconds + 0.2f, "it should charge fully");
+
+            player.Combat.AttackHeld = false;
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.AttackHeavy, 0.2f, "releasing should show the heavy swing");
         }
 
         [UnityTest]

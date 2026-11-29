@@ -12,7 +12,8 @@ namespace ShatteredAge.Enemies
     /// Modes, switched with <see cref="NextMode"/> (its <see cref="TrainingDummySwitch"/> does that on Interact):
     /// Idle (just takes hits), Strike (a telegraphed strike at the player in front, to practise blocking and parrying),
     /// Shoot (its <see cref="Shooter"/> fires, to practise reflecting shots) and Guard (hits from the front are blocked
-    /// unless heavy or from above, like the Armoured enemy).
+    /// unless heavy or from above, like the Armoured enemy). With a <see cref="Posture"/>, perfect blocks and hits fill
+    /// it; a break staggers the dummy (<see cref="IsStaggered"/>): its strike stops and its guard drops.
     /// </summary>
     [RequireComponent(typeof(Health), typeof(Rigidbody2D))]
     [DisallowMultipleComponent]
@@ -93,6 +94,9 @@ namespace ShatteredAge.Enemies
         public StrikePhase CurrentStrikePhase { get; private set; }
         public StrikeResult LastStrike { get; private set; }
 
+        /// <summary>Staggered: its posture broke (or a perfect block stunned it outright).</summary>
+        public bool IsStaggered => Time.time < staggeredUntil;
+
         public bool HasHit { get; private set; }
         public Hit LastHit { get; private set; }
         /// <summary>The current round (or the last one, once it's over): total damage and hit count.</summary>
@@ -108,6 +112,7 @@ namespace ShatteredAge.Enemies
         float phaseTimer;
         float roundStartTime;
         float lastHitTime;
+        float staggeredUntil = float.NegativeInfinity;
 
         /// <summary>Set up from code (builders, tests).</summary>
         public void Configure(LayerMask players, Shooter shot = null, GameObject telegraphObject = null,
@@ -234,16 +239,15 @@ namespace ShatteredAge.Enemies
                 case HitOutcome.Blocked: Resolve(StrikeResult.Blocked); break;
                 case HitOutcome.Chipped: Resolve(StrikeResult.Chipped); break;
                 case HitOutcome.Ignored: Resolve(StrikeResult.Dodged); break;
-                case HitOutcome.Parried: break; // OnParried already recorded it and stunned the dummy
+                case HitOutcome.Parried: Resolve(StrikeResult.Parried); break; // a break already staggered it
             }
         }
 
-        /// <summary>Parried by the player's guard: the strike is cancelled and it's stunned.</summary>
+        /// <summary>Staggered (its posture broke, or a perfect block with no posture): the strike stops, the guard drops.</summary>
         public void OnParried(GameObject by, float stunSeconds)
         {
-            if (mode != Mode.Strike) return; // the Shooter handles its own parries
-            Enter(StrikePhase.Stunned, stunSeconds);
-            Resolve(StrikeResult.Parried);
+            staggeredUntil = Time.time + stunSeconds;
+            if (mode == Mode.Strike) Enter(StrikePhase.Stunned, stunSeconds);
         }
 
         void Resolve(StrikeResult result)
@@ -261,7 +265,7 @@ namespace ShatteredAge.Enemies
 
         GuardResult OnGuard(DamageInfo hit)
         {
-            if (mode != Mode.Guard || hit.Has(HitTags.Heavy) || hit.Has(HitTags.FromAbove)) return GuardResult.None;
+            if (mode != Mode.Guard || IsStaggered || hit.Has(HitTags.Heavy) || hit.Has(HitTags.FromAbove)) return GuardResult.None;
             float dx = hit.SourcePosition.x - transform.position.x;
             bool fromFront = Mathf.Abs(dx) < 0.05f || (dx > 0f ? 1 : -1) == facing;
             if (!fromFront) return GuardResult.None;

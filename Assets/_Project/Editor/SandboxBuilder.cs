@@ -237,12 +237,12 @@ namespace ShatteredAge.EditorTools
                 string error = AssetDatabase.MoveAsset(OldCombatSettingsPath, CombatSettingsPath);
                 if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
                 settings = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(CombatSettingsPath);
-                WeaponPresets.ApplyIdentity(settings, WeaponId.SwordAndShield);
+                WeaponPresets.ApplyIdentity(settings, WeaponId.Sword);
                 settings.bounceLayers = WeaponBounceLayers;
                 EditorUtility.SetDirty(settings);
                 return settings;
             }
-            settings = WeaponPresets.Create(WeaponId.SwordAndShield, WeaponTargetLayers, WeaponBounceLayers);
+            settings = WeaponPresets.Create(WeaponId.Sword, WeaponTargetLayers, WeaponBounceLayers);
             AssetDatabase.CreateAsset(settings, CombatSettingsPath);
             return settings;
         }

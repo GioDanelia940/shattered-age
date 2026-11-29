@@ -19,7 +19,64 @@
 - **Setting** (the user's choice): the ruins of a fallen age. A great civilisation broke apart long ago, leaving shattered stone, strange old machinery or magic, and nature taking over. Its details (who they were, what shattered them) are still open. The story premise (2026-11-29, `story/premise.md`) makes the world post-apocalyptic, with a disease spreading through it like a miasma; whether the miasma is what shattered the old age is open.
 - **The disease is porcelain** (the user's pick, 2026-11-29): the sick slowly turn to glazed porcelain, both beautiful and unsettling. The motif is glossy, ivory, glassy porcelain; the reference is the concept sheet `story/concept/porcelain-transformation.png`. It's the game's visual signature, and the main splash art is a porcelain creature. The stages, palette and splash-art brief are in `story/premise.md`.
 
-## The plan: pixel art first, hand-drawn at the end (the user's, 2026-11-29)
+## Moving to ChatGPT (the user, 2026-11-29, later the same day)
+
+The user is moving the art from PixelLab to ChatGPT (GPT Image). Two reasons:
+- **PixelLab's own drawings read cartoony and childish,** which doesn't fit the game's tone.
+- **The hero didn't match herself.** Her movement clips are PixelLab's redraw of the concept sheet, while the combo is ChatGPT's drawing converted to pixels. Every switch from idle to an attack showed two different characters.
+
+From now on one ChatGPT drawing of her stands behind every clip. The reference every prompt attaches is `story/concept/protagonist-master-reference.png`; her stages are in `story/concept/protagonist-porcelain-stages.png`. The user makes the sheets in ChatGPT. **Everything PixelLab made is legacy** (the user, 2026-11-29): the hero's other clips, the enemies, the dummy, the hub and the yard will all be replaced by ChatGPT art. So the hand-drawn clips aren't scaled or styled to match the pixel art, and the pixel art stays only until its replacement arrives. The plan below was written for PixelLab and no longer holds.
+
+**ChatGPT draws, it doesn't animate** (the user, 2026-11-29, after the v3 package). ChatGPT redraws every frame from scratch, so its animations lose her between frames:
+- **v3 package** (ten clips):
+  - run and sprint frames cut off at the cell edge, with bits of the neighbouring frames inside;
+  - walk frames 5–12 carry neighbour bits too;
+  - her size differs from sheet to sheet (about 193 px tall on one, 1.7× that on another);
+  - the airborne frames were pinned to the ground.
+- **The earlier run** only had one step per cycle, so she slid on one leg.
+- **The split from now on:**
+  - **ChatGPT for stills:** a 4K character sheet (on its way) becomes the reference for everything; then portraits, key art and key poses.
+  - **Animation from those stills,** with a tool made for motion: PixelLab's animator started from an approved ChatGPT frame (its own drawings are what read as childish; its animation held her identity from frame to frame), possibly with ChatGPT key poses pinned as first and last frames. Rigged cut-out animation is the fallback for hand-drawn.
+
+**The hero's clips now: one ChatGPT drawing, animated by PixelLab** (2026-11-29, the user: "these aren't terrible, we can go with it"):
+- **Source:** the user's ChatGPT drawing `story/concept/protagonist-primary-view.png`, made from the master reference (`protagonist-master-reference-v2.png`).
+  - PixelLab's background remover cut her out. The first try lost her ponytail and ribbons; naming them in the description kept them.
+  - She was scaled to 222 px tall on a 256 px canvas, the animator's limit.
+- **Every clip** is a PixMiniMax job:
+  - from that frame (idle, walk and run starts, jump, dash, hurt, death, heal, sword draw, up swing);
+  - or from a key frame of an earlier job, pinned first and last for loops (run, walk and sprint start and end mid-stride; the attacks start and end in the sword stance).
+  - So she stays the same person in every clip. The animator pushes the look toward detailed pixel art; the user accepted that.
+- **Feet:** the run, walk and sprint are real two-step cycles with alternating feet. Each clip's fps is set so the planted foot matches her speed: run 21 fps at 7.2 units/s, sprint 26 at 10.8, walk 16 at 2. (The first numbers were 26 and 32 at 9 and 13.5; the user found her zooming along on fast legs, so the run slowed 20% and the clips with it.)
+- **Cleanup:** the animator drew sparks and dust despite the prompt. Those frames are skipped, or cleaned by `drop_effects` (spark colours and light dust near the ground, and loose specks).
+- **The finisher:** its frames that hold the sword straight up are skipped, so it reads as a forward uppercut.
+- **Follow-ups:**
+  - the air down-slash's sword is cut at the feet pivot;
+  - the death clip leaves a red smear on the ground from frame 8, which may read as blood;
+  - one small dust curl is left behind the dash.
+
+**The first hand-drawn clip: idle** (2026-11-29):
+- **Source:** ChatGPT's 12-frame strip, `tools/art/sources/hero/human_idle_sheet.png`. The cells are 181 px wide and she's about 466 px tall.
+- **The package's own frames weren't usable.** Its background removal also took out her darkest cloth, leaving holes through the torso, legs and cloak, and frames 5–7 lost their cloak tips at the cell edge.
+- **So the pipeline cuts the strip itself** (`strip_frames`):
+  - the background counts only where it's wide and joined to the outside;
+  - edges are soft;
+  - the sheet's own alignment is kept, and the feet line up within 2 px in all 12 frames;
+  - nothing is resampled.
+- **In the game:** an 8 fps loop and the hero's default state. It imported smooth at 233 px per unit.
+- **Run and sprint** (ChatGPT, 2026-11-29; 12 frames each, 16 and 22 fps). The cleanup work went into the pipeline (`file_frames`):
+  - **Scale:** they're drawn at the same scale as the idle v2 (362 px cells), so all three share 175 px per unit and she's 2 units tall.
+  - **The run's light halo** came from its white sheet; edge pixels now take the colour of the art next to them, and stray haze is dropped.
+  - **Drift:** generated frames wander inside their cells (the sprint by up to 35 px, which read as her surging forward and back), so every frame is lined up on her torso. The drawn bob up and down is kept.
+  - **Shared pivot:** every clip's pivot is under her torso on the ground, so idle, run and sprint switch without a jump.
+  - The PixelLab run start is retired, so she goes straight from idle into the run.
+- **Replaced the same day** by the user's idle v2 (three-quarter view, `tools/art/sources/hero/human_idle/`), which is much better. Its frames came with clean transparency and fixed feet, so they go in as drawn. The pose ChatGPT worked from is `story/concept/protagonist-approved-pose.png`.
+- **The catch:** the camera is still the pixel-art one (D17). It renders at 1280×720 and scales up, so she shows at 96 px and most of her detail is lost.
+- **Clips per porcelain stage** (a proposal, not built):
+  - each stage is a folder of the same clip names (`HandDrawn/Human`, then `HandDrawn/StageII`, and so on);
+  - when a second stage has art, the builder makes one Animator Override Controller per stage over the same states;
+  - the player swaps it when her stage changes, so no new animation code is needed.
+
+## The plan: pixel art first, hand-drawn at the end (the user's, 2026-11-29; superseded in part, see above)
 
 1. **Pixel art first.** The whole game is made with PixelLab: every character, enemy, animation and environment.
 2. **Hand-drawn at the end.** Once everything is finished and every asset exists, all of it is redrawn as hand-drawn 2D sprites with GPT Image.
@@ -44,7 +101,7 @@ So the pixel art isn't temporary: it's one of the two looks the game ships with,
   - The test is cheap. It shows whether a frame-by-frame redraw is realistic, or whether the hand-drawn version needs bones (cut-out animation) or a cleanup pass by an artist.
 
 **Notes on the sheet:**
-- **The sword.** Her combo is with a one-handed sword and no shield, while the starting weapon is the sword and shield (`weapons.md`).
+- **The sword.** Her combo is with a one-handed sword and no shield. Since 2026-11-29 the starting weapon matches: the sword, no shield (`weapons.md`).
 - **The arc skill** isn't in the design yet. Treat it as mood.
 
 ## Animation (the user's choice, 2026-11-28)
@@ -72,7 +129,20 @@ So the pixel art isn't temporary: it's one of the two looks the game ships with,
 
 The hero's clips, which play in the game:
 - idle, run start, run, jump rise, fall, land, dash, hurt, death and heal;
-- still to make: wall slide (shows the fall for now), the down slam, and all attacks (with the weapons).
+- the one-handed sword (2026-11-29; no shield drawn, the user's choice for now): sword_combo1–3 (the 3-hit combo on the ground, below), sword_forward (the air swing), sword_up, sword_down (in the air), sword_charge (held while charging) and sword_heavy (the charged release). Each weapon names its clips by its `animationPrefix`; until the other weapons have theirs, they show the sword's;
+- still to make: wall slide (shows the fall for now), the down slam, block and parry, the ranged shot, and the other weapons' attacks.
+
+Notes from making the sword clips:
+- PixelLab's image editor and pro generator refused every request that put a weapon in her hands ("against policy"). The animator didn't: describing the motion ("pulls a one-handed sword from her hip and slashes forward") drew the sword itself.
+- The animator draws its own smear arcs, which work as the D16 smear frame.
+- A clip can take frames from another job (`{"job": ..., "index": ...}` in the manifest): the charged release borrows the forward slash's follow-through. A clip can also anchor every frame like one of them (`"anchor_from"`), for the down slash in the air, where the sword below her would fool the per-frame airborne check.
+- **Follow-up:** her frames end at her feet (the pivot), so anything below the feet is cut off: the tip of the sword in the down slash. Fix it by giving her frames room below the feet, with the pivot raised to match in the importer.
+
+**The 3-hit combo** (sword_combo1–3, 2026-11-29; the ground forward attack plays them in turn):
+- **Now from her own sprite.** The first version was converted from the user's ChatGPT sheet (below), and she looked like a different character the moment she went from idle to an attack. The user asked for one more PixelLab try based on her. So each hit is now a PixMiniMax job animated from her own frames on a 232×168 canvas, with room for the sword. Hit 1 starts from her idle sprite and draws the sword; every hit ends in the same sword stance (the forward swing's last frame), so they chain. The clips set their own canvas (`canvas`, `source_ground_row`, `source_feet_x` in `hero.json`).
+- **The hits:** a horizontal slash after a high backswing; a spinning backhand sweep; and a heavy rising finisher from low behind her, more horizontal than the sheet's straight-up cleave, as the user asked. Frames the animator spoiled are left out with a hold of 0: hit 1's spark-only frames, and the finisher's frames that hold the sword straight up.
+- **Timing:** each frame is held for a set number of ticks (`holds`; a tick is 1/fps). The slash frames then show during each hit's active window (startup, active and recovery in `weapons.md`). The user found the first version (0.40 to 0.47 s a hit) far too fast, so the clips run at 30 fps (0.80, 0.80 and 0.93 s) and the hit timings doubled with them. Change the holds or fps whenever those timings change.
+- **The ChatGPT-sheet version** is kept, unused, under `retired_clips` in `hero.json`, with the code that cut it (`sheet_frames`). The sheet didn't put every figure over its number (rows 1 and 2 have 12 numbers but 11 figures), so that code stitches the converted windows back into rows, finds each figure, gives every slash to the figure swinging it and keeps her rear heel planted. Its live check: the poses and arcs read as weighty, but the conversion softened them and her dark cloak sank into the yard's forest backdrop.
 
 **Scenery** (the hub, 2026-11-28):
 1. Generate in PixelLab:

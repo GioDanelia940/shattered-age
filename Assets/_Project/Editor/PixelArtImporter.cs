@@ -5,7 +5,8 @@ namespace ShatteredAge.EditorTools
 {
     /// <summary>
     /// Import rules for pixel art (D17): every texture under <c>Assets/_Project/Art/</c> (except the generated
-    /// placeholders) becomes a crisp sprite at 48 pixels per unit, with its pivot at the bottom centre. The art
+    /// placeholders and <c>HandDrawn</c> folders, see <see cref="HandDrawnArtImporter"/>) becomes a crisp sprite at 48
+    /// pixels per unit, with its pivot at the bottom centre. The art
     /// pipeline (<c>tools/art/</c>) puts a character's feet there, so the pivot is the feet.
     /// </summary>
     sealed class PixelArtImporter : AssetPostprocessor
@@ -19,6 +20,7 @@ namespace ShatteredAge.EditorTools
         void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(ArtRoot) || assetPath.StartsWith(PlaceholderRoot)) return;
+            if (HandDrawnArtImporter.IsHandDrawn(assetPath)) return; // its own rules
 
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;

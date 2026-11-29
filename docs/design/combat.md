@@ -4,6 +4,24 @@ Specs for the combat moves chosen for the testing ground: parry, charged attack 
 
 Already built: a directional melee attack (forward; up; down in the air) dealing 1 damage, 0.3 s in total. Since 2026-11-27 the attack and the charged attack depend on the equipped weapon (`weapons.md`); the numbers here are the sword and shield's.
 
+## The 2026-11-29 changes (the user's)
+
+- **Rooted while swinging.** On the ground she can't walk or turn during a hit's wind-up, hit and recovery; the only movement is each hit's own step. In the air she keeps her momentum. The twin daggers keep their trait, attacking at full speed.
+- **No push back when a hit lands.** Only a swing that armour blocks still bounces her back, so a blocked hit reads as blocked.
+- **Dash cancel.** A dash can cut a hit's recovery short (not its wind-up or the hit itself).
+- **Weight.** Hits get a visible wind-up, hit-stop on contact (both freeze a few frames; longer on the finisher, charged hits and perfect blocks), a short shake on the big hits, slash effects drawn as their own sprites sized to each hit, and porcelain chips flying off porcelain enemies.
+
+## Posture and the guard meter (2026-11-29, the user's)
+
+- **Perfect block** is what the parry below is now called: blocking at the exact moment (pressing Parry just before a hit). Shots still fly back.
+- **Enemy posture.** Every enemy has a posture meter.
+  - Perfect blocks fill it a lot; charged hits, the finisher and the slam a fair amount; other hits a little. It drains back after a while without pressure.
+  - Full, it breaks (the user's choice): the enemy is staggered for about 1.5 s and takes double damage meanwhile. Small enemies break in one perfect block; bosses take several.
+  - It replaces the old flat 1 s stun of a perfect parry.
+- **Her guard meter** (the user's choice). Normal blocks fill it by the blocked hit's damage; perfect blocks don't. Full, her guard breaks: she can't block and is staggered for a moment, open to hits. It drains while she isn't blocking.
+
+Starting values: enemy posture 2 (Crawler, Shooter, Flyer), 3 (Charger), 6 (Armoured); a perfect block deals 3 posture, a normal hit 1, the finisher, charged hits and the slam 2 to 3. Her guard meter holds 5.
+
 ## Parry: deflect an attack at the last moment
 
 *Built 2026-11-26* (`PlayerGuard`, tuned in `Settings/Player/PlayerGuardSettings.asset`). Parry is on L, or the left trigger on a gamepad. Placeholder feedback: a light-blue shield bar while blocking, which flashes white on a parry. Notes:

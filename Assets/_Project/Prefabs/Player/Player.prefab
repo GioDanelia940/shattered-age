@@ -223,7 +223,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1353686730886153048
 Transform:
   m_ObjectHideFlags: 0
@@ -407,7 +407,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &3367133467942709256
 Transform:
   m_ObjectHideFlags: 0
@@ -510,6 +510,9 @@ GameObject:
   - component: {fileID: 1752196293050798063}
   - component: {fileID: 3047555883398794653}
   - component: {fileID: 8861285449618635599}
+  - component: {fileID: 1725150703636871121}
+  - component: {fileID: 5239168643186314151}
+  - component: {fileID: 8131466812123575449}
   m_Layer: 8
   m_Name: Player
   m_TagString: Player
@@ -750,7 +753,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b46e0a07c7ef8c948a06afe72a3a7b14, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerAbilities
-  withoutSession: 00000000010000000200000003000000i
+  withoutSession: 0000000001000000020000000300000004000000i
 --- !u!114 &1984957982904341234
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -841,6 +844,51 @@ MonoBehaviour:
   hurtSeconds: 0.3
   landSeconds: 0.2
   runStartFallbackSeconds: 0.5
+  chargeFullTint: {r: 1, g: 0.8, b: 0.35, a: 1}
+  chargeFullSeconds: 0.15
+--- !u!114 &1725150703636871121
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5731287529940018740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a33c739321dd92a43841a8084f8a932e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerSprint
+  settings: {fileID: 11400000, guid: a57e80799b955bb4dbbdc606d705fc76, type: 2}
+--- !u!114 &5239168643186314151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5731287529940018740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6a8b4f138e82fc4b8418d741d8f8a45, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerLook
+  threshold: 0.5
+  panDelay: 0.35
+  downDistance: 4
+  upDistance: 4
+  panSpeed: 10
+--- !u!114 &8131466812123575449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5731287529940018740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0a8b06bea7ddd240aec872a02303b3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerSlide
+  settings: {fileID: 11400000, guid: 7fa9ae9cab3bbba4a8b85b6bdcb7b90b, type: 2}
 --- !u!1 &5985321777979414480
 GameObject:
   m_ObjectHideFlags: 0

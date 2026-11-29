@@ -57,6 +57,19 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
+        public IEnumerator AFullCharge_IsAnnouncedOnce()
+        {
+            yield return PlayerFacingRight();
+            int fills = 0;
+            player.Combat.ChargeFilled += () => fills++;
+            yield return SwingThenHold(world.Attack.chargeSeconds * 0.5f);
+            Assert.That(fills, Is.Zero, "not full yet");
+            yield return WaitSeconds(world.Attack.chargeSeconds);
+            Assert.That(fills, Is.EqualTo(1), "announced the moment it filled, and only once while held");
+            player.Combat.AttackHeld = false;
+        }
+
+        [UnityTest]
         public IEnumerator ReleasingBeforeTheChargeIsFull_DoesNothingExtra()
         {
             yield return PlayerFacingRight();

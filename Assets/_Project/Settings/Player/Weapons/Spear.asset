@@ -15,7 +15,14 @@ MonoBehaviour:
   id: 3
   displayName: Spear
   description: Long, narrow thrusts. A downward thrust bounces off enemies, shots and spikes.
+  animationPrefix: sword
+  presetVersion: 5
+  combo: []
+  comboGraceSeconds: 0.25
+  rootWhileSwinging: 1
+  lungeStopGap: 0.3
   damage: 1
+  posture: 1
   targetLayers:
     serializedVersion: 2
     m_Bits: 2560
@@ -32,6 +39,7 @@ MonoBehaviour:
   chargedKind: 2
   chargeSeconds: 0.6
   heavyDamage: 3
+  heavyPosture: 3
   heavyReachMultiplier: 1
   heavyHeightMultiplier: 1
   heavyStartup: 0.06
@@ -50,6 +58,6 @@ MonoBehaviour:
     m_Bits: 6656
   bounceHeight: 2.5
   blockedHitRecoil: 8
-  forwardHitRecoil: 4
+  forwardHitRecoil: 0
   recoilSeconds: 0.08
   aimThreshold: 0.5

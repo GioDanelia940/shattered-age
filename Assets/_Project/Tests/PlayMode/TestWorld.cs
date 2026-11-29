@@ -24,6 +24,9 @@ namespace ShatteredAge.Tests
         public PlayerSafeGround SafeGround;
         public PlayerAbilities Abilities;
         public PlayerDash Dash;
+        public PlayerSprint Sprint;
+        public PlayerLook Look;
+        public PlayerSlide Slide;
         public PlayerDownSlam Slam;
         public PlayerGuard Guard;
         public PlayerRanged Ranged;
@@ -52,6 +55,8 @@ namespace ShatteredAge.Tests
         public readonly WeaponDefinition Attack;
         public readonly PlayerHealingSettings Healing;
         public readonly PlayerDashSettings Dash;
+        public readonly PlayerSprintSettings Sprint;
+        public readonly PlayerSlideSettings Slide;
         public readonly PlayerDownSlamSettings Slam;
         public readonly PlayerGuardSettings Guard;
         public readonly PlayerRangedSettings Ranged;
@@ -87,6 +92,8 @@ namespace ShatteredAge.Tests
             Attack.targetLayers = (1 << EnemyLayer) | (1 << EnemyHitboxLayer); // enemies and their shots
             Healing = Track(ScriptableObject.CreateInstance<PlayerHealingSettings>());
             Dash = Track(ScriptableObject.CreateInstance<PlayerDashSettings>());
+            Sprint = Track(ScriptableObject.CreateInstance<PlayerSprintSettings>());
+            Slide = Track(ScriptableObject.CreateInstance<PlayerSlideSettings>());
             Slam = Track(ScriptableObject.CreateInstance<PlayerDownSlamSettings>());
             Slam.targetLayers = (1 << EnemyLayer) | (1 << GroundLayer);
             Guard = Track(ScriptableObject.CreateInstance<PlayerGuardSettings>());
@@ -171,6 +178,11 @@ namespace ShatteredAge.Tests
             foreach (AbilityId ability in PlayerAbilities) abilities.SetWithoutSession(ability, true);
             var dash = go.AddComponent<PlayerDash>();
             dash.Settings = Dash;
+            var sprint = go.AddComponent<PlayerSprint>();
+            sprint.Settings = Sprint;
+            var look = go.AddComponent<PlayerLook>();
+            var slide = go.AddComponent<PlayerSlide>();
+            slide.Settings = Slide;
             var slam = go.AddComponent<PlayerDownSlam>();
             slam.Settings = Slam;
             var guard = go.AddComponent<PlayerGuard>();
@@ -194,6 +206,9 @@ namespace ShatteredAge.Tests
                 SafeGround = safeGround,
                 Abilities = abilities,
                 Dash = dash,
+                Sprint = sprint,
+                Look = look,
+                Slide = slide,
                 Slam = slam,
                 Guard = guard,
                 Ranged = ranged,

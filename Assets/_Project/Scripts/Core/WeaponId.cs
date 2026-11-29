@@ -6,7 +6,7 @@ namespace ShatteredAge.Core
     /// </summary>
     public enum WeaponId
     {
-        SwordAndShield,
+        Sword, // the sword and shield until 2026-11-29
         Greatsword,
         TwinDaggers,
         Spear,

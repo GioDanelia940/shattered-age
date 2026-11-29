@@ -11,6 +11,23 @@
   - a prompt over whatever you can use ("E  Enter: Movement wing", "E  Talk", "E  Rest"), because the doors gave no sign that Interact opens them.
 - **Still placeholder:** the dark-wood hatch tiles, middle background layers, and lights (torches, the forge, the shrine's glow).
 
+## Concept: the Threshold City (2026-11-30, the user's ChatGPT concept, pending the team)
+
+`story/concept/hub-city-threshold-concept.png` ("Hub City — Concept I"). The user was stunned by it.
+
+What it proposes:
+- **The place:** a refuge in the ruins of a former pilgrim city, where the faithful once sought purification from the miasma. Now it shelters the few who still travel, forge, study and resist.
+- **Landmarks:** aqueducts, a cathedral, and a giant cracked porcelain face above the city. Red autumn trees and red banners pick up her ribbon colour.
+- **Five functions:** Sanctum (rest, level up, traits, healing), Forge (upgrades), Archivum (lore, records), Market (trade), and the Training Yard (testing enemies and weapons, the sandbox).
+- **Moods:** dawn (quiet, restful), day (lively) and night (somber, intimate).
+- **Growth:** it grows from a small refuge into a city as the game goes on.
+
+If the team takes it on:
+- **It replaces the hub below.** That's the small settlement drawn in PixelLab, which is legacy now anyway.
+- **The functions match today's NPCs:** smith to Forge, merchant to Market, shrine to Sanctum, combat wing to Training Yard. The Archivum is new and fits memory sight and the lore.
+- **The growth arc** keeps the first visits small, as in the brief below, while still ending as a city.
+- **It's a painting, not a level.** The playable side view, the background layers and the routes between the five areas still have to be designed. Its "Layout (Planning)" sketch is a 3D overview, not a 2D map.
+
 ## Decided
 
 - **A small settlement** in the ruins: three houses and a ruined tower around a shrine square. The rest point is the shrine. The exits and doors to the testing wings stay.

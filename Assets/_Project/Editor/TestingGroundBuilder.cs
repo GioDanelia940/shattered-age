@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using ShatteredAge.Combat;
 using ShatteredAge.Core;
 using ShatteredAge.DebugTools;
@@ -33,6 +34,8 @@ namespace ShatteredAge.EditorTools
         const string RestedChannelPath = Root + "/Settings/Events/Rested.asset";
         const string HealingSettingsPath = Root + "/Settings/Player/PlayerHealingSettings.asset";
         const string DashSettingsPath = Root + "/Settings/Player/PlayerDashSettings.asset";
+        const string SprintSettingsPath = Root + "/Settings/Player/PlayerSprintSettings.asset";
+        const string SlideSettingsPath = Root + "/Settings/Player/PlayerSlideSettings.asset";
         const string SlamSettingsPath = Root + "/Settings/Player/PlayerDownSlamSettings.asset";
         const string GuardSettingsPath = Root + "/Settings/Player/PlayerGuardSettings.asset";
         const string RangedSettingsPath = Root + "/Settings/Player/PlayerRangedSettings.asset";
@@ -64,6 +67,8 @@ namespace ShatteredAge.EditorTools
         const string RestMenuUxmlPath = Root + "/UI/RestMenu/RestMenu.uxml";
 
         public const string Hub = "TestingGround_Hub";
+        /// <summary>A plain stage where the game starts for now: only her on flat ground (the user, 2026-11-29).</summary>
+        public const string Stage = "TestingGround_Stage";
         public const string MovementWing = "TestingGround_Movement";
         public const string CombatWing = "TestingGround_Combat";
         public const string EnemiesWing = "TestingGround_Enemies";
@@ -79,6 +84,7 @@ namespace ShatteredAge.EditorTools
         static string RoomLabel(string room) => room switch
         {
             Hub => "Hub",
+            Stage => "Stage",
             MovementWing => "Movement wing",
             CombatWing => "Combat wing",
             EnemiesWing => "Enemies wing",
@@ -124,6 +130,9 @@ namespace ShatteredAge.EditorTools
             RoomTransitionChannel channel = EnsureChannel();
             AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings(), EnsureDashSettings(), EnsureSlamSettings(),
                 EnsureGuardSettings(), shared.Square);
+            AddMissingPlayerSprint(EnsureSprintSettings());
+            AddMissingPlayerLook();
+            AddMissingPlayerSlide(EnsureSlideSettings());
             AddMissingPlayerRanged(EnsureRangedSettings(), EnsurePlayerShotPrefab(shared.Square));
             EnsureAsset<EventChannel>(RestMenuRequestedPath);
             EnsureAsset<WeaponChannel>(WeaponChosenPath);
@@ -141,8 +150,10 @@ namespace ShatteredAge.EditorTools
             EnsureAttacksHitShots();
             EnsureArmouredPrefab(shared.Square);
             EnsureFlyerPrefab(shared.Square);
+            AddMissingEnemyPosture(shared.Crawler);
 
             var scenes = new List<string> { CoreScenePath };
+            scenes.Add(BuildRoom(Stage, 160f, shared, channel, BuildStage));
             scenes.Add(BuildRoom(Hub, 100f, shared, channel, BuildHub, depth: HubDepth));
             scenes.Add(BuildRoom(MovementWing, WingWidth, shared, channel, BuildMovementWing));
             scenes.Add(BuildRoom(CombatWing, WingWidth, shared, channel, BuildCombatWing));
@@ -403,6 +414,16 @@ namespace ShatteredAge.EditorTools
         /// Dash: the pickup, then two pits too wide to jump (7 and 8 units; a jump carries about 6) with spikes that
         /// send the player back, then a Crawler to dash through (the dash's invulnerability).
         /// </summary>
+        /// <summary>
+        /// Flat ground and nothing else, long enough to run into a sprint: the hero's new hand-drawn clips on their own,
+        /// away from the legacy pixel art. The other rooms are still there (debug menu).
+        /// </summary>
+        static void BuildStage(RoomBuild r)
+        {
+            r.Shell(leftOpen: false, rightOpen: false);
+            r.Spawn("start", 10f, isDefault: true);
+        }
+
         static void BuildDashRoom(RoomBuild r)
         {
             r.Shell(leftOpen: false, rightOpen: false, (16f, 23f), (29f, 37f));
@@ -627,11 +648,15 @@ namespace ShatteredAge.EditorTools
             composer.Damping = new Vector3(0.5f, 0.35f, 0f);
             var confiner = cmObject.AddComponent<CinemachineConfiner2D>();
             cmObject.AddComponent<CinemachinePixelPerfect>();
+            // Crouching and looking up pan the camera from where the confiner put it (added after the confiner).
+            var pan = cmObject.AddComponent<CameraPan>();
+            pan.Confiner = confiner;
+            pan.Source = player.GetComponent<PlayerLook>();
 
             var game = new GameObject("Game");
             var session = game.AddComponent<GameSession>();
             var sessionSo = new SerializedObject(session);
-            sessionSo.FindProperty("defaultRespawn.room").stringValue = Hub;
+            sessionSo.FindProperty("defaultRespawn.room").stringValue = Stage;
             sessionSo.FindProperty("defaultRespawn.spawn").stringValue = "start";
             sessionSo.FindProperty("rested").objectReferenceValue = rested;
             sessionSo.FindProperty("weaponChosen").objectReferenceValue = weaponChosen;
@@ -649,7 +674,7 @@ namespace ShatteredAge.EditorTools
             loaderSo.FindProperty("playerCamera").objectReferenceValue = cmCamera;
             loaderSo.FindProperty("confiner").objectReferenceValue = confiner;
             loaderSo.FindProperty("fader").objectReferenceValue = fader;
-            loaderSo.FindProperty("startRoom.room").stringValue = Hub;
+            loaderSo.FindProperty("startRoom.room").stringValue = Stage;
             loaderSo.FindProperty("startRoom.spawn").stringValue = "start";
             loaderSo.ApplyModifiedPropertiesWithoutUndo();
 
@@ -659,6 +684,7 @@ namespace ShatteredAge.EditorTools
             hudSo.FindProperty("playerHealing").objectReferenceValue = player.GetComponent<PlayerHealing>();
             hudSo.FindProperty("playerRanged").objectReferenceValue = player.GetComponent<PlayerRanged>();
             hudSo.FindProperty("playerWeapons").objectReferenceValue = player.GetComponent<PlayerWeapons>();
+            hudSo.FindProperty("playerGuard").objectReferenceValue = player.GetComponent<PlayerGuard>();
             hudSo.FindProperty("menuOpen").objectReferenceValue = menuOpen;
             hudSo.ApplyModifiedPropertiesWithoutUndo();
 
@@ -757,9 +783,9 @@ namespace ShatteredAge.EditorTools
             var weapons = new List<WeaponDefinition>();
             foreach (WeaponId id in Enum.GetValues(typeof(WeaponId)))
             {
-                if (id == WeaponId.SwordAndShield)
+                if (id == WeaponId.Sword)
                 {
-                    weapons.Add(SandboxBuilder.EnsureCombatSettings());
+                    weapons.Add(Upgraded(SandboxBuilder.EnsureCombatSettings()));
                     continue;
                 }
                 string path = $"{WeaponsFolder}/{id}.asset";
@@ -770,9 +796,48 @@ namespace ShatteredAge.EditorTools
                     weapon = WeaponPresets.Create(id, SandboxBuilder.WeaponTargetLayers, SandboxBuilder.WeaponBounceLayers);
                     AssetDatabase.CreateAsset(weapon, path);
                 }
-                weapons.Add(weapon);
+                weapons.Add(Upgraded(weapon));
             }
             return weapons;
+        }
+
+        /// <summary>
+        /// Gives each enemy prefab a Posture (docs/design/combat.md) if it has none: 2 for the Crawler, Shooter and
+        /// Flyer, 3 for the Charger, 6 for the Armoured. A perfect block deals 3, so the small ones break in one.
+        /// </summary>
+        static void AddMissingEnemyPosture(GameObject crawler)
+        {
+            var postures = new (string path, float max)[]
+            {
+                (AssetDatabase.GetAssetPath(crawler), 2f), (ShooterPrefabPath, 2f), (FlyerPrefabPath, 2f),
+                (ChargerPrefabPath, 3f), (ArmouredPrefabPath, 6f),
+            };
+            foreach ((string path, float max) in postures)
+            {
+                if (string.IsNullOrEmpty(path) || AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) continue;
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    if (root.GetComponent<Posture>() != null) continue;
+                    root.AddComponent<Posture>().Configure(max);
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+        }
+
+        /// <summary>Brings a weapon asset up to the current presets once (WeaponPresets.Upgrade), keeping later tuning.</summary>
+        static WeaponDefinition Upgraded(WeaponDefinition weapon)
+        {
+            if (WeaponPresets.Upgrade(weapon))
+            {
+                EditorUtility.SetDirty(weapon);
+                Debug.Log($"[TestingGroundBuilder] Upgraded {weapon.name} to weapon presets v{WeaponPresets.CurrentVersion}.");
+            }
+            return weapon;
         }
 
         /// <summary>Gives the Player prefab its weapon catalog, and the menu channel for its input reader.</summary>
@@ -808,6 +873,14 @@ namespace ShatteredAge.EditorTools
                 {
                     Transform part = visual.Find(placeholder);
                     if (part != null) part.gameObject.SetActive(false);
+                }
+
+                // With drawn swings, the graybox swing box and charge glow go (PlayerCombat still toggles them, hidden).
+                bool drawnSwings = controller.layers[0].stateMachine.states.Any(s => s.state.name == PlayerAnimator.DefaultWeaponPrefix + "_forward");
+                foreach (string placeholder in new[] { "SlashVisual", "ChargeGlow" })
+                {
+                    Transform part = root.transform.Find(placeholder);
+                    if (part != null) part.gameObject.SetActive(!drawnSwings);
                 }
 
                 if (root.TryGetComponent(out HitFlash flash))
@@ -898,6 +971,76 @@ namespace ShatteredAge.EditorTools
             settings = ScriptableObject.CreateInstance<PlayerDashSettings>();
             AssetDatabase.CreateAsset(settings, DashSettingsPath);
             return settings;
+        }
+
+        static PlayerSprintSettings EnsureSprintSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<PlayerSprintSettings>(SprintSettingsPath);
+            if (settings != null) return settings;
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(SprintSettingsPath));
+            settings = ScriptableObject.CreateInstance<PlayerSprintSettings>();
+            AssetDatabase.CreateAsset(settings, SprintSettingsPath);
+            return settings;
+        }
+
+        static PlayerSlideSettings EnsureSlideSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<PlayerSlideSettings>(SlideSettingsPath);
+            if (settings != null) return settings;
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(SlideSettingsPath));
+            settings = ScriptableObject.CreateInstance<PlayerSlideSettings>();
+            AssetDatabase.CreateAsset(settings, SlideSettingsPath);
+            return settings;
+        }
+
+        /// <summary>Adds the slide to the Player prefab if missing.</summary>
+        static void AddMissingPlayerSlide(PlayerSlideSettings settings)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
+            try
+            {
+                if (!root.TryGetComponent(out PlayerSlide slide)) slide = root.AddComponent<PlayerSlide>();
+                if (slide.Settings == null) slide.Settings = settings;
+                PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>Adds crouch and look up to the Player prefab if missing (the camera's CameraPan reads it).</summary>
+        static void AddMissingPlayerLook()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
+            try
+            {
+                if (!root.TryGetComponent(out PlayerLook _)) root.AddComponent<PlayerLook>();
+                Transform oldTarget = root.transform.Find("CameraTarget"); // the first version moved a follow target
+                if (oldTarget != null) UnityEngine.Object.DestroyImmediate(oldTarget.gameObject);
+                PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>Adds the sprint to the Player prefab if missing; without a GameSession (the sandbox) she has it.</summary>
+        static void AddMissingPlayerSprint(PlayerSprintSettings settings)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
+            try
+            {
+                if (!root.TryGetComponent(out PlayerSprint sprint)) sprint = root.AddComponent<PlayerSprint>();
+                if (sprint.Settings == null) sprint.Settings = settings;
+                if (root.TryGetComponent(out PlayerAbilities abilities)) abilities.SetWithoutSession(AbilityId.Sprint, true);
+                PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
         }
 
         static PlayerRangedSettings EnsureRangedSettings()
@@ -2100,6 +2243,7 @@ namespace ShatteredAge.EditorTools
                 telegraph.SetActive(false);
 
                 go.AddComponent<HitFlash>();
+                go.AddComponent<Posture>().Configure(6f);
                 var shot = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyShotPrefabPath);
                 var shooter = go.AddComponent<Shooter>();
                 shooter.Configure(LayerMask.GetMask("Player"), LayerMask.GetMask("Ground"),
@@ -2137,6 +2281,7 @@ namespace ShatteredAge.EditorTools
                 if (ArtSprite("Sprite", visual, sackPath, Vector2.zero, "Characters", 0) == null)
                     Square(visual, "Body", new Vector2(0f, size.y * 0.5f), size, DummyColor, "Characters", 0);
                 go.AddComponent<HitFlash>();
+                go.AddComponent<Posture>().Configure(6f);
                 go.AddComponent<TrainingDummy>().Configure(LayerMask.GetMask("Player"), visualRoot: visual);
                 go.AddComponent<TrainingDummyReadout>().Configure(AssetDatabase.LoadAssetAtPath<BoolEventChannel>(MenuOpenPath));
             }

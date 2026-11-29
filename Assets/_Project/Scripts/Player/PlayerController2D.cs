@@ -35,6 +35,23 @@ namespace ShatteredAge.Player
         }
 
         public Vector2 MoveInput { get; set; }
+
+        /// <summary>Intent: walk instead of run (Ctrl). A light stick tilt walks too, see <see cref="IsWalking"/>.</summary>
+        public bool WalkHeld { get; set; }
+
+        /// <summary>
+        /// Moving at walking pace: there's move input, and either <see cref="WalkHeld"/> or the stick is tilted less
+        /// than the settings' walk threshold. Running is the default.
+        /// </summary>
+        public bool IsWalking
+        {
+            get
+            {
+                float x = Mathf.Abs(MoveInput.x);
+                if (settings == null || InputLocked || x < settings.moveDeadzone) return false;
+                return WalkHeld || x < settings.walkTiltThreshold;
+            }
+        }
         public bool JumpHeld { get; set; }
         public bool IsGrounded { get; private set; }
         public int FacingDirection { get; private set; } = 1;
@@ -88,6 +105,58 @@ namespace ShatteredAge.Player
 
         /// <summary>Scales the top run speed while charging an attack. Multiplies with <see cref="SpeedMultiplier"/>.</summary>
         public float AttackSpeedMultiplier { get; set; } = 1f;
+
+        /// <summary>Scales the top run speed while sprinting (set by PlayerSprint). Multiplies with the others.</summary>
+        public float SprintMultiplier { get; set; } = 1f;
+
+        /// <summary>While true, move input doesn't turn her (set by the attack while swinging).</summary>
+        public bool FacingLocked { get; set; }
+
+        /// <summary>While true, Jump does nothing (sliding under a low ceiling, where standing up isn't possible).</summary>
+        public bool JumpBlocked { get; set; }
+
+        /// <summary>True while her body is low (sliding): the collider is <see cref="SetLowBody"/>'s height.</summary>
+        public bool LowBody { get; private set; }
+
+        Vector2 standingSize;
+        Vector2 standingOffset;
+        readonly Collider2D[] standHits = new Collider2D[4];
+
+        /// <summary>
+        /// Lowers her body to <paramref name="height"/> units (sliding), keeping her feet where they are, or brings it
+        /// back to standing height. Check <see cref="CanStandUp"/> before standing under a ceiling.
+        /// </summary>
+        public void SetLowBody(bool low, float height = 0.9f)
+        {
+            if (bodyCollider == null || low == LowBody) return;
+            LowBody = low;
+            if (low)
+            {
+                float h = Mathf.Max(height, standingSize.x); // a vertical capsule can't be shorter than it is wide
+                float bottom = standingOffset.y - standingSize.y * 0.5f;
+                bodyCollider.size = new Vector2(standingSize.x, h);
+                bodyCollider.offset = new Vector2(standingOffset.x, bottom + h * 0.5f);
+            }
+            else
+            {
+                bodyCollider.size = standingSize;
+                bodyCollider.offset = standingOffset;
+            }
+        }
+
+        /// <summary>True if her standing body would fit where she is: no solid ground (one-way floors aside) above the low body.</summary>
+        public bool CanStandUp()
+        {
+            if (!LowBody || settings == null) return true;
+            float lowTop = bodyCollider.offset.y + bodyCollider.size.y * 0.5f;
+            float standTop = standingOffset.y + standingSize.y * 0.5f;
+            Vector2 pos = body.position;
+            var centre = new Vector2(pos.x + standingOffset.x, pos.y + (lowTop + standTop) * 0.5f + 0.02f);
+            var size = new Vector2(standingSize.x * 0.9f, standTop - lowTop - 0.04f);
+            var filter = new ContactFilter2D { useTriggers = false };
+            filter.SetLayerMask(settings.groundLayers & ~settings.oneWayLayers);
+            return Physics2D.OverlapBox(centre, size, 0f, filter, standHits) == 0;
+        }
 
         /// <summary>True while knockback, <see cref="InputLocked"/> or a movement override is overriding player control.</summary>
         public bool IsControlLocked => controlLockTimer > 0f || InputLocked || IsOverridden;
@@ -165,6 +234,8 @@ namespace ShatteredAge.Player
         {
             body = GetComponent<Rigidbody2D>();
             bodyCollider = GetComponent<CapsuleCollider2D>();
+            standingSize = bodyCollider.size;
+            standingOffset = bodyCollider.offset;
             TryGetComponent(out abilities);
 
             body.freezeRotation = true;
@@ -260,14 +331,15 @@ namespace ShatteredAge.Player
             if (IsOnWall) return WallSide; // a gentle push keeps the player against the wall
 
             float inputX = !InputLocked && Mathf.Abs(MoveInput.x) >= settings.moveDeadzone ? Mathf.Sign(MoveInput.x) : 0f;
-            if (inputX != 0f) SetFacing(inputX > 0f ? 1 : -1);
+            if (inputX != 0f && !FacingLocked) SetFacing(inputX > 0f ? 1 : -1);
 
             float accel = IsGrounded ? settings.groundAcceleration : settings.airAcceleration;
             float decel = IsGrounded ? settings.groundDeceleration : settings.airDeceleration;
             bool turningAround = inputX != 0f && Mathf.Abs(vx) > 0.01f && Mathf.Sign(vx) != inputX;
             float rate = inputX == 0f || turningAround ? decel : accel;
 
-            return Mathf.MoveTowards(vx, inputX * settings.maxRunSpeed * SpeedMultiplier * AttackSpeedMultiplier, rate * dt);
+            float top = (IsWalking ? settings.walkSpeed : settings.maxRunSpeed * SprintMultiplier) * SpeedMultiplier * AttackSpeedMultiplier;
+            return Mathf.MoveTowards(vx, inputX * top, rate * dt);
         }
 
         /// <summary>
@@ -326,7 +398,7 @@ namespace ShatteredAge.Player
             bool freshPress = jumpPressedSinceLastStep;
             bool wantsJump = freshPress || jumpBufferTimer > 0f; // the buffer feeds ground and wall jumps, not air jumps
             jumpPressedSinceLastStep = false;
-            bool free = !IsControlLocked;
+            bool free = !IsControlLocked && !JumpBlocked;
 
             if (wantsJump && free && IsGrounded && MoveInput.y <= -settings.dropThroughInput && TryDropThrough())
             {

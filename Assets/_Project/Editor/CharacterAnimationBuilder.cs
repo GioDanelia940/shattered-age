@@ -50,6 +50,7 @@ namespace ShatteredAge.EditorTools
             AnimatorStateMachine machine = controller.layers[0].stateMachine;
 
             AnimatorState first = null;
+            var names = new System.Collections.Generic.HashSet<string>();
             foreach (ClipEntry entry in list.clips)
             {
                 AnimationClip clip = BuildClip(entry, $"{outFolder}/{entry.name}.anim");
@@ -57,8 +58,14 @@ namespace ShatteredAge.EditorTools
                 state.motion = clip;
                 state.writeDefaultValues = false;
                 first ??= state;
+                names.Add(entry.name);
             }
             if (first != null) machine.defaultState = first;
+
+            // A clip taken out of the manifest (retired art) loses its state, so the view falls back instead of
+            // showing the old frames. Its .anim stays on disk.
+            foreach (ChildAnimatorState child in machine.states)
+                if (!names.Contains(child.state.name)) machine.RemoveState(child.state);
 
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();

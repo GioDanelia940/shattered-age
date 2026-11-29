@@ -64,7 +64,7 @@ namespace ShatteredAge.Tests
 
             Assert.That(menu.IsOpen, Is.True);
             Assert.That(menu.Options.Count, Is.EqualTo(2), "the sword and shield, and the spear: only what's owned");
-            Assert.That(menu.Options[0].id, Is.EqualTo(WeaponId.SwordAndShield));
+            Assert.That(menu.Options[0].id, Is.EqualTo(WeaponId.Sword));
             Assert.That(menu.Options[1].id, Is.EqualTo(WeaponId.Spear));
             Assert.That(menu.Selected.id, Is.EqualTo(session.EquippedWeapon), "the equipped weapon starts selected");
             Assert.That(menuStates, Is.EqualTo(new[] { true }), "opening tells the game a menu is up");

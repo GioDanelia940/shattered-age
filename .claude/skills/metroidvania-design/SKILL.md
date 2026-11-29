@@ -73,15 +73,15 @@ Create each file when the topic first comes up, not all at once.
 
 ## Level-design numbers
 
-These come from the tuned assets as of 2026-11-21. Recompute them when movement settings change.
+These come from the tuned assets as of 2026-11-21; the run figures were updated on 2026-11-29, when the run slowed from 9 to 7.2 units/s. Recompute them when movement settings change.
 - **Body:** about 2 units tall (collider 1.9 × 0.8), pivot at the feet. Corridors need at least 2.5 units of headroom; the sandbox's low ceiling uses 2.6.
-- **Run:** 9 units/s. One screen width takes about 2.8 s.
-- **Full jump:** set to 3.2 units high, but the real apex is about 3.0 with 0.02 s physics steps. The apex comes after 0.38 s, with about 0.66 s in the air on flat ground. At top speed it carries about **6 units horizontally**.
-  - gaps ≤ 4.5 are comfortable;
-  - 5–6 is a challenge;
+- **Run:** 7.2 units/s. One screen width takes about 3.5 s. Sprint (an unlock) is ×1.5, 10.8 units/s; walk is 2.
+- **Full jump:** set to 3.2 units high, but the real apex is about 3.0 with 0.02 s physics steps. The apex comes after 0.38 s, with about 0.66 s in the air on flat ground. At top speed it carries about **4.8 units horizontally** (about 7.1 from a sprint).
+  - gaps ≤ 3.5 are comfortable;
+  - 4–4.8 is a challenge;
   - wider needs a new ability.
-  - Landing 2.5 units higher shortens the carry to about 4.5.
-- **With dash** (5 units in 0.18 s, one per jump): a jump plus a dash at the top carries about 9.4 units, so gaps up to 8 are comfortable and 9 is a challenge. A ground dash and then a jump carries about 11.
+  - Landing 2.5 units higher shortens the carry to about 3.6.
+- **With dash** (5 units in 0.18 s, one per jump): a jump plus a dash at the top carries about 8.2 units, so gaps up to 7 are comfortable and 8 is a challenge. A ground dash and then a jump carries about 9.8. (Estimates scaled from the 9 units/s figures; measure before building rooms.)
 - **With double jump** (full height): about 6 units of total height, so ledges up to 5.5 are reachable.
 - **With wall jump:** any wall can be climbed. Two facing walls about 3 apart are fast (about 3 units per kick); a single wall is slower (over 7 units in 4 s). Sticking is automatic, so any vertical Ground surface the player touches in the air grabs them; leave a gap if a ledge face shouldn't.
 - **Ledges:** ≤ 2.5 high is comfortable (the sandbox staircase); about 3 needs an almost-full jump; above about 3 is unreachable without a new ability.

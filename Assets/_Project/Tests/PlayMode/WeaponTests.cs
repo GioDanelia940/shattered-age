@@ -69,7 +69,7 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
-        public IEnumerator Greatsword_SlowsThePlayerWhileSwinging()
+        public IEnumerator Greatsword_RootsThePlayerWhileSwinging()
         {
             yield return PlayerWith(WeaponId.Greatsword);
             player.Controller.MoveInput = Vector2.right;
@@ -80,10 +80,10 @@ namespace ShatteredAge.Tests
             player.Combat.PressAttack();
             yield return WaitSeconds(0.2f);
             Assert.That(player.Combat.IsAttacking, Is.True);
-            Assert.That(player.Controller.Velocity.x, Is.EqualTo(runSpeed * 0.5f).Within(0.3f), "half speed while the swing is out");
+            Assert.That(Mathf.Abs(player.Controller.Velocity.x), Is.LessThan(0.1f), "rooted while the swing is out (since 2026-11-29)");
 
             yield return WaitUntil(() => !player.Combat.IsAttacking, 0.5f, "the swing never ended");
-            yield return WaitSeconds(0.2f);
+            yield return WaitSeconds(0.3f);
             Assert.That(player.Controller.Velocity.x, Is.EqualTo(runSpeed).Within(0.3f), "full speed again afterwards");
         }
 
@@ -172,30 +172,32 @@ namespace ShatteredAge.Tests
             Assert.That(target.Current, Is.EqualTo(target.Max - spear.heavyDamage), "and the thrust lands for 3");
         }
 
-        // ---------- Sword and shield ----------
+        // ---------- Sword ----------
 
         [UnityTest]
-        public IEnumerator Shield_BlocksAllDamage_AndParriesInAWiderWindow()
+        public IEnumerator Sword_BlocksLikeAnyWeapon_AndPerfectBlocksInAWiderWindow()
         {
             world.CreateGround(-20f, 30f);
             yield return world.CreatePlayerOnGround(0f, p => player = p);
-            player.Weapons.Configure(new[] { world.Weapons[WeaponId.SwordAndShield] });
-            Assert.That(player.Combat.Weapon.blockStopsAllDamage, Is.True, "setup: the shield is in hand");
+            player.Weapons.Configure(new[] { world.Weapons[WeaponId.Sword] });
+            Assert.That(player.Combat.Weapon.blockStopsAllDamage, Is.False, "setup: no shield since 2026-11-29");
 
             player.Guard.ParryHeld = true;
             yield return WaitSeconds(0.3f); // holding, not a fresh press
             HitOutcome blocked = player.Health.TakeHit(new DamageInfo(3, player.Feet + new Vector2(1f, 1f)));
-            Assert.That(blocked, Is.EqualTo(HitOutcome.Blocked));
-            Assert.That(player.Health.Current, Is.EqualTo(player.Health.Max), "the shield stops even a 3-damage hit");
+            Assert.That(blocked, Is.EqualTo(HitOutcome.Chipped));
+            Assert.That(player.Health.Current, Is.EqualTo(player.Health.Max - (3 - world.Guard.blockDamageReduction)),
+                "a block softens a 3-damage hit, as with any weapon");
 
             player.Guard.ParryHeld = false;
-            yield return WaitSeconds(world.Guard.guardInvulnerableSeconds + 0.1f);
+            // The chipped damage made her briefly invulnerable; a hit then would be ignored, not perfectly blocked.
+            yield return WaitUntil(() => !player.Health.IsInvulnerable, 2f, "her invulnerability after the chip should pass");
             player.Guard.PressParry();
-            // Halfway into the shield's bonus: too late without the shield, and a full step clear of either edge
+            // Halfway into the sword's bonus: too late without it, and a full step clear of either edge
             // (a fixed +0.03 rounded up to the window's very end, where float error decided the result).
             yield return WaitSeconds(world.Guard.parryWindow + player.Combat.Weapon.parryWindowBonus * 0.5f);
             HitOutcome parried = player.Health.TakeHit(new DamageInfo(1, player.Feet + new Vector2(1f, 1f)));
-            Assert.That(parried, Is.EqualTo(HitOutcome.Parried), "the shield widens the parry window");
+            Assert.That(parried, Is.EqualTo(HitOutcome.Parried), "the sword widens the perfect-block window");
         }
 
         // ---------- Owning and equipping ----------
@@ -207,7 +209,7 @@ namespace ShatteredAge.Tests
             GameSession session = world.CreateSession(new RoomTransitionRequest("Room", "start"), weaponChosen: chosen);
             world.CreateGround(-20f, 30f);
             yield return world.CreatePlayerOnGround(0f, p => player = p);
-            Assert.That(player.Combat.Weapon.id, Is.EqualTo(GameSession.StartingWeapon), "every game starts with the sword and shield");
+            Assert.That(player.Combat.Weapon.id, Is.EqualTo(GameSession.StartingWeapon), "every game starts with the sword");
 
             Assert.That(player.Weapons.Equip(WeaponId.Spear), Is.False, "not owned yet");
             chosen.Raise(WeaponId.Spear);

@@ -21,6 +21,7 @@ namespace ShatteredAge.DebugTools
         [SerializeField] BoolEventChannel menuOpen;
 
         TrainingDummy dummy;
+        Posture posture;
         Collider2D body;
         GUIStyle style;
         GUIStyle shadow;
@@ -37,6 +38,7 @@ namespace ShatteredAge.DebugTools
                 return;
             }
             dummy = GetComponent<TrainingDummy>();
+            TryGetComponent(out posture);
             body = GetComponent<Collider2D>();
         }
 
@@ -58,6 +60,8 @@ namespace ShatteredAge.DebugTools
         {
             text.Clear();
             text.Append('[').Append(dummy.CurrentMode).Append(']');
+            if (posture != null)
+                text.Append(posture.IsBroken ? "  POSTURE BROKEN" : $"  posture {posture.Current:0.#}/{posture.Max:0.#}");
             if (dummy.HasHit)
             {
                 TrainingDummy.Hit hit = dummy.LastHit;

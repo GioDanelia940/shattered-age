@@ -55,7 +55,7 @@ namespace ShatteredAge.Core
         readonly HashSet<WeaponId> weapons = new HashSet<WeaponId> { StartingWeapon };
 
         /// <summary>The weapon every game starts with (docs/design/weapons.md).</summary>
-        public const WeaponId StartingWeapon = WeaponId.SwordAndShield;
+        public const WeaponId StartingWeapon = WeaponId.Sword;
 
         /// <summary>The weapon in the player's hands. Always one they own.</summary>
         public WeaponId EquippedWeapon { get; private set; } = StartingWeapon;

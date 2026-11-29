@@ -15,7 +15,14 @@ MonoBehaviour:
   id: 2
   displayName: Twin daggers
   description: Quick, close cuts at full speed. Hits fill the shot meter twice as fast.
+  animationPrefix: sword
+  presetVersion: 5
+  combo: []
+  comboGraceSeconds: 0.25
+  rootWhileSwinging: 0
+  lungeStopGap: 0.3
   damage: 1
+  posture: 0.5
   targetLayers:
     serializedVersion: 2
     m_Bits: 2560
@@ -32,6 +39,7 @@ MonoBehaviour:
   chargedKind: 1
   chargeSeconds: 0.6
   heavyDamage: 2
+  heavyPosture: 3
   heavyReachMultiplier: 1
   heavyHeightMultiplier: 1
   heavyStartup: 0.04
@@ -50,6 +58,6 @@ MonoBehaviour:
     m_Bits: 6656
   bounceHeight: 2.5
   blockedHitRecoil: 8
-  forwardHitRecoil: 2
+  forwardHitRecoil: 0
   recoilSeconds: 0.08
   aimThreshold: 0.5

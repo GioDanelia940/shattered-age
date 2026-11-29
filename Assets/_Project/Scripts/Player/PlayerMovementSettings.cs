@@ -11,15 +11,21 @@ namespace ShatteredAge.Player
     {
         [Header("Run")]
         [Tooltip("Top horizontal speed, in units per second.")]
-        [Min(0f)] public float maxRunSpeed = 9f;
+        [Min(0f)] public float maxRunSpeed = 7.2f; // 9 until 2026-11-29: the user found her too fast with the new art
         [Tooltip("Speed gained per second on the ground.")]
         [Min(0f)] public float groundAcceleration = 90f;
         [Tooltip("Speed lost per second on the ground when releasing or turning around.")]
         [Min(0f)] public float groundDeceleration = 120f;
         [Min(0f)] public float airAcceleration = 60f;
         [Min(0f)] public float airDeceleration = 45f;
-        [Tooltip("Stick values below this count as no input. Movement is digital: past the deadzone you run at full speed.")]
+        [Tooltip("Stick values below this count as no input. Past it she walks (a light tilt) or runs at full speed.")]
         [Range(0f, 1f)] public float moveDeadzone = 0.25f;
+
+        [Header("Walk")]
+        [Tooltip("Top speed while walking (Walk held, Ctrl, or the stick tilted only a little), units per second.")]
+        [Min(0f)] public float walkSpeed = 2f;
+        [Tooltip("A stick tilted past the deadzone but less than this walks; further runs.")]
+        [Range(0f, 1f)] public float walkTiltThreshold = 0.6f;
 
         [Header("Jump")]
         [Tooltip("Height of a full jump (button held), in units. The player is about 2 units tall.")]

@@ -22,6 +22,7 @@ namespace ShatteredAge.Combat
         Health health;
         Color[] baseColors;
         float flashUntil = float.NegativeInfinity;
+        Color currentFlash;
 
         void Awake()
         {
@@ -42,7 +43,14 @@ namespace ShatteredAge.Combat
                 if (renderers[i] != null) renderers[i].color = baseColors[i];
         }
 
-        void OnDamaged(DamageInfo _) => flashUntil = Time.time + flashSeconds;
+        void OnDamaged(DamageInfo _) => Flash(flashColor, flashSeconds);
+
+        /// <summary>Tints the sprites <paramref name="color"/> for <paramref name="seconds"/> (cues other than hits, like a full charge).</summary>
+        public void Flash(Color color, float seconds)
+        {
+            currentFlash = color;
+            flashUntil = Time.time + Mathf.Max(0f, seconds);
+        }
 
         void LateUpdate()
         {
@@ -53,7 +61,7 @@ namespace ShatteredAge.Combat
             for (int i = 0; i < renderers.Length; i++)
             {
                 if (renderers[i] == null) continue;
-                Color c = flashing ? flashColor : baseColors[i];
+                Color c = flashing ? currentFlash : baseColors[i];
                 if (dimmed) c.a *= blinkAlpha;
                 renderers[i].color = c;
             }

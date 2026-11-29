@@ -151,7 +151,8 @@ namespace ShatteredAge.Core
             }
             if (playerCamera != null)
             {
-                playerCamera.OnTargetObjectWarped(player.transform, delta);
+                // The camera may follow a child of the player (the look target), so warp whatever it follows.
+                playerCamera.OnTargetObjectWarped(playerCamera.Follow != null ? playerCamera.Follow : player.transform, delta);
                 playerCamera.PreviousStateIsValid = false; // snap instead of sliding across the room
             }
 
