@@ -16,16 +16,16 @@ MonoBehaviour:
   displayName: Sword
   description: 'A three-hit combo with weight, and a blade made for parrying: a wider perfect-block window.'
   animationPrefix: sword
-  presetVersion: 10
+  presetVersion: 11
   combo:
   - name: lunging chop
     damage: 1
     posture: 1
-    startup: 0.208
-    active: 0.16
-    recovery: 0.272
-    offset: {x: 1.4, y: 1.1}
-    size: {x: 2, y: 2.4}
+    startup: 0.24
+    active: 0.13
+    recovery: 0.27
+    offset: {x: 0.95, y: 1.25}
+    size: {x: 1.3, y: 2.5}
     step: 0.9
     lungeFrom: 0.4
   - name: rising slash
@@ -34,8 +34,8 @@ MonoBehaviour:
     startup: 0.128
     active: 0.16
     recovery: 0.352
-    offset: {x: 1.3, y: 1.3}
-    size: {x: 2.2, y: 2.4}
+    offset: {x: 0.8, y: 1.3}
+    size: {x: 1.6, y: 2.6}
     step: 0.7
     lungeFrom: 0.4
   - name: spinning sweep
@@ -44,9 +44,9 @@ MonoBehaviour:
     startup: 0.34
     active: 0.24
     recovery: 0.5
-    offset: {x: 0.9, y: 1.05}
-    size: {x: 4.4, y: 1.6}
-    step: 0.7
+    offset: {x: 0.25, y: 1.2}
+    size: {x: 2.9, y: 0.8}
+    step: 1.8
     lungeFrom: 0.4
   comboGraceSeconds: 0.25
   rootWhileSwinging: 1
@@ -58,8 +58,8 @@ MonoBehaviour:
     startup: 0.16
     active: 0.18
     recovery: 0.28
-    offset: {x: 0, y: 1.75}
-    size: {x: 2.8, y: 1.7}
+    offset: {x: 0.2, y: 1.8}
+    size: {x: 2.6, y: 1.8}
     step: 0
     lungeFrom: 0.4
   crouch:
@@ -69,8 +69,8 @@ MonoBehaviour:
     startup: 0.08
     active: 0.096
     recovery: 0.176
-    offset: {x: 1.25, y: 0.5}
-    size: {x: 2.3, y: 0.9}
+    offset: {x: 0.9, y: 0.65}
+    size: {x: 1.6, y: 1.3}
     step: 0
     lungeFrom: 0.4
   damage: 1
@@ -82,8 +82,8 @@ MonoBehaviour:
   active: 0.1
   recovery: 0.17
   attackBufferTime: 0.12
-  forwardOffset: {x: 1.2, y: 1}
-  forwardSize: {x: 2.2, y: 1.4}
+  forwardOffset: {x: 0.6, y: 1.05}
+  forwardSize: {x: 1.3, y: 1.5}
   upOffset: {x: 0.4, y: 2.2}
   upSize: {x: 2.4, y: 2}
   downOffset: {x: 0, y: -0.55}
@@ -92,8 +92,8 @@ MonoBehaviour:
   chargeSeconds: 0.6
   heavyDamage: 3
   heavyPosture: 3
-  heavyReachMultiplier: 1.5
-  heavyHeightMultiplier: 1
+  heavyReachMultiplier: 1
+  heavyHeightMultiplier: 1.2
   heavyStartup: 0.08
   heavyActive: 0.12
   heavyRecovery: 0.3

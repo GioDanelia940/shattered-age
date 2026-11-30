@@ -18,7 +18,7 @@ namespace ShatteredAge.Player
         /// Version 9 (2026-11-30): the finisher steps further in and reaches further. Version 10 (2026-11-30): the crouch
         /// attack 20% faster.
         /// </summary>
-        public const int CurrentVersion = 10;
+        public const int CurrentVersion = 11;
 
         /// <summary>A new weapon definition with <paramref name="id"/>'s starting numbers (the caller owns it).</summary>
         public static WeaponDefinition Create(WeaponId id, LayerMask targets, LayerMask bounceOff)
@@ -74,10 +74,10 @@ namespace ShatteredAge.Player
 
                 default: // the sword: the base attack. Forward here is the single swing in the air; on the ground it's the combo.
                     Attack(weapon, damage: 1, startup: 0.05f, active: 0.1f, recovery: 0.17f,
-                        forward: (new Vector2(1.2f, 1f), new Vector2(2.2f, 1.4f)),
+                        forward: SwordAirForward,
                         up: (new Vector2(0.4f, 2.2f), new Vector2(2.4f, 2f)),
                         down: (new Vector2(0f, -0.55f), new Vector2(1.6f, 1.4f)));
-                    Charged(weapon, ChargedAttackKind.HeavySwing, seconds: 0.6f, damage: 3, reach: 1.5f, height: 1f,
+                    Charged(weapon, ChargedAttackKind.HeavySwing, seconds: 0.6f, damage: 3, reach: SwordHeavyReach, height: SwordHeavyHeight,
                         startup: 0.08f, active: 0.12f, recovery: 0.3f, travel: 0f);
                     weapon.combo = SwordCombo();
                     break;
@@ -101,18 +101,25 @@ namespace ShatteredAge.Player
                 size = new Vector2(w.forwardSize.x, 0.9f) };
         }
 
+        // The sword's hit areas match what its clips draw during the hit (the user, 2026-12-01: "hitboxes should match
+        // what it hits"), measured on the frames of each active window (units from her feet, x toward where she faces).
+        // The single swing in the air: its slash reaches about 1.1 in front.
+        static readonly (Vector2 offset, Vector2 size) SwordAirForward = (new Vector2(0.6f, 1.05f), new Vector2(1.3f, 1.5f));
+        // The charged release: the air swing's box, no longer (its slash reaches the same), a little taller.
+        const float SwordHeavyReach = 1f, SwordHeavyHeight = 1.2f;
+
         /// <summary>
         /// The sword's up attack on the ground (docs/design/weapons.md): she faces the camera, legs wide, and the sword
         /// sweeps a fan over her head from her right to her left; the hit area covers above her on both sides. The clip
         /// (sword_up) follows these times (tools/art/hero.json).
         /// </summary>
         public static ComboHit SwordGroundUp() => new ComboHit { name = "fan over her head", damage = 1, posture = 1f,
-            startup = 0.16f, active = 0.18f, recovery = 0.28f, offset = new Vector2(0f, 1.75f), size = new Vector2(2.8f, 1.7f) };
+            startup = 0.16f, active = 0.18f, recovery = 0.28f, offset = new Vector2(0.2f, 1.8f), size = new Vector2(2.6f, 1.8f) };
 
         /// <summary>The sword's crouch attack: a low sweep at knee height, she stays down. The clip is sword_crouch.</summary>
         public static ComboHit SwordCrouch() => new ComboHit { name = "low sweep", damage = 1, posture = 1f,
             startup = 0.08f, active = 0.096f, recovery = 0.176f, // 20% faster than first set (the user, 2026-11-30)
-            offset = new Vector2(1.25f, 0.5f), size = new Vector2(2.3f, 0.9f) };
+            offset = new Vector2(0.9f, 0.65f), size = new Vector2(1.6f, 1.3f) }; // the sweep reaches 1.7, rising to 1.3
 
         /// <summary>
         /// The sword's 3-hit combo (docs/design/weapons.md, the move set sketched in tools/art/attack_sketch.py, the
@@ -123,14 +130,17 @@ namespace ShatteredAge.Player
         /// </summary>
         public static ComboHit[] SwordCombo() => new[]
         {
-            // hits 1 and 2 were 0.80 s each; the user made them 20% faster (2026-11-30), so 0.64 s
-            new ComboHit { name = "lunging chop", damage = 1, posture = 1f, startup = 0.208f, active = 0.16f, recovery = 0.272f,
-                offset = new Vector2(1.4f, 1.1f), size = new Vector2(2f, 2.4f), step = 0.9f },
+            // hits 1 and 2 were 0.80 s each; the user made them 20% faster (2026-11-30), so 0.64 s. Hit areas: what each
+            // clip draws during the hit (2026-12-01). Hit 1's hit starts with its slash (0.24 s), not while the sword is
+            // still raised behind her; the slash reaches 1.6 in front.
+            new ComboHit { name = "lunging chop", damage = 1, posture = 1f, startup = 0.24f, active = 0.13f, recovery = 0.27f,
+                offset = new Vector2(0.95f, 1.25f), size = new Vector2(1.3f, 2.5f), step = 0.9f },
             new ComboHit { name = "rising slash", damage = 1, posture = 1f, startup = 0.128f, active = 0.16f, recovery = 0.352f,
-                offset = new Vector2(1.3f, 1.3f), size = new Vector2(2.2f, 2.4f), step = 0.7f },
-            // a step in, then a sweep that reaches 3.1 in front (and 1.3 behind): the user, 2026-11-30
+                offset = new Vector2(0.8f, 1.3f), size = new Vector2(1.6f, 2.6f), step = 0.7f },
+            // The spin's blade sweeps at chest height, 1.7 in front to 1.2 behind; the reach comes from a bigger lunge
+            // instead of a bigger box (the user, 2026-12-01: she spun almost in place).
             new ComboHit { name = "spinning sweep", damage = 2, posture = 2f, startup = 0.34f, active = 0.24f, recovery = 0.5f,
-                offset = new Vector2(0.9f, 1.05f), size = new Vector2(4.4f, 1.6f), step = 0.7f },
+                offset = new Vector2(0.25f, 1.2f), size = new Vector2(2.9f, 0.8f), step = 1.8f },
         };
 
         /// <summary>
@@ -155,6 +165,16 @@ namespace ShatteredAge.Player
             if (weapon.presetVersion < 9 && weapon.id == WeaponId.Sword)
                 weapon.combo = SwordCombo(); // v3: the combo; v4: half speed, longer lunges; v5: a forward finisher; v6: the new combo; v8: hits 1-2 faster; v9: the finisher's reach
             if (weapon.presetVersion < 10) GroundMoves(weapon); // v7: the ground moves; v10: the crouch attack faster
+            if (weapon.presetVersion < 11 && weapon.id == WeaponId.Sword)
+            {
+                // v11: every hit area matches its drawing; the finisher lunges further
+                weapon.combo = SwordCombo();
+                GroundMoves(weapon);
+                weapon.forwardOffset = SwordAirForward.offset;
+                weapon.forwardSize = SwordAirForward.size;
+                weapon.heavyReachMultiplier = SwordHeavyReach;
+                weapon.heavyHeightMultiplier = SwordHeavyHeight;
+            }
             weapon.presetVersion = CurrentVersion;
             return true;
         }
