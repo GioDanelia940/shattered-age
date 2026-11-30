@@ -47,7 +47,7 @@ Before each ability is built, it gets an entry in `abilities.md` with its number
    2. Shooter, with projectiles (done 2026-11-26, at the far end of the enemies wing);
    3. block and perfect parry (done 2026-11-26);
    4. charged attack (done 2026-11-26);
-   5. Armoured (done 2026-11-26, in the combat wing);
+   5. Armoured (done 2026-11-26, in the combat wing; in the enemies wing since 2026-11-30, when the demo started in the yard and the user wanted no moving enemy there);
    6. ranged attack (meter; done 2026-11-26);
    7. Flyer (done 2026-11-27, over the platform in the enemies wing). Phase 4 is complete.
 

@@ -477,7 +477,7 @@ namespace ShatteredAge.EditorTools
 
             // Weapons (docs/design/weapons.md): walk past the rack to take all three, then rest to choose one.
             r.Spawn("rest", 34f);
-            r.Spawn("start", 34f); // where the game starts: at the shrine, far from the Armoured's start
+            r.Spawn("start", 34f); // where the game starts: at the shrine, on the side the dummies face
             r.RestPoint(34f, "rest", art: HubArtFolder + "/Props/Shrine.png");
             if (r.Prop("Weapon_Rack", art + "WeaponRack.png", 29.5f, 0f, "Midground", -1) == null)
                 r.Decor("Weapon_Rack", 27.2f, 31.8f, 0.8f, 2.6f, WeaponRackColor);
@@ -490,7 +490,6 @@ namespace ShatteredAge.EditorTools
             r.Dummy("Dummy_Floor_1", new Vector2(12f, 0f), new Vector2(1f, 2f));
             r.Dummy("Dummy_Floor_2", new Vector2(18f, 0f), new Vector2(1f, 2f));
             r.HangingDummy("Dummy_Hanging", 26f); // a sack on a rope, in reach of the up attack
-            r.Armoured("Armoured_1", new Vector2(6f, 0.02f)); // front blocks normal hits: charge, hit from behind or from above
         }
 
         static void BuildEnemiesWing(RoomBuild r)
@@ -501,6 +500,9 @@ namespace ShatteredAge.EditorTools
 
             r.Block("Platform", 20f, 26f, 2.5f, 3f, SandboxBuilder.PlatformColor);
             r.Charger("Charger_Floor", new Vector2(9f, 0.02f));
+            // Front blocks normal hits: charge, hit from behind or from above. It was in the yard until the demo started
+            // there (the user, 2026-11-30: no moving enemy in the yard).
+            r.Armoured("Armoured_1", new Vector2(12.5f, 0.02f));
             r.Enemy("Crawler_Floor_1", new Vector2(16f, 0.02f));
             r.Enemy("Crawler_Floor_2", new Vector2(31f, 0.02f));
             r.Enemy("Crawler_Platform", new Vector2(23f, 3.02f));
