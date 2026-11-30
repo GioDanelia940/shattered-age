@@ -761,6 +761,50 @@ def clear_floor_dust(im, ground_row, rows=26, max_px=600):
     return keep_main_body(im, margin=2, small=40)
 
 
+def fill_smear_holes(im, reach=10, sides=5):
+    """
+    Fills holes, pockets and bites in a slash smear (the user, 2026-11-30: black artifacts): a transparent or
+    near-black pixel that meets smear within `reach` pixels in at least `sides` of the 8 directions takes the average
+    colour of what it meets. Just outside a smear's edge, straight or along the inside of a crescent, only about 3
+    directions meet it, so the outline isn't fattened.
+    """
+    from PIL import ImageFilter
+    px = im.load()
+    w, h = im.size
+    light = lambda c: c[3] > 0 and min(c[:3]) >= 160
+    gap = lambda c: c[3] == 0 or max(c[:3]) <= 60
+    mask = Image.new("L", im.size, 0)
+    mp = mask.load()
+    for y in range(h):
+        for x in range(w):
+            if light(px[x, y]):
+                mp[x, y] = 255
+    near = mask.filter(ImageFilter.MaxFilter(2 * 3 + 1)).load()  # within 3 px of smear: the only places to look
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
+    fills = []
+    for y in range(h):
+        for x in range(w):
+            if not near[x, y] or not gap(px[x, y]):
+                continue
+            met = []
+            for dx, dy in dirs:
+                for k in range(1, reach + 1):
+                    nx, ny = x + dx * k, y + dy * k
+                    if not (0 <= nx < w and 0 <= ny < h):
+                        break
+                    c = px[nx, ny]
+                    if gap(c):
+                        continue
+                    if light(c):
+                        met.append(c)
+                    break
+            if len(met) >= sides:
+                fills.append((x, y, tuple(sum(c[i] for c in met) // len(met) for i in range(3)) + (255,)))
+    for x, y, c in fills:
+        px[x, y] = c
+    return im
+
+
 def drop_flat_dust(im, cfg, ground_row):
     """
     Removes a dust puff drawn in flat colours that touch her boots (so the loose-bits filter can't separate it):
@@ -776,7 +820,7 @@ def drop_flat_dust(im, cfg, ground_row):
     return keep_main_body(im, margin=2, small=40)
 
 
-def prepare_job_frame(im, clip, cfg, ccfg, index=None):
+def prepare_job_frame(im, clip, cfg, ccfg, key=None):
     """
     A job frame's cleanup, before it's placed: stray pixels, loose bits, effects, drawn lines, floating feet.
     "mirror": true flips it first, for a pose drawn facing the other way from how the game faces her (the wall
@@ -785,9 +829,10 @@ def prepare_job_frame(im, clip, cfg, ccfg, index=None):
     if clip.get("mirror"):
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     im = clean(im)
-    # "erase_boxes": {"<index of the clip's job>": [[x0, y0, x1, y1], ...]}: hand-placed boxes (source pixels, end
-    # exclusive) erased on that frame, for what no filter can tell from her (dust the colour of her boots)
-    for box in clip.get("erase_boxes", {}).get(str(index), []) if index is not None else []:
+    # "erase_boxes": {"<index>" (a frame of the clip's job) or "<job>:<index>" (a borrowed frame): [[x0, y0, x1, y1],
+    # ...]}: hand-placed boxes (source pixels, end exclusive) erased on that frame, for what no filter can tell from
+    # her (dust the colour of her boots)
+    for box in clip.get("erase_boxes", {}).get(key, []) if key is not None else []:
         im.paste((0, 0, 0, 0), tuple(box))
     if clip.get("warm_smear"):  # an orange smear, recoloured like the other hits' (before the spark filters see it)
         im = warm_smear(im)
@@ -814,6 +859,8 @@ def prepare_job_frame(im, clip, cfg, ccfg, index=None):
         im = drop_flat_dust(im, clip["flat_dust"], ccfg["source_ground_row"])
     if "plant" in clip:
         im = plant_foot(im, clip["plant"], ccfg["source_ground_row"])
+    if clip.get("fill_smear_holes"):  # last, so it also closes what the spark filters cut out of a smear
+        im = fill_smear_holes(im)
     return im
 
 
@@ -1001,7 +1048,8 @@ def main():
                 continue
             # A frame is an index into the clip's job, or {"job": ..., "index": ...} to borrow one from another job.
             job, index = (ref["job"], ref["index"]) if isinstance(ref, dict) else (clip["job"], ref)
-            im = prepare_job_frame(download(job, index, cache), clip, cfg, ccfg, index if job == clip["job"] else None)
+            im = prepare_job_frame(download(job, index, cache), clip, cfg, ccfg,
+                                   str(index) if job == clip["job"] else f"{job}:{index}")
             im = place(im, ccfg, fixed) if fixed is not None else anchor(im, ccfg)
             if "dust_behind" in clip:
                 im = clear_dust_behind(im, clip["dust_behind"])

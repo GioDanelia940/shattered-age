@@ -14,9 +14,9 @@ namespace ShatteredAge.Player
         /// sword's 3-hit combo and new identity (no shield), rooting while swinging, no push back on hits, posture.
         /// Version 3 (2026-11-29): the combo's timings matched to the user's frame sheet (concept/sword-combo-frames.png).
         /// Version 6 (2026-11-30): the new combo (chop, rising slash, spin). Version 7 (2026-11-30): the ground moves
-        /// (up and crouch attacks with their own numbers).
+        /// (up and crouch attacks with their own numbers). Version 8 (2026-11-30): combo hits 1 and 2 20% faster.
         /// </summary>
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
 
         /// <summary>A new weapon definition with <paramref name="id"/>'s starting numbers (the caller owns it).</summary>
         public static WeaponDefinition Create(WeaponId id, LayerMask targets, LayerMask bounceOff)
@@ -120,9 +120,10 @@ namespace ShatteredAge.Player
         /// </summary>
         public static ComboHit[] SwordCombo() => new[]
         {
-            new ComboHit { name = "lunging chop", damage = 1, posture = 1f, startup = 0.26f, active = 0.2f, recovery = 0.34f,
+            // hits 1 and 2 were 0.80 s each; the user made them 20% faster (2026-11-30), so 0.64 s
+            new ComboHit { name = "lunging chop", damage = 1, posture = 1f, startup = 0.208f, active = 0.16f, recovery = 0.272f,
                 offset = new Vector2(1.4f, 1.1f), size = new Vector2(2f, 2.4f), step = 0.9f },
-            new ComboHit { name = "rising slash", damage = 1, posture = 1f, startup = 0.16f, active = 0.2f, recovery = 0.44f,
+            new ComboHit { name = "rising slash", damage = 1, posture = 1f, startup = 0.128f, active = 0.16f, recovery = 0.352f,
                 offset = new Vector2(1.3f, 1.3f), size = new Vector2(2.2f, 2.4f), step = 0.7f },
             new ComboHit { name = "spinning sweep", damage = 2, posture = 2f, startup = 0.34f, active = 0.24f, recovery = 0.5f,
                 offset = new Vector2(0.5f, 1.05f), size = new Vector2(3.8f, 1.4f), step = 0.4f },
@@ -147,8 +148,8 @@ namespace ShatteredAge.Player
                     Apply(weapon, WeaponId.Sword, targets, bounce); // a new move set: the old swing numbers go too
                 }
             }
-            if (weapon.presetVersion < 6 && weapon.id == WeaponId.Sword)
-                weapon.combo = SwordCombo(); // v3: the combo; v4: half speed, longer lunges; v5: a forward finisher; v6: the new combo
+            if (weapon.presetVersion < 8 && weapon.id == WeaponId.Sword)
+                weapon.combo = SwordCombo(); // v3: the combo; v4: half speed, longer lunges; v5: a forward finisher; v6: the new combo; v8: hits 1-2 faster
             if (weapon.presetVersion < 7) GroundMoves(weapon);
             weapon.presetVersion = CurrentVersion;
             return true;
