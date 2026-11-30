@@ -52,7 +52,11 @@ The numbers are starting values, tuned in play. They live in one asset per weapo
 | Crouch | Down + Attack on the ground | a low horizontal sweep at knee height; she stays down, rising into a low lunge (in the game since 2026-11-30, `sword_crouch`) | 0.08 / 0.10 / 0.18 (20% faster than first set, the user, 2026-11-30) | (0.9, 0.65), 1.6 × 1.3 | none |
 | Air 1 | Attack in the air | a quick horizontal slash | 0.08 / 0.12 / 0.16 | (1.1, 1.0), 2.2 × 1.2 | she stops in the air |
 | Air 2 | Attack again | a backhand rising sweep | 0.06 / 0.12 / 0.16 | (1.0, 1.3), 2.2 × 1.6 | still held |
-| Air 3 | Attack again | an overhead cleave down and forward | 0.10 / 0.14 / 0.22 | (1.1, 0.7), 2.2 × 1.8 | held until it ends, then she falls |
+| Air 3 (dropped) | Attack again | an overhead cleave down and forward | 0.10 / 0.14 / 0.22 | (1.1, 0.7), 2.2 × 1.8 | held until it ends, then she falls |
+
+**Next, decided by the user (2026-12-01):**
+- **The downward attack bounces her off enemies** ("crucial for a good metroidvania"): Down + Attack in the air, a downward slash whose hit below her bounces her up, so she can chain bounces and cross hazards. The code already has a bounce for the spear's down thrust (`downHitBounces`, `TryBounce`, `bounceHeight`); the sword gets it, with its own clip, the slash drawn below her feet.
+- **The air combo is two hits**, not the three sketched above: a normal two-hit combo in mid-air.
 
 **Hit areas match the drawing** (the user, 2026-12-01: "hitboxes should match what it hits"). Every hit area above was measured on the frames its clip shows during the hit: the box covers the blade and its slash, and no more (preset v11). The single swing in the air is (0.6, 1.05), 1.3 × 1.5, and the charged release the same box a little taller (its slash reaches the same). Reach comes from lunges, not from boxes. Still wrong: the air up attack borrows the ground fan's clip, so it hits while she's still drawing, and the air down attack's clip swings at chest height while it hits below her feet. Both need their own clips.
 

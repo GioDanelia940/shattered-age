@@ -1,6 +1,6 @@
 ---
 name: project-roadmap
-description: "What is built, what the user still has to decide, and what was planned next (updated 2026-11-30)"
+description: "What is built, what the user still has to decide, and what was planned next (updated 2026-12-01)"
 metadata:
   node_type: memory
   type: project
@@ -50,6 +50,8 @@ State on 2026-11-21:
 - 2026-11-30: the sheathed sword is in all movement clips. The 3-hit ground combo is in the game (commit 2149e79): a quick draw into a lunging two-handed chop, a rising slash, and a one-handed spin finisher with its return to guard (WeaponPresets v6; the art imports at 91 ppu). The user's call: "it will work for now, maybe we change in the future, we have a lot of things to do". How the best take was made: [[feedback-attack-animation-method]]. The designed finisher (left-handed, baseball-like spin with a stride, docs/design/weapons.md) isn't animated yet. Still open from the move list: the up attack, crouch attack, the air combo that suspends her, the sheathe after attacking (she pops back to the sheathed idle), and the old single swings (sword_forward/up/down/charge/heavy) are still legacy art.
 
 - 2026-11-30, later: the up attack (a fan over her head, from her left to her right) and the crouch attack (a low sweep rising to two o'clock, 20% faster than first set) are in; combo hits 1 and 2 are 20% faster; the finisher steps in 0.7 with a wider hitbox (WeaponPresets v10, commits 536705a, e06175c, 387ce05). No sparks or dust at her feet in any attack. Then the combat wing became a training yard among ruins from the user's ChatGPT concept, every piece drawn by PixelLab in the style of its conversion of the concept (yard_scenery.json; see [[project-art-plan-pixel-then-redraw]]), and the dummy became the concept's cross-post with a wooden sword, animated with PixMiniMax (dummy.json). Still placeholders there: the Armoured (grey box), the three weapon pickups (white bars), the hub's shrine art. The demo now starts in the yard, at its shrine (the user: "start demo in that yard"); the Armoured patrols the whole yard and reaches her in seconds, which is open.
+
+- 2026-12-01 (end of day): the guard is drawn and in (high cross-armed guard the user picked; raise, hold, block, perfect block, guard break, guard walk forward and back with facing held), every sword hitbox matches its drawn swing (WeaponPresets v11; reach comes from lunges, hit 3 lunges 1.8), the yard has a 10% haze behind the play plane (the user rejected outlines: "absolutely horrible"; 25% haze was too washed out; 10% is on trial), her sprite sits 0.03 into the floor, floors are flat side view (memory feedback-flat-floors), the Armoured moved to the enemies wing, and drafts are archived (archive/, keys in tools/art/keys, liked takes in tools/art/candidates). Next (the user, for 2026-12-02): the downward air attack that bounces off enemies (crucial; reuse the spear's bounce code) and a normal two-hit air combo, both with new clips; the air up attack still borrows the ground fan's clip (mismatched). git: main's upstream shows as gone; nothing pushed.
 
 **Why:** The user said there is "a lot of work to do, mechanics, levels etc." and wants to set the direction themselves.
 
