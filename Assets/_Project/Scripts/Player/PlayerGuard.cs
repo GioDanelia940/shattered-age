@@ -6,7 +6,8 @@ namespace ShatteredAge.Player
 {
     /// <summary>
     /// Block and perfect block (docs/design/combat.md). Holding Parry (<see cref="ParryHeld"/>) blocks hits from the
-    /// front: damage is reduced, the player is pushed back, moves at reduced speed and can't attack. Pressing Parry
+    /// front: damage is reduced, the player is pushed back, moves at reduced speed (keeping her facing, so moving away
+    /// steps back), and can't attack. Pressing Parry
     /// (<see cref="PressParry"/>) just before a front hit blocks it perfectly: no damage, the attacker's
     /// <see cref="Posture"/> takes a big hit (an attacker without one is stunned and takes extra damage), and shots fly
     /// back. Normal blocks fill her guard meter (<see cref="GuardMeter"/>); full, her guard breaks: she's staggered and
@@ -96,6 +97,7 @@ namespace ShatteredAge.Player
             if (IsBlocking == blocking) return;
             IsBlocking = blocking;
             controller.SpeedMultiplier = blocking && settings != null ? settings.blockMoveMultiplier : 1f;
+            controller.FacingHeld = blocking && settings != null && settings.keepFacingWhileBlocking;
             if (combat != null) combat.Suppressed = blocking;
         }
 

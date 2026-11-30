@@ -21,6 +21,8 @@ namespace ShatteredAge.Player
         [Min(0)] public int blockDamageReduction = 1;
         [Tooltip("Run speed multiplier while blocking.")]
         [Range(0f, 1f)] public float blockMoveMultiplier = 0.5f;
+        [Tooltip("While blocking she keeps facing the way she raised her guard: moving away steps her back instead of turning her around.")]
+        public bool keepFacingWhileBlocking = true;
         [Tooltip("Speed the player is pushed back by a blocked hit, units/s.")]
         [Min(0f)] public float blockPushback = 5f;
 

@@ -16,8 +16,9 @@ namespace ShatteredAge.Player
     /// weapon without its own clips shows the sword's. Each new swing restarts its clip.
     ///
     /// The guard (<see cref="PlayerGuard"/>) plays the weapon's _guard_raise into its _guard loop while she blocks,
-    /// _block when a hit lands on her guard, _parry on a perfect block (each restarting on the next one) and
-    /// _guard_break while her guard is broken.
+    /// _guard_walk or _guard_walk_back while she moves in guard (toward where she faces, or away), _block when a hit
+    /// lands on her guard, _parry on a perfect block (each restarting on the next one) and _guard_break while her
+    /// guard is broken.
     /// </summary>
     [RequireComponent(typeof(PlayerController2D))]
     [DisallowMultipleComponent]
@@ -27,7 +28,7 @@ namespace ShatteredAge.Player
         {
             Idle, RunStart, Run, JumpRise, Fall, Land, Dash, Hurt, Death, Heal, WallSlide, Sprint, Walk, Crouch, LookUp, Slide, Crawl,
             AttackForward, AttackUp, AttackDown, AttackHeavy, Charge, Combo1, Combo2, Combo3, AttackCrouch,
-            GuardRaise, Guard, Block, Parry, GuardBreak,
+            GuardRaise, Guard, Block, Parry, GuardBreak, GuardWalk, GuardWalkBack,
         }
 
         static readonly string[] StateNames =
@@ -35,7 +36,7 @@ namespace ShatteredAge.Player
             "idle", "run_start", "run", "jump_rise", "fall", "land", "dash", "hurt", "death", "heal", "wall_slide", "sprint", "walk",
             "crouch", "look_up", "slide", "crawl",
             "forward", "up", "down", "heavy", "charge", "combo1", "combo2", "combo3", "crouch",
-            "guard_raise", "guard", "block", "parry", "guard_break",
+            "guard_raise", "guard", "block", "parry", "guard_break", "guard_walk", "guard_walk_back",
         };
 
         /// <summary>The prefix of the clips every weapon falls back to.</summary>
@@ -230,11 +231,21 @@ namespace ShatteredAge.Player
             if (combat != null && combat.IsCharging) return State.Charge;
             if (guard != null && guard.IsBlocking)
             {
-                // Raised once; after a block or a perfect block she's already in guard.
-                if (Current == State.Guard || Current == State.Block || Current == State.Parry) return State.Guard;
-                if (Current == State.GuardRaise)
-                    return ClipFinished(State.GuardRaise, guardRaiseFallbackSeconds) ? State.Guard : State.GuardRaise;
-                return HasClip(State.GuardRaise) ? State.GuardRaise : State.Guard;
+                // Raised once (after a block, a perfect block or a step she's already in guard), then held or walked.
+                bool raised = Current == State.Guard || Current == State.Block || Current == State.Parry
+                              || Current == State.GuardWalk || Current == State.GuardWalkBack;
+                if (!raised)
+                {
+                    if (Current == State.GuardRaise)
+                    {
+                        if (!ClipFinished(State.GuardRaise, guardRaiseFallbackSeconds)) return State.GuardRaise;
+                    }
+                    else if (HasClip(State.GuardRaise)) return State.GuardRaise;
+                }
+                Vector2 own = controller.Velocity - controller.CarriedVelocity;
+                if (controller.IsGrounded && Mathf.Abs(own.x) > runSpeedThreshold)
+                    return (own.x > 0f ? 1 : -1) == controller.FacingDirection ? State.GuardWalk : State.GuardWalkBack;
+                return State.Guard;
             }
 
             Vector2 v = controller.Velocity - controller.CarriedVelocity; // her own motion, not the platform's
@@ -353,6 +364,8 @@ namespace ShatteredAge.Player
             State.Block => State.Guard,
             State.Parry => State.Guard,
             State.GuardBreak => State.Hurt,
+            State.GuardWalk => State.Guard,
+            State.GuardWalkBack => State.GuardWalk,
             _ => State.Idle,
         };
     }

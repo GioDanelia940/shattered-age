@@ -112,6 +112,9 @@ namespace ShatteredAge.Player
         /// <summary>While true, move input doesn't turn her (set by the attack while swinging).</summary>
         public bool FacingLocked { get; set; }
 
+        /// <summary>While true, move input doesn't turn her either (set by the guard, so she steps back while blocking).</summary>
+        public bool FacingHeld { get; set; }
+
         /// <summary>While true, Jump does nothing (sliding under a low ceiling, where standing up isn't possible).</summary>
         public bool JumpBlocked { get; set; }
 
@@ -331,7 +334,7 @@ namespace ShatteredAge.Player
             if (IsOnWall) return WallSide; // a gentle push keeps the player against the wall
 
             float inputX = !InputLocked && Mathf.Abs(MoveInput.x) >= settings.moveDeadzone ? Mathf.Sign(MoveInput.x) : 0f;
-            if (inputX != 0f && !FacingLocked) SetFacing(inputX > 0f ? 1 : -1);
+            if (inputX != 0f && !FacingLocked && !FacingHeld) SetFacing(inputX > 0f ? 1 : -1);
 
             float accel = IsGrounded ? settings.groundAcceleration : settings.airAcceleration;
             float decel = IsGrounded ? settings.groundDeceleration : settings.airDeceleration;

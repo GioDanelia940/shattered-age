@@ -95,6 +95,30 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
+        public IEnumerator MovingInGuard_WalksForward_AndBackingAway_StepsBackStillFacingTheFront()
+        {
+            yield return PlayerWithView();
+            yield return HoldGuard();
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.Guard, 0.6f, "setup: the guard is up");
+
+            player.Controller.MoveInput = Vector2.right;
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.GuardWalk, 0.5f, "moving toward where she faces walks forward in guard");
+
+            float x = player.Feet.x;
+            player.Controller.MoveInput = Vector2.left;
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.GuardWalkBack, 0.5f, "moving away steps back in guard");
+            yield return WaitSeconds(0.3f);
+            Assert.That(player.Controller.FacingDirection, Is.EqualTo(1), "blocking keeps her facing the front");
+            Assert.That(player.Feet.x, Is.LessThan(x), "she moves back");
+
+            player.Controller.MoveInput = Vector2.zero;
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.Guard, 0.5f, "stopping holds the guard");
+            player.Guard.ParryHeld = false;
+            player.Controller.MoveInput = Vector2.left;
+            yield return WaitUntil(() => player.Controller.FacingDirection == -1, 0.3f, "without the guard, moving away turns her again");
+        }
+
+        [UnityTest]
         public IEnumerator ABrokenGuard_ShowsTheGuardBreak_UntilItRecovers()
         {
             yield return PlayerWithView();
