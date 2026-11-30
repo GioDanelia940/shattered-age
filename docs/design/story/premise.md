@@ -97,6 +97,8 @@
 - *To understand the world is to be changed by it. But becoming more than you were doesn't mean you must become everything.*
 - *Not whether every sacrifice has meaning, but whether life can still have meaning after you find that your greatest sacrifice didn't* (the user, 2026-12-01).
 
+**Tone: bittersweet** (the user, 2026-12-01). A dark game, but not a bleak one. The loss is real and nothing redeems it (No consolation, below); the warmth is real too: the Last Hearth, the ordinary moments in her memories, the people she helps, the beauty of the porcelain itself. Neither cancels the other. The tenderness is what gives the endings their weight: she has to have something worth losing.
+
 **Themes:**
 - the cost of saving others, paid with yourself;
 - loneliness;
