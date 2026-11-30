@@ -47,9 +47,9 @@
 - she wants to change the world and save it, somehow.
 
 **The primes.**
-- The world has major bosses, and each one carries a prime of the miasma. The user's area ideas give each one an area and a belief (`areas.md`).
+- The world has major bosses, the primes. The user's area ideas give each one an area and a belief (`areas.md`). *(Since 2026-12-01 they're exceptionally powerful vitrified people, not carriers of the miasma's source: see The primes aren't the source.)*
 - A mysterious wanderer tells the heroine about the primes. (He used to tell her where the miasma came from too; superseded 2026-12-01: it has always existed, and nobody knows its nature. See *The nature of vitrification*.)
-- If the primes are defeated and their cores taken, the miasma could be ended.
+- ~~If the primes are defeated and their cores taken, the miasma could be ended.~~ Superseded (2026-12-01): that's what Ren comes to believe, and it isn't true. Killing every prime ends nothing.
 - What exactly the primes carry (a core, or something else) is still open.
 
 **The journey and its price.**
@@ -162,6 +162,56 @@ foolish or ignorant.
 The story moves away from humanity destroying itself through hubris, towards humanity struggling to live within a
 reality it can never fully understand.
 
+## The primes aren't the source (decided, 2026-12-01)
+
+The user's twist (pending the team). It **supersedes the Prime Origins as the source of the affliction**, here and in the
+user's Creative Bible on Drive, which the user will update.
+
+**The twist.** The primes are exceptionally powerful vitrified, but they aren't the source of vitrification, and killing
+them doesn't remove it. Ren sets out believing the disease has an identifiable source; the primes are the most powerful
+of the vitrified, so it seems reasonable that they're responsible. But they're its consequences, not its cause.
+Destroying them to end vitrification is like cutting down the oldest trees in a forest to stop trees from growing.
+
+**The player's false assumption.** The story is built on action-RPG conventions on purpose:
+- powerful beings scattered through the world;
+- each defeated one grants Ren a new ability;
+- every victory seems to bring her closer to her goal;
+- her growing power convinces her, and the player, that they're making real progress towards a cure.
+
+Decades of games have taught players that defeating every boss resolves the conflict. After the final prime, nothing
+changes: the afflicted keep wandering, plants keep vitrifying, people keep suffering. And Ren has become something
+frighteningly like the beings she killed.
+
+**The primes themselves.**
+- Exceptional people who were vitrified without completely losing their consciousness. Perhaps their extraordinary
+  abilities let them keep some identity, intelligence and will.
+- Each found a different relationship with their condition and their civilization: some truly protected their people,
+  some exploited them, some withdrew entirely.
+- Being a prime doesn't make someone evil, or responsible for the suffering around them. So killing them is morally
+  complicated, looking back.
+
+**The wanderer doesn't send her on a false quest.** Earlier he introduced her to the primes; he shouldn't knowingly send
+her the wrong way. He might tell her that the primes have extraordinary knowledge and abilities, and Ren draws her own
+conclusion, or another character promises her a cure. Her tragedy comes from her desperate need to believe a solution
+exists, not from being deceived. **Open:** where her misunderstanding comes from.
+
+**The most important moment: after the final prime.** No triumphant music, no cinematic of the world restored, no
+porcelain turning back to flesh. Ren returns to a Wellspring, kneels beside it and looks at her reflection. She gave so
+much of herself, believing every sacrifice brought humanity closer to salvation. The water keeps flowing. Nothing has
+changed except her. (The Wellspring is the user's term; it isn't defined in these docs yet.)
+
+**Canon:**
+- Vitrification has always existed as a natural phenomenon.
+- Primes are exceptionally powerful vitrified individuals.
+- Primes aren't the source of vitrification.
+- Killing every prime doesn't end vitrification.
+- Ren's pursuit of the primes rests on a mistaken understanding of the phenomenon.
+- Open: where that misunderstanding comes from, the nature of the primes' abilities, and the exact revelation.
+
+**To preserve: her journey isn't meaningless.** She may still save individuals, help communities and prevent particular
+tragedies. Failing to save everyone doesn't undo the people she did help. *The tragedy isn't that Ren tried to change
+the world. It's that she believed she had to change the entire world for her efforts to have meaning.*
+
 ## The porcelain disease (proposed)
 
 **The key: it makes people beautiful.**
@@ -269,7 +319,7 @@ The user's direction: a porcelain creature, beautiful and unsettling. Two compos
 - **The husks can't die, which explains the core loop.**
   - Regular enemies come back when she rests (`core-loop.md`) because the husks mend themselves: she can only stop them for a while.
   - Only the primes stay dead.
-- **The world gets better as she gets worse.**
+- **The world gets better as she gets worse.** *(Superseded, 2026-12-01: killing a prime doesn't weaken the sickness. What can change is what she does for people along the way, locally.)*
   - After each prime, the sickness weakens in its part of the world: the sick in the village improve, and the areas she cleared change, with fewer husks and the dust settling.
   - She changes the other way, so the player sees what each sacrifice bought.
 - **Someone she loves is sick** (an earlier proposal, which her past loss may replace).
@@ -317,7 +367,7 @@ She grows more able to understand the world and less able to experience it as sh
 
 The user asked what the primes hold. Three options:
 1. **A shard.**
-   - Whatever the disease grew from shattered long ago, and each prime carries one piece. That could be what gave the age its name.
+   - *(Superseded, 2026-12-01: the disease didn't grow from anything, and the primes aren't its source. Option 3 fits the new canon best: the primes are people who kept their minds.)* Whatever the disease grew from shattered long ago, and each prime carries one piece. That could be what gave the age its name.
    - She gathers the shards, so in the end the whole of it is in her.
 2. **A heart.**
    - A porcelain heart that keeps beating after the boss falls.
@@ -460,7 +510,7 @@ From the ChatGPT discussion the user liked, with Claude's notes marked.
 
 **The endings:**
 1. **The New Prime** (decided: she becomes another prime, perhaps the greatest).
-   - She takes every core, reaches the source, and believes she has gathered enough power to destroy it. Instead she becomes something greater: not a monster, not a villain revealing her true evil.
+   - *(To rethink, 2026-12-01: there's no source to reach, and killing the primes cures nothing. After the final prime nothing changes but her; how this ending plays under the new canon is open.)* She takes every core, reaches the source, and believes she has gathered enough power to destroy it. Instead she becomes something greater: not a monster, not a villain revealing her true evil.
    - The most disturbing part: she genuinely believes she has saved the world.
    - Perhaps it's peaceful now, and the miasma is gone as a disease. But everything bends to her nature, and people no longer suffer in the familiar way. The world is saved at the cost of its freedom, its variety and its ability to change.
    - Her look: flawless porcelain, the Effigy, with the ribbon gone.
@@ -523,7 +573,7 @@ What sets ours apart, and should stay strong:
 
 1. **The disease's name.** *Proposed:* the Glaze, with the sick called "glazed".
 2. ~~Where it came from.~~ Settled (2026-12-01): it has always existed; its nature stays unresolved (*The nature of vitrification*). Still open: whether an extreme outbreak is what ended the old world (the "fallen age" in `art-direction.md`), and the history of outbreaks.
-3. **What the primes carry** (above).
+3. **What the primes carry** (above). Settled in part (2026-12-01): they're exceptional vitrified who kept their minds, not the source. Still open: the nature of their abilities, where Ren's belief that killing them cures the disease comes from, how the truth is revealed, and what a Wellspring is.
 4. **How many primes,** and in what order. Each one's ability sets the order in which the world opens (`world.md`).
 5. **What each core takes,** and whether any cost touches play.
 6. **The splash art:** which composition, once the image tools are chosen.

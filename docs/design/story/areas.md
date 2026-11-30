@@ -116,7 +116,7 @@ The Quiet Lands are the exception that keeps the pattern honest: they did accept
 
 The same impulse runs under all the others: *they couldn't accept the world as it is, so they tried to make it into something else.* The heroine has it too. They wanted to end loss, and she wants to end suffering. They wanted to overcome human limits, and she wants the power to overcome the world's. Her intentions are different; the impulse may not be (`premise.md`, the endings).
 
-**The cores' name.** The discussion calls what she gathers "the Origins". That echoes the Cradle of Origins, where they would come back together, and it fits the shard option in `premise.md`.
+**The cores' name.** *(Superseded in part, 2026-12-01: the Prime Origins aren't the source of the affliction, `premise.md`, The primes aren't the source; they wouldn't come back together into a cure.)* The discussion calls what she gathers "the Origins". That echoes the Cradle of Origins, where they would come back together, and it fits the shard option in `premise.md`.
 
 ## How they fit the premise (proposed)
 
