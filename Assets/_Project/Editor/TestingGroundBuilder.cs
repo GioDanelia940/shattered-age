@@ -198,6 +198,20 @@ namespace ShatteredAge.EditorTools
         static readonly Color YardSkyTop = new Color32(51, 47, 74, 255);     // the far view's top rows, carried on above it
         static readonly Color YardSkyBottom = new Color32(129, 112, 142, 255); // its misty bottom rows
         static readonly Color YardEarth = new Color32(19, 12, 20, 255);      // the ground art's darkest bottom colour
+        // Haze over everything behind the play plane, so she and what she fights stand out (the user picked it from a
+        // comparison, 2026-12-01; an outline on her looked horrible): a pale violet at 25%.
+        static readonly Color YardHaze = new Color32(150, 142, 175, 64);
+
+        // Midground sorting orders: the scenery behind her sits below HazeOrder; the play plane (the ground she walks
+        // on, hazards on it) above it, so the haze lies between them. Characters are on their own layer, above all.
+        const int HazeOrder = 3;
+        const int PlayPlaneOrder = 5;
+
+        /// <summary>
+        /// How far her sprite sits into the floor: physics rests her a hair above it and her soles end a row above the
+        /// frame's bottom, so without this she hovers over the floor's top line (the user, 2026-12-01).
+        /// </summary>
+        const float HeroFeetSink = 0.03f;
 
         // The hanging target's sack, measured from its art: its bottom sits 38 px above the frame's base, and its
         // centre 31 px right of the frame's centre.
@@ -458,6 +472,7 @@ namespace ShatteredAge.EditorTools
 
             string art = YardArtFolder + "/";
             r.GroundStrip("Yard", art + "Ground.png", YardEarth);
+            r.Haze(YardHaze);
             // The far view at 1.25x, its top just over the view, so the moon and the castle show; the mountains at 2x,
             // drifting more for depth, their misty feet behind the ground.
             r.Parallax("Backdrop", art + "Backdrop.png", 1.25f, new Vector2(0.95f, 0.5f), SpriteHeight(art + "Backdrop.png", 7f) * 1.25f - 5.3f,
@@ -886,6 +901,7 @@ namespace ShatteredAge.EditorTools
                     heroSprite = new GameObject("Sprite").transform;
                     heroSprite.SetParent(visual, false);
                 }
+                heroSprite.localPosition = new Vector3(0f, -HeroFeetSink, 0f);
                 if (!heroSprite.TryGetComponent(out SpriteRenderer renderer)) renderer = heroSprite.gameObject.AddComponent<SpriteRenderer>();
                 renderer.sprite = idle;
                 renderer.sortingLayerName = "Characters";
@@ -1792,7 +1808,7 @@ namespace ShatteredAge.EditorTools
                 damage.TargetLayers = LayerMask.GetMask("Player");
                 damage.ReturnsToSafeGround = true;
 
-                if (art != null && ArtSprite("Visual", go.transform, art, new Vector2(0f, -size.y * 0.5f), "Midground", 1) != null) return;
+                if (art != null && ArtSprite("Visual", go.transform, art, new Vector2(0f, -size.y * 0.5f), "Midground", PlayPlaneOrder + 1) != null) return;
                 var sprite = go.AddComponent<SpriteRenderer>();
                 sprite.sprite = shared.Square;
                 sprite.drawMode = SpriteDrawMode.Tiled;
@@ -1904,8 +1920,19 @@ namespace ShatteredAge.EditorTools
                 var root = new GameObject(name).transform;
                 root.SetParent(level, false);
                 float bottom = -SpriteHeight(path, 2.5f);
-                TiledArt("Ground", root, path, 0f, Width, bottom, 0f, "Midground", -10);
-                Panel("Earth", root, 0f, Width, bottom - 12f, bottom, earth, "Midground", -11);
+                TiledArt("Ground", root, path, 0f, Width, bottom, 0f, "Midground", PlayPlaneOrder);
+                Panel("Earth", root, 0f, Width, bottom - 12f, bottom, earth, "Midground", PlayPlaneOrder - 1);
+            }
+
+            /// <summary>
+            /// A sheet of <paramref name="color"/> (its alpha the strength) over the whole room between the scenery behind
+            /// the play plane and the play plane itself: the far view, parallax layers and props behind her recede, while
+            /// the ground, hazards and characters stay as drawn.
+            /// </summary>
+            public void Haze(Color color)
+            {
+                const float margin = 20f; // past the room's edges, wherever the camera and parallax layers reach
+                Panel("Haze", level, -margin, Width + margin, -margin, Height + margin, color, "Midground", HazeOrder);
             }
 
             /// <summary>A sprite with no collider on <paramref name="sortingLayer"/>.</summary>
