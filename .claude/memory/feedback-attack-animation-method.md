@@ -19,6 +19,13 @@ The method:
 - A swing's direction: say it in picture terms (from the right of the picture to the left) and tie its start to something natural, like the draw itself starting the fan ("her right hand draws from her left hip, so the blade comes out on the right of the picture... one single sweep, no other swing"). Asking it to "carry the sword across her body first" made it swing twice (up attack, 2026-11-30).
 - No sparks or dust at her feet, in any attack (the user, 2026-11-30: "how do feet spark"). The animator draws them anyway: give every attack clip `floor_dust` in tools/art/hero.json, and hand-placed `erase_boxes` for dust the colour of her boots.
 
+Guards and other held poses (2026-11-30, her guard):
+- A guard keeps the sword close to her, between her and the enemy. A blade held out and down toward the enemy reads as a plunge attack (the user rejected it).
+- The user picked the high cross-armed guard from her drawn two-handed guard (job 0424d16c frame 8), even though it turns her chest toward the camera. They had asked for her more sideways; the side-on takes started from the combo's wind-up frame, and they still preferred the frontal one.
+- Generate the pose once, unpinned, and let the user pick a frame. Then make every clip from that frame (the hold loop, block, parry) with both ends pinned to it, so each returns to the guard.
+- On impact frames the animator draws the enemy's blow as a big arc: erase it with `erase_boxes`.
+- A white slash with a warm edge gets eaten by `sparks_anywhere`. Turn it off for clips that draw no sparks.
+
 What the user praised (the whole PixMiniMax combo, hits 1-3): fluid body animation, the cloak and hair flowing with her body. That organic motion is what PixMiniMax does best; keep it.
 
 What failed:

@@ -14,6 +14,10 @@ namespace ShatteredAge.Player
     /// _combo2, _combo3 (the ground combo's hits), _forward (a single forward swing, in the air), _up, _down, _crouch
     /// (the crouch attack), _heavy (a charged release) or _charge (holding a charge), such as sword_combo1. A missing combo clip shows _forward; a
     /// weapon without its own clips shows the sword's. Each new swing restarts its clip.
+    ///
+    /// The guard (<see cref="PlayerGuard"/>) plays the weapon's _guard_raise into its _guard loop while she blocks,
+    /// _block when a hit lands on her guard, _parry on a perfect block (each restarting on the next one) and
+    /// _guard_break while her guard is broken.
     /// </summary>
     [RequireComponent(typeof(PlayerController2D))]
     [DisallowMultipleComponent]
@@ -23,6 +27,7 @@ namespace ShatteredAge.Player
         {
             Idle, RunStart, Run, JumpRise, Fall, Land, Dash, Hurt, Death, Heal, WallSlide, Sprint, Walk, Crouch, LookUp, Slide, Crawl,
             AttackForward, AttackUp, AttackDown, AttackHeavy, Charge, Combo1, Combo2, Combo3, AttackCrouch,
+            GuardRaise, Guard, Block, Parry, GuardBreak,
         }
 
         static readonly string[] StateNames =
@@ -30,6 +35,7 @@ namespace ShatteredAge.Player
             "idle", "run_start", "run", "jump_rise", "fall", "land", "dash", "hurt", "death", "heal", "wall_slide", "sprint", "walk",
             "crouch", "look_up", "slide", "crawl",
             "forward", "up", "down", "heavy", "charge", "combo1", "combo2", "combo3", "crouch",
+            "guard_raise", "guard", "block", "parry", "guard_break",
         };
 
         /// <summary>The prefix of the clips every weapon falls back to.</summary>
@@ -50,6 +56,12 @@ namespace ShatteredAge.Player
         [Tooltip("Her tint the moment a charge is full (through HitFlash; a flash shader will replace it).")]
         [SerializeField] Color chargeFullTint = new Color(1f, 0.8f, 0.35f);
         [SerializeField, Min(0f)] float chargeFullSeconds = 0.15f;
+        [Tooltip("Seconds the block pose shows after a hit lands on her guard.")]
+        [SerializeField, Min(0f)] float blockSeconds = 0.3f;
+        [Tooltip("Seconds the perfect-block pose shows.")]
+        [SerializeField, Min(0f)] float parrySeconds = 0.3f;
+        [Tooltip("Seconds of guard raise before the held guard, used when the Animator can't report the clip's end.")]
+        [SerializeField, Min(0f)] float guardRaiseFallbackSeconds = 0.25f;
 
         /// <summary>The state being shown.</summary>
         public State Current { get; private set; } = State.Idle;
@@ -72,10 +84,15 @@ namespace ShatteredAge.Player
         PlayerSprint sprint;
         PlayerLook look;
         PlayerSlide slide;
+        PlayerGuard guard;
         HitFlash flash;
         bool swingStarted;
+        bool guardHit;
+        int guardHitFrame = -1;
         float hurtTimer;
         float landTimer;
+        float blockTimer;
+        float parryTimer;
         float stateTime;
         bool started;
 
@@ -90,6 +107,7 @@ namespace ShatteredAge.Player
             TryGetComponent(out sprint);
             TryGetComponent(out look);
             TryGetComponent(out slide);
+            TryGetComponent(out guard);
             TryGetComponent(out flash);
         }
 
@@ -103,6 +121,11 @@ namespace ShatteredAge.Player
                 combat.HeavyStarted += OnHeavy;
                 combat.ChargeFilled += OnChargeFilled;
             }
+            if (guard != null)
+            {
+                guard.Blocked += OnBlocked;
+                guard.Parried += OnParried;
+            }
             started = false;
         }
 
@@ -115,6 +138,11 @@ namespace ShatteredAge.Player
                 combat.AttackStarted -= OnSwing;
                 combat.HeavyStarted -= OnHeavy;
                 combat.ChargeFilled -= OnChargeFilled;
+            }
+            if (guard != null)
+            {
+                guard.Blocked -= OnBlocked;
+                guard.Parried -= OnParried;
             }
         }
 
@@ -131,7 +159,28 @@ namespace ShatteredAge.Player
 
         void OnDamaged(DamageInfo hit)
         {
-            if (!hit.ReturnsToSafeGround) hurtTimer = hurtSeconds;
+            // A hit her guard took (damage chipping through a block) shows the block, not the hurt pose.
+            if (!hit.ReturnsToSafeGround && Time.frameCount != guardHitFrame) hurtTimer = hurtSeconds;
+        }
+
+        void OnBlocked(DamageInfo hit)
+        {
+            blockTimer = blockSeconds;
+            parryTimer = 0f;
+            GuardHit();
+        }
+
+        void OnParried(DamageInfo hit)
+        {
+            parryTimer = parrySeconds;
+            blockTimer = 0f;
+            GuardHit();
+        }
+
+        void GuardHit()
+        {
+            guardHit = true;
+            guardHitFrame = Time.frameCount; // the guard answers before Health reports the damage, in the same frame
         }
 
         void Update()
@@ -139,19 +188,27 @@ namespace ShatteredAge.Player
             float dt = Time.deltaTime;
             hurtTimer -= dt;
             landTimer -= dt;
+            blockTimer -= dt;
+            parryTimer -= dt;
             stateTime += dt;
 
             State next = Choose();
             bool restartSwing = swingStarted && IsAttack(next);
+            bool restartGuardHit = guardHit && (next == State.Block || next == State.Parry);
             swingStarted = false;
-            if (next != Current || !started || restartSwing) Play(next);
+            guardHit = false;
+            if (next != Current || !started || restartSwing || restartGuardHit) Play(next);
         }
 
-        static bool IsAttack(State state) => state >= State.AttackForward && state != State.Charge;
+        static bool IsAttack(State state) =>
+            state >= State.AttackForward && state <= State.AttackCrouch && state != State.Charge;
 
         State Choose()
         {
             if (health != null && health.IsDead) return State.Death;
+            if (guard != null && guard.IsGuardBroken) return State.GuardBreak;
+            if (parryTimer > 0f) return State.Parry;
+            if (blockTimer > 0f) return State.Block;
             if (hurtTimer > 0f) return State.Hurt;
             if (healing != null && healing.IsHealing) return State.Heal;
             if (dash != null && dash.IsDashing) return State.Dash;
@@ -171,6 +228,14 @@ namespace ShatteredAge.Player
                 };
             }
             if (combat != null && combat.IsCharging) return State.Charge;
+            if (guard != null && guard.IsBlocking)
+            {
+                // Raised once; after a block or a perfect block she's already in guard.
+                if (Current == State.Guard || Current == State.Block || Current == State.Parry) return State.Guard;
+                if (Current == State.GuardRaise)
+                    return ClipFinished(State.GuardRaise, guardRaiseFallbackSeconds) ? State.Guard : State.GuardRaise;
+                return HasClip(State.GuardRaise) ? State.GuardRaise : State.Guard;
+            }
 
             Vector2 v = controller.Velocity - controller.CarriedVelocity; // her own motion, not the platform's
             if (!controller.IsGrounded)
@@ -198,20 +263,29 @@ namespace ShatteredAge.Player
         /// False when her Animator has no run_start state (the hand-drawn set has none yet): then she goes straight
         /// into the run, instead of showing the run for a moment and restarting it. With no Animator it's true.
         /// </summary>
-        bool HasRunStart()
+        bool HasRunStart() => HasClip(State.RunStart);
+
+        bool RunStartFinished() => ClipFinished(State.RunStart, runStartFallbackSeconds);
+
+        /// <summary>Whether her Animator has a clip for <paramref name="state"/> itself, not a fallback. With no Animator it's true.</summary>
+        bool HasClip(State state)
         {
             if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return true;
-            return animator.HasState(0, Animator.StringToHash(StateNames[(int)State.RunStart]));
+            foreach (string name in Names(state))
+                if (animator.HasState(0, Animator.StringToHash(name))) return true;
+            return false;
         }
 
-        bool RunStartFinished()
+        /// <summary>Whether the clip of <paramref name="state"/> has played through; without an Animator, after <paramref name="fallbackSeconds"/>.</summary>
+        bool ClipFinished(State state, float fallbackSeconds)
         {
             if (animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
             {
                 AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
-                if (info.IsName(StateNames[(int)State.RunStart])) return info.normalizedTime >= 1f;
+                foreach (string name in Names(state))
+                    if (info.IsName(name)) return info.normalizedTime >= 1f;
             }
-            return stateTime >= runStartFallbackSeconds;
+            return stateTime >= fallbackSeconds;
         }
 
         void Play(State state)
@@ -275,6 +349,10 @@ namespace ShatteredAge.Player
             State.Combo2 => State.AttackForward,
             State.Combo3 => State.AttackForward,
             State.AttackCrouch => State.AttackForward,
+            State.GuardRaise => State.Guard,
+            State.Block => State.Guard,
+            State.Parry => State.Guard,
+            State.GuardBreak => State.Hurt,
             _ => State.Idle,
         };
     }

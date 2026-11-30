@@ -1192,22 +1192,17 @@ namespace ShatteredAge.EditorTools
                 if (!root.TryGetComponent(out PlayerDownSlam slam)) slam = root.AddComponent<PlayerDownSlam>();
                 if (slam.Settings == null) slam.Settings = slamSettings;
 
-                if (!root.TryGetComponent(out PlayerGuard guard))
-                {
-                    guard = root.AddComponent<PlayerGuard>();
-                    // A shield bar in front of the player (under Visual, so it mirrors with facing).
-                    var shield = new GameObject("GuardVisual").AddComponent<SpriteRenderer>();
-                    shield.transform.SetParent(root.transform.Find("Visual"), false);
-                    shield.transform.localPosition = new Vector3(0.55f, 1f, 0f);
-                    shield.transform.localScale = new Vector3(0.15f, 1.5f, 1f);
-                    shield.sprite = square;
-                    shield.sortingLayerName = "Effects";
-                    shield.enabled = false;
-                    var guardSo = new SerializedObject(guard);
-                    guardSo.FindProperty("guardVisual").objectReferenceValue = shield;
-                    guardSo.ApplyModifiedPropertiesWithoutUndo();
-                }
+                if (!root.TryGetComponent(out PlayerGuard guard)) guard = root.AddComponent<PlayerGuard>();
                 if (guard.Settings == null) guard.Settings = guardSettings;
+                // Her guard is drawn now (the sword_guard clips, 2026-11-30), so the placeholder shield bar goes.
+                Transform shieldBar = root.transform.Find("Visual/GuardVisual");
+                if (shieldBar != null)
+                {
+                    var guardSo = new SerializedObject(guard);
+                    guardSo.FindProperty("guardVisual").objectReferenceValue = null;
+                    guardSo.ApplyModifiedPropertiesWithoutUndo();
+                    UnityEngine.Object.DestroyImmediate(shieldBar.gameObject);
+                }
 
                 // A glow behind the player while charging the heavy attack.
                 if (root.TryGetComponent(out PlayerCombat combat))
