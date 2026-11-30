@@ -551,6 +551,43 @@ From the ChatGPT discussion the user liked, with Claude's notes marked.
 - The player spends the game getting stronger and taking the primes' power. That progress may be leading to the same catastrophe as before, which gives the whole journey a second meaning looking back.
 - The true ending asks the player to give something up: to face the past through the flashbacks, and to refuse the final transformation.
 
+**The three endings** (the user, 2026-12-01, pending the team; titles and cinematic execution provisional). All three
+share the same realization: Ren can't end vitrification, and her sacrifices can't be undone. What differs is how she
+answers it. None of them changes the nature of the world: they're not about saving civilization, but about her
+relationship with a reality she can't control.
+
+| Ending | Ren's response | Central theme |
+|---|---|---|
+| **Acceptance** (was *Letting go*, below) | goes on living despite irreversible loss and failure | living with uncertainty |
+| **Obsession** (was *The New Prime*, below) | chases even greater power, and becomes a prime herself | inability to give up control |
+| **Regret** (new) | gives in to despair over sacrifices she can't undo | inability to reconcile with the past |
+
+**Don't label them good, bad or true in the game.** Players interpret them. (In the notes above, "the good ending" is
+Acceptance and "the tragic ending" is Obsession.)
+
+**Ending III, Regret** (working title):
+- Ren can't reconcile herself with what she has become and what she has lost. Everything she endured was justified by
+  the future she believed she was making, and that future no longer exists.
+- Told through the illustrated cutscenes, with almost no dialogue.
+- She looks down at her hands. Brief fragments of memory appear, among them ordinary moments from before her journey,
+  moments that seemed insignificant at the time.
+- She begins to cry. For the first time in a long while, her increasingly expressionless face shows unmistakably human
+  emotion. A tear runs down her porcelain cheek.
+- She pierces her heart with her own sword: the sword she carried all game, which grew with her and with which she
+  defeated the primes. Her death is shown, not implied, but without graphic detail. She collapses.
+- The perspective leaves her entirely. The world: water flowing through the Wellsprings; a partly vitrified deer grazing
+  in a forest; the afflicted wandering abandoned streets; healthy plants growing beside porcelain trees; somewhere,
+  another person beginning to show symptoms. Familiar landscapes, ruined civilizations. Nothing has changed.
+- Her death changes nothing about the phenomenon, though her absence can still matter to those who knew her.
+- No heroic music, no beautiful farewell, no supernatural response, no cure, and nothing suggesting that death gave her
+  peace, answers or liberation. The scene shows irreversible loss, regret and the world's indifference.
+- Her last sacrifice achieves no more than all the ones before it. That's the tragedy of this ending, not an
+  endorsement of her decision.
+
+*Claude's production note:* a shown suicide affects age ratings (PEGI and ESRB both flag depictions of suicide) and
+some storefronts' content questionnaires. Games that include one commonly add a content note at the start and point to
+support resources in the menu or credits. Worth deciding with the team before release, not before writing it.
+
 **The endings:** *(Refined 2026-12-01, No consolation above: the good ending is the one where she stops sacrificing herself, not a successful one; the tragic ending is her refusal to accept that it was all for nothing. Their exact form is open. Where the two below say the world is saved, that no longer holds.)*
 1. **The New Prime** (decided: she becomes another prime, perhaps the greatest).
    - *(To rethink, 2026-12-01: there's no source to reach, and killing the primes cures nothing. After the final prime nothing changes but her; how this ending plays under the new canon is open.)* She takes every core, reaches the source, and believes she has gathered enough power to destroy it. Instead she becomes something greater: not a monster, not a villain revealing her true evil.
