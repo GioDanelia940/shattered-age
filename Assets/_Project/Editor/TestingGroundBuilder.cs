@@ -199,8 +199,8 @@ namespace ShatteredAge.EditorTools
         static readonly Color YardSkyBottom = new Color32(129, 112, 142, 255); // its misty bottom rows
         static readonly Color YardEarth = new Color32(19, 12, 20, 255);      // the ground art's darkest bottom colour
         // Haze over everything behind the play plane, so she and what she fights stand out (the user picked it from a
-        // comparison, 2026-12-01; an outline on her looked horrible): a pale violet at 25%.
-        static readonly Color YardHaze = new Color32(150, 142, 175, 64);
+        // comparison, 2026-12-01; an outline on her looked horrible): a pale violet at 10% (25% washed the yard out).
+        static readonly Color YardHaze = new Color32(150, 142, 175, 26);
 
         // Midground sorting orders: the scenery behind her sits below HazeOrder; the play plane (the ground she walks
         // on, hazards on it) above it, so the haze lies between them. Characters are on their own layer, above all.
