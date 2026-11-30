@@ -48,7 +48,7 @@
 
 **The primes.**
 - The world has major bosses, and each one carries a prime of the miasma. The user's area ideas give each one an area and a belief (`areas.md`).
-- A mysterious wanderer tells the heroine where the miasma came from, and about the primes.
+- A mysterious wanderer tells the heroine about the primes. (He used to tell her where the miasma came from too; superseded 2026-12-01: it has always existed, and nobody knows its nature. See *The nature of vitrification*.)
 - If the primes are defeated and their cores taken, the miasma could be ended.
 - What exactly the primes carry (a core, or something else) is still open.
 
@@ -102,6 +102,65 @@
 - martyrdom;
 - losing yourself as you pursue your goals;
 - not every transformation is for the better.
+
+## The nature of vitrification (decided, 2026-12-01)
+
+The user's foundation for the story (pending the team, like all of the story). It **supersedes every earlier theory of
+where the disease came from** (the wanderer knowing its source, the Cradle of Origins as where it began). It also
+supersedes the same theories in the user's Creative Bible on Drive, which the user will update.
+
+**The idea.** The story doesn't assume that every catastrophe comes from someone's mistake, or that understanding the
+mistake would reveal a solution. Reality is under no obligation to be fair, comprehensible, or consistent with human
+values. Vitrification has always existed: humanity didn't create it, awaken it or deserve it. It's simply part of the
+world.
+
+**Canon:**
+- Vitrification is a naturally occurring phenomenon that has always existed.
+- It affects people, animals and plants.
+- Its behaviour and severity vary unpredictably across regions and periods of history.
+- Civilizations have adapted to it, but extreme outbreaks can overwhelm even their most sophisticated adaptations.
+- It's neither divine punishment nor the consequence of humanity's original mistake.
+- Its fundamental nature remains unresolved.
+- Open for development: how it works, the historical outbreaks, and the limits of treatments.
+
+**A history of uncertainty.** Throughout recorded history it has behaved unpredictably:
+- some generations see only isolated cases, and whole centuries pass without a serious outbreak;
+- now and then it spreads fast across entire regions;
+- some civilizations survived several outbreaks, only to be destroyed by the next;
+- treatments that worked for centuries suddenly stopped working;
+- animals and plants are affected with varying severity;
+- humanity has gathered enormous knowledge about it, but knowledge never guaranteed control.
+
+That's why the civilizations' philosophies differ so radically. Each lived through vitrification under different
+circumstances and drew conclusions from its own limited experience. One that contained an outbreak might credit its
+science, another its devotion; both could mistake a temporary success for a universal truth.
+
+**The danger of drawing conclusions from survival.** Two neighbouring civilizations: one lives extravagantly, exploits
+its people and pursues power; the other lives modestly and compassionately, in harmony with nature. Vitrification
+destroys the second and spares the first. The survivors may conclude that their way of life was superior, that their
+gods favoured them, or that compassion made the others weak, and none of it need be true. People build causal and moral
+stories around events that may carry no such meaning. The fallen civilizations can embody that tendency without being
+foolish or ignorant.
+
+**Ren's journey.**
+- She starts from an understandable assumption: if something terrible is happening, there must be something she can do
+  to stop it.
+- She meets people who claim to have answers. She gains knowledge, absorbs the Prime Origins, and grows more powerful.
+- For most of the journey her deepest assumption goes unchallenged: that enough knowledge and power must eventually
+  bring a solution.
+- The wanderer isn't exempt. Acceptance and non-attachment are a human framework laid over reality too. They may help
+  someone live with suffering; they can't guarantee anyone's survival.
+- So the Formless matters more: after a whole game of people explaining existence, she reaches a place that refuses to
+  explain anything.
+
+**To preserve: no cosmic justice doesn't make morality meaningless.**
+- Compassion matters because people suffer, not because the universe rewards it.
+- Helping someone is worthwhile even when it can't prevent their death.
+- Ren doesn't have to find the correct way of living that guarantees a happy outcome; such a way may not exist. She can
+  learn to live, love and act with compassion without demanding guarantees from existence.
+
+The story moves away from humanity destroying itself through hubris, towards humanity struggling to live within a
+reality it can never fully understand.
 
 ## The porcelain disease (proposed)
 
@@ -315,7 +374,7 @@ His theme follows the area: attachment and permanence at the Monastery, whether 
 | treats impermanence as something to defeat | may treat impermanence as something to surrender to |
 
 *Claude's additions:*
-- **The question at his centre.** He knows where the miasma came from and what ending it takes. He's the one who tells her. So why doesn't he do it himself? And why hand her the path that's destroying her? Whatever the answer is (he tried once, he believes it mustn't be taken by force, he's waiting to see what she chooses), it's the mystery that can carry him to the end.
+- **The question at his centre.** *(Its premise is superseded, 2026-12-01: nobody knows where the disease came from, the wanderer included. What he may still claim to know is what the primes are and what taking them does.)* He knows where the miasma came from and what ending it takes. He's the one who tells her. So why doesn't he do it himself? And why hand her the path that's destroying her? Whatever the answer is (he tried once, he believes it mustn't be taken by force, he's waiting to see what she chooses), it's the mystery that can carry him to the end.
 - **Vary how the area visits work,** or they become a formula. He's sitting with a husk when she arrives. He arrives after her. Once he isn't there at all, and she notices.
 - **In play:** he speaks when she first enters an area. If she comes back, he's gone, or says one line.
 - **He meets her after each prime too,** unchanged while she changes, so each meeting shows how far she's gone.
@@ -463,7 +522,7 @@ What sets ours apart, and should stay strong:
 ## Open (for the team)
 
 1. **The disease's name.** *Proposed:* the Glaze, with the sick called "glazed".
-2. **Where it came from,** which is what the wanderer tells her, and whether it's what ended the old world (the "fallen age" in `art-direction.md`).
+2. ~~Where it came from.~~ Settled (2026-12-01): it has always existed; its nature stays unresolved (*The nature of vitrification*). Still open: whether an extreme outbreak is what ended the old world (the "fallen age" in `art-direction.md`), and the history of outbreaks.
 3. **What the primes carry** (above).
 4. **How many primes,** and in what order. Each one's ability sets the order in which the world opens (`world.md`).
 5. **What each core takes,** and whether any cost touches play.

@@ -143,7 +143,7 @@ The same impulse runs under all the others: *they couldn't accept the world as i
 
 **The final area, the Formless, lies beyond the civilizations** (above, and `premise.md`): a place no concept holds, perhaps under or past the Cradle.
 
-**The Cradle of Origins as the last civilization.** It's where the miasma began, which suits the end of the journey. If the cores are shards of what shattered there, this is where they come back together, in her.
+**The Cradle of Origins as the last civilization.** *(Superseded, 2026-12-01: the miasma didn't begin anywhere; it has always existed, `premise.md`, The nature of vitrification. The Cradle can still be where a civilization believed it began, or tried to control it at its source.)* It's where the miasma began, which suits the end of the journey. If the cores are shards of what shattered there, this is where they come back together, in her.
 
 **Porcelain in each area.** The Keeper's still figures are the porcelain motif at its purest, so that area could be the first time the player sees the disease's beauty in full. In the Choir, the infected could synchronize through the ringing of their porcelain bodies, which ties the porcelain's sound to the area.
 
