@@ -47,6 +47,8 @@ State on 2026-11-21:
 
 - 2026-11-30: ONE weapon (D21, the user): Ren's longsword, depth from many attacks/combos ("crucial"). The other three weapons are dropped; the weapon catalog/rest-menu choice stays in code until the combat redesign. The sheathed sword is being drawn into her base drawing and all movement clips redone from it. Next after that: the moves (combat design).
 
+- 2026-11-30: the sheathed sword is in all movement clips. The 3-hit ground combo is in the game (commit 2149e79): a quick draw into a lunging two-handed chop, a rising slash, and a one-handed spin finisher with its return to guard (WeaponPresets v6; the art imports at 91 ppu). The user's call: "it will work for now, maybe we change in the future, we have a lot of things to do". How the best take was made: [[feedback-attack-animation-method]]. The designed finisher (left-handed, baseball-like spin with a stride, docs/design/weapons.md) isn't animated yet. Still open from the move list: the up attack, crouch attack, the air combo that suspends her, the sheathe after attacking (she pops back to the sheathed idle), and the old single swings (sword_forward/up/down/charge/heavy) are still legacy art.
+
 **Why:** The user said there is "a lot of work to do, mechanics, levels etc." and wants to set the direction themselves.
 
 **How to apply:** Don't invent the ability set. Ask for the user's list, or offer a default and let them choose. Update this file when the plan changes. See [[feedback-commit-checkpoints]].
