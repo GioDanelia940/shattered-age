@@ -1,14 +1,20 @@
 {
+  "about": "The training yard (the combat wing), from the user's concept (docs/design/story/concept/training-yard-concept.png, ChatGPT, 2026-11-30). The concept is not used in the game: PixelLab converted it to pixel art (image_to_pixelart_pro_flash, job 87d3ae15-b134-4f9f-8526-597dfb51327e) and drew every piece below in that conversion's style (crops of it as the style image). Run python tools/art/build_scenery.py tools/art/yard_scenery.json, then rebuild the testing ground.",
   "out_dir": "Assets/_Project/Art/Environment/TrainingYard",
   "sprites": [
-    {"name": "Yard wall", "job": "e2e2bbf7-1399-4b52-8717-2229b4bb23cb", "crop": [0, 0, 124, 512], "out": "Wall.png"},
-    {"name": "Target frame", "job": "5469feed-3109-4d54-a855-6db521d0b53d", "crop": [13, 12, 145, 208], "erase": [[41, 62, 99, 144]], "out": "TargetFrame.png"},
-    {"name": "Target sack", "job": "5469feed-3109-4d54-a855-6db521d0b53d", "crop": [54, 74, 112, 156], "trim": true, "out": "TargetSack.png"},
-    {"name": "Weapon rack", "job": "2ae84e69-f070-4086-a125-9f3233d37b56", "trim": true, "out": "WeaponRack.png"},
-    {"name": "Stakes", "job": "a7c799a3-44d1-41e4-9658-892a68e29696", "trim": true, "out": "Stakes.png"},
-    {"name": "Fence", "job": "4501499f-5802-4147-bd6a-869aa0378792", "trim": true, "out": "Fence.png"},
-    {"name": "Alert", "job": "32e97395-3ce3-45a3-9935-d6477fdf1259", "trim": true, "out": "Alert.png"},
-    {"name": "Ground top", "tileset": "ddc63700-2a67-4a25-aa37-88338d31efde", "tile": "wang_12", "crop": [0, 16, 32, 32], "saturation": 0.7, "darken": 0.8, "out": "Ground_Top.png"},
-    {"name": "Ground fill", "tileset": "ddc63700-2a67-4a25-aa37-88338d31efde", "tile": "wang_0", "saturation": 0.7, "darken": 0.8, "out": "Ground_Fill.png"}
-  ]
+    {"name": "Far view: sky, moon, the castle on its cliff, misty ranges (Pro, 792x336; shown at twice its size)", "job": "12212b22-d635-4cd6-9122-b8b9f1cff01a", "out": "Backdrop.png"},
+    {"name": "Middle-distance mountains (Pro, 528x224, transparent sky; a parallax layer at twice its size)", "job": "f80d6457-57ba-4d7b-b3e8-211f4486f2fd", "darken": 0.82, "saturation": 0.85, "out": "Mountains.png"},
+    {"name": "Courtyard floor (Pro, 344x128): cut where its edge columns match, so it repeats with the seam on a joint", "job": "a84825c3-f03e-4c9e-ab2b-f4a9841a7483", "crop": [62, 0, 342, 128], "out": "Floor.png"},
+    {"name": "Ruined arch", "job": "f17c0f0d-cc33-4fac-bcb5-957c85a834ef", "trim": true, "out": "Arch.png"},
+    {"name": "Broken pillar", "job": "c36d73b7-cb2d-485d-bd46-95a0d74b9ec7", "trim": true, "out": "Pillar.png"},
+    {"name": "Low ruined wall", "job": "0ca56426-b8b5-48e4-9556-8791f3be241c", "trim": true, "out": "RuinWall.png"},
+    {"name": "Red-leaved tree with the banner", "job": "43c6a5d5-8bd9-460d-a926-c948b88a0872", "trim": true, "out": "Tree.png"},
+    {"name": "Red shrubs", "job": "83dccf93-c629-47e3-836e-3443881a6c67", "trim": true, "out": "Shrubs.png"},
+    {"name": "Hanging target frame (the sack erased: it is its own sprite)", "job": "feb15346-9680-42a6-be61-6ce99d080a0d", "erase": [[78, 58, 110, 132]], "trim": true, "out": "TargetFrame.png"},
+    {"name": "Hanging target sack", "job": "feb15346-9680-42a6-be61-6ce99d080a0d", "crop": [78, 58, 110, 132], "trim": true, "out": "TargetSack.png"},
+    {"name": "Weapon rack", "job": "51a16653-a3d9-4ddb-9ccd-46d93dfd00df", "trim": true, "out": "WeaponRack.png"},
+    {"name": "Stakes", "job": "64a24c84-6e3a-4e76-9fa3-72574967c18f", "trim": true, "out": "Stakes.png"},
+    {"name": "Alert (the dummy's windup sign)", "job": "32e97395-3ce3-45a3-9935-d6477fdf1259", "trim": true, "out": "Alert.png"}
+  ],
+  "retired": "The first yard (2026-11-29), drawn by PixelLab on its own: Wall.png (e2e2bbf7-1399-4b52-8717-2229b4bb23cb), Fence.png (4501499f-5802-4147-bd6a-869aa0378792), Ground_Top/Ground_Fill.png (tileset ddc63700-2a67-4a25-aa37-88338d31efde), and the old target frame (5469feed-3109-4d54-a855-6db521d0b53d), rack (2ae84e69-f070-4086-a125-9f3233d37b56) and stakes (a7c799a3-44d1-41e4-9658-892a68e29696)."
 }

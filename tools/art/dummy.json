@@ -1,17 +1,21 @@
 {
   "name": "TrainingDummy",
-  "about": "The training dummy's frames (docs/design/testing-ground.md). Base sprite: PixelLab's pro image tool (a sword-practice post), shifted left on a 128x128 canvas to leave room for its swing. Each clip takes frames from a PixMiniMax job on it; index 0 of a job is the input frame. Run tools/art/build_character_frames.py tools/art/dummy.json, then rebuild the testing ground.",
-  "canvas": 128,
+  "about": "The training dummy's frames (docs/design/testing-ground.md). Since 2026-11-30 it is the dummy from the user's training-yard concept (docs/design/story/concept/training-yard-concept.png), drawn by PixelLab, not taken from the concept: Pro Flash in the style of PixelLab's conversion of the concept (job e2d9649b-611a-430e-adf4-820ce0234a67), placed on a 128x128 canvas with its post at x 44 to leave room for the swing (the frames come out 168 wide, so the chop's smear fits), then a wooden practice sword inpainted onto its right arm (job a4709c0b-ce81-4373-8e78-90ab4749dec5, seed 21). Each clip takes frames from a PixMiniMax job on that drawing, first and last frame pinned to it; index 0 of a job is the input frame. Run tools/art/build_character_frames.py tools/art/dummy.json, then rebuild the testing ground.",
+  "takes": {
+    "strike": "ad0d10c6-47c1-4deb-9e42-3aa67836354c (seed 12, IN USE: turns, sword over its head, one chop with a smear); 5ebcf85c-af97-4a31-ac0f-105a4b159a37 (seed 40, rejected: the post spins round)",
+    "replaced": "the PixelLab-designed straw dummy (jobs 22dbfba3-8d9e-49ef-88b5-08f679c91c88 and 9a3c40b4-78b6-4806-a040-0de36a9b9f83)"
+  },
+  "canvas": [168, 128],
   "source_ground_row": 119,
   "source_feet_x": 44,
   "airborne_below_row": 0,
   "air_center_above_feet": 50,
   "out_dir": "Assets/_Project/Art/Characters/TrainingDummy",
   "clips": [
-    {"name": "idle", "job": "22dbfba3-8d9e-49ef-88b5-08f679c91c88", "frames": [0], "fps": 1, "loop": true},
-    {"name": "hit", "job": "9a3c40b4-78b6-4806-a040-0de36a9b9f83", "frames": [3, 4, 5, 6, 7, 8], "fps": 14, "loop": false, "keep_main_body": true},
-    {"name": "windup", "job": "22dbfba3-8d9e-49ef-88b5-08f679c91c88", "frames": [3, 4, 5, 6], "fps": 10, "loop": false},
-    {"name": "strike", "job": "22dbfba3-8d9e-49ef-88b5-08f679c91c88", "frames": [9, 10], "fps": 20, "loop": false},
-    {"name": "recover", "job": "22dbfba3-8d9e-49ef-88b5-08f679c91c88", "frames": [11, 12], "fps": 6, "loop": false}
+    {"name": "idle", "job": "59621314-1a40-40e8-8a75-2b858d46df72", "frames": [0, 1, 2, 3, 4, 5, 6, 7], "fps": 6, "loop": true},
+    {"name": "hit", "job": "7c92a26b-2a5e-4f3d-b497-23e7801e1a08", "frames": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 18, "loop": false, "keep_main_body": true},
+    {"name": "windup", "job": "ad0d10c6-47c1-4deb-9e42-3aa67836354c", "frames": [1, 2, 3, 4, 5], "fps": 10, "loop": false},
+    {"name": "strike", "job": "ad0d10c6-47c1-4deb-9e42-3aa67836354c", "frames": [6, 7], "fps": 20, "loop": false},
+    {"name": "recover", "job": "ad0d10c6-47c1-4deb-9e42-3aa67836354c", "frames": [8, 9, 11, 13, 16], "fps": 12.5, "loop": false}
   ]
 }

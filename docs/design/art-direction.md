@@ -76,6 +76,26 @@ From now on one ChatGPT drawing of her stands behind every clip. The reference e
   - when a second stage has art, the builder makes one Animator Override Controller per stage over the same states;
   - the player swaps it when her stage changes, so no new animation code is needed.
 
+## Environments: ChatGPT concepts, PixelLab pieces (the user, 2026-11-30)
+
+ChatGPT art is concept art only; none of it goes in the game. The user: "give it to pixellab and let it do it, like we did to main character concept art". For a room:
+1. **Concept:** the user's ChatGPT picture of the room, kept in `story/concept/`.
+2. **Style anchor:** PixelLab converts the concept to pixel art (`image_to_pixelart_pro_flash`). Crops of that conversion are the style image for everything after.
+3. **Pieces:** PixelLab draws each piece in that style, the concept's content in words:
+   - the far view and a mountains layer with Pro (`create_image_pro`, up to 792×336);
+   - props with Pro Flash (up to 256 px);
+   - the floor, cut where two of its columns match, so it repeats with the seam on a joint between slabs. Inpainting the seam left a patchwork.
+4. **Characters in the room** (the dummy) are animated with PixMiniMax from PixelLab's drawing, like Ren.
+5. **The pipeline** (`build_scenery.py`) downloads, crops and trims each piece; the builder places them.
+
+**Scale:**
+- Things on the walking line (the floor, dummies, the rack, the hanging target) are at 48 px per unit, like the hub.
+- Ruins behind it are 1.2–1.3× (the arch, pillar and walls) and 2× (the tree, which towers over the yard as it does in the concept).
+- The far view is 1.25× and drifts with the camera (0.95). The mountains are 2× and drift at 0.82, for depth.
+- The game isn't pixel-perfect any more (D20), so mixed pixel sizes are acceptable.
+
+**First room: the training yard** (`tools/art/yard_scenery.json`, concept `story/concept/training-yard-concept.png`): a paved courtyard among ruins (an arch, a broken pillar, low walls), the red-leaved tree with its banner, red shrubs, and beyond them misty mountains and the castle on its cliff under the moon. The dummy is the concept's practice post, with a wooden sword added to its arm for strike mode (`tools/art/dummy.json`).
+
 ## Superseded: pixel art first, hand-drawn at the end (the user's, 2026-11-29)
 
 *Superseded on 2026-11-30 by D19: one style, designed in ChatGPT and animated by PixelLab, a little pixelated, which the user likes. No redraw, no second style. Kept for the record.*

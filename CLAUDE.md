@@ -1,7 +1,7 @@
 # Shattered Age
 
 2D metroidvania. Unity 6 (`6000.6.10f1`), URP with the 2D Renderer, new Input System, Cinemachine.
-Strictly 2D. One art style (the user's, 2026-11-30, D19, `docs/design/art-direction.md`): everything is designed as stills in ChatGPT (concepts, characters, scenery), and characters are animated with PixelLab's animator from one approved drawing each. The result reads a little pixelated, which the user is happy with. Everything PixelLab drew on its own (the old hero frames, the pixel hub and yard, the dummy, enemy art) is legacy, to be replaced. Keep gameplay in units and clips data-driven.
+Strictly 2D. One art style (the user's, 2026-11-30, D19, `docs/design/art-direction.md`): everything is designed as stills in ChatGPT (concepts, characters, scenery), and characters are animated with PixelLab's animator from one approved drawing each. The result reads a little pixelated, which the user is happy with. Scenery: ChatGPT art is concept only and never goes in the game; PixelLab draws the pieces in the style of its own conversion of the concept (the user, 2026-11-30; the training yard was first). Everything PixelLab drew on its own, with no concept behind it (the old hero frames, the pixel hub, enemy art), is legacy, to be replaced. Keep gameplay in units and clips data-driven.
 
 ## Layout
 - `Assets/_Project/`: everything we own.

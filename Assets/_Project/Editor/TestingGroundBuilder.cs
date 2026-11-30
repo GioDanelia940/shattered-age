@@ -189,15 +189,20 @@ namespace ShatteredAge.EditorTools
         /// <summary>The cobble strip along the street's top: one row of its tiles, as tall as their art (its top is the surface).</summary>
         static float StreetTop => SpriteHeight(StreetTopPath, 0.5f);
 
-        // The combat wing as the village's training yard (tools/art/yard_scenery.json).
+        // The combat wing as a training yard among ruins (the user's concept, drawn by PixelLab: tools/art/yard_scenery.json).
         const string YardArtFolder = Root + "/Art/Environment/TrainingYard";
         const string DummyArtFolder = CharactersFolder + "/TrainingDummy";
         const string DummyManifestPath = DummyArtFolder + "/TrainingDummy.clips.json";
+        /// <summary>How far the yard's paving reaches above the walking line: its back row, where the ruins stand.</summary>
+        const float YardPavingRise = 0.5f;
+        static readonly Color YardSkyTop = new Color32(51, 47, 74, 255);     // the far view's top rows, carried on above it
+        static readonly Color YardSkyBottom = new Color32(129, 112, 142, 255); // its misty bottom rows
+        static readonly Color YardEarth = new Color32(48, 41, 56, 255);      // the paving's darkest bottom colour
 
-        // The hanging target's sack, measured from its art: its bottom sits 54 px above the frame's base, and its
-        // centre 5 px right of the frame's centre.
-        static float SackBottom => 54f / PixelArtImporter.PixelsPerUnit;
-        static float SackOffsetX => 5f / PixelArtImporter.PixelsPerUnit;
+        // The hanging target's sack, measured from its art: its bottom sits 38 px above the frame's base, and its
+        // centre 31 px right of the frame's centre.
+        static float SackBottom => 38f / PixelArtImporter.PixelsPerUnit;
+        static float SackOffsetX => 31f / PixelArtImporter.PixelsPerUnit;
 
         static float SpriteWidth(string path, float fallback)
         {
@@ -440,8 +445,9 @@ namespace ShatteredAge.EditorTools
         }
 
         /// <summary>
-        /// The combat wing, drawn as the village's training yard (tools/art/yard_scenery.json): packed earth, a stone
-        /// wall on the closed left side, a fence behind, the valley beyond, and the shrine to rest at.
+        /// The combat wing, drawn as a training yard among ruins (the user's concept, drawn by PixelLab:
+        /// tools/art/yard_scenery.json): a paved courtyard, ruins and the red tree along its back edge, misty mountains
+        /// and the castle under the moon beyond, and the shrine to rest at.
         /// </summary>
         static void BuildCombatWing(RoomBuild r)
         {
@@ -449,16 +455,30 @@ namespace ShatteredAge.EditorTools
             r.Shell(leftOpen: false, rightOpen: true);
             r.Exit(Side.Right, new RoomTransitionRequest(Hub, "from-combat"));
             r.Spawn("from-hub", r.Width - 3f, isDefault: true);
-            r.Ground("Yard", 2f, YardArtFolder + "/Ground_Top.png", YardArtFolder + "/Ground_Fill.png");
-            r.Backdrop(HubArtFolder + "/Background/Valley_Far.png");
-            string wall = YardArtFolder + "/Wall.png";
-            r.Prop("Wall", wall, 1f - SpriteWidth(wall, 2f) * 0.5f, -0.5f, "Midground", 1); // its right edge is the wall's face
-            r.TiledProp("Fence", YardArtFolder + "/Fence.png", 2f, 38f, 0f, "Midground", -3);
+
+            string art = YardArtFolder + "/";
+            r.Paving("Yard", art + "Floor.png", YardPavingRise, YardEarth);
+            // The far view at 1.25x, its top just over the view, so the moon and the castle show; the mountains at 2x,
+            // drifting more for depth, their misty feet behind the paving.
+            r.Parallax("Backdrop", art + "Backdrop.png", 1.25f, new Vector2(0.95f, 0.5f), SpriteHeight(art + "Backdrop.png", 7f) * 1.25f - 5.3f,
+                -100, YardSkyTop, YardSkyBottom);
+            r.Parallax("Mountains", art + "Mountains.png", 2f, new Vector2(0.82f, 0.6f), 6f, -90);
+
+            // Ruins along the paving's back edge, the tree towering over the closed end (sizes from the concept).
+            float back = YardPavingRise - 0.05f;
+            r.Prop("Tree", art + "Tree.png", 3.46f, back, "Midground", -8, scale: 2f); // its trunk hides the room's left edge
+            r.Prop("Wall_Left", art + "RuinWall.png", 2.2f, back, "Midground", -6, scale: 1.2f, flip: true);
+            r.Prop("Arch", art + "Arch.png", 5.6f, back, "Midground", -5, scale: 1.3f);
+            r.Prop("Pillar", art + "Pillar.png", 9.6f, back, "Midground", -5, scale: 1.3f);
+            r.Prop("Wall_Middle", art + "RuinWall.png", 14.6f, back, "Midground", -6, scale: 1.2f);
+            r.Prop("Wall_Right", art + "RuinWall.png", 37f, back, "Midground", -6, scale: 1.2f, flip: true);
+            foreach (float x in new[] { 7.8f, 19.6f, 24.2f, 32.4f })
+                r.Prop($"Shrubs_{x:0}", art + "Shrubs.png", x, back, "Midground", -4);
 
             // Weapons (docs/design/weapons.md): walk past the rack to take all three, then rest to choose one.
             r.Spawn("rest", 34f);
             r.RestPoint(34f, "rest", art: HubArtFolder + "/Props/Shrine.png");
-            if (r.Prop("Weapon_Rack", YardArtFolder + "/WeaponRack.png", 29.5f, 0f, "Midground", -1) == null)
+            if (r.Prop("Weapon_Rack", art + "WeaponRack.png", 29.5f, YardPavingRise - 0.2f, "Midground", -1) == null)
                 r.Decor("Weapon_Rack", 27.2f, 31.8f, 0.8f, 2.6f, WeaponRackColor);
             r.WeaponPickup(28f, WeaponId.Greatsword);
             r.WeaponPickup(29.5f, WeaponId.TwinDaggers);
@@ -1819,39 +1839,75 @@ namespace ShatteredAge.EditorTools
                 TiledArt("Top_" + part, root, topPath, start, Width, -top, 0f, "Midground", 2);
             }
 
-            /// <summary>A sprite with no collider standing at (<paramref name="x"/>, <paramref name="y"/>), its bottom centre there; null when the art is missing.</summary>
-            public SpriteRenderer Prop(string name, string path, float x, float y, string sortingLayer = "Midground", int order = -1) =>
-                ArtSprite(name, level, path, new Vector2(x, y), sortingLayer, order);
-
-            /// <summary>A sprite repeated from <paramref name="xMin"/> to <paramref name="xMax"/>, standing on <paramref name="y"/>, at its own height.</summary>
-            public SpriteRenderer TiledProp(string name, string path, float xMin, float xMax, float y, string sortingLayer, int order) =>
-                TiledArt(name, level, path, xMin, xMax, y, y + SpriteHeight(path, 1f), sortingLayer, order);
+            /// <summary>
+            /// A sprite with no collider standing at (<paramref name="x"/>, <paramref name="y"/>), its bottom centre there,
+            /// shown <paramref name="scale"/> times its size and mirrored when <paramref name="flip"/>; null when the art is missing.
+            /// </summary>
+            public SpriteRenderer Prop(string name, string path, float x, float y, string sortingLayer = "Midground", int order = -1,
+                float scale = 1f, bool flip = false)
+            {
+                SpriteRenderer sprite = ArtSprite(name, level, path, new Vector2(x, y), sortingLayer, order);
+                if (sprite == null) return null;
+                sprite.transform.localScale = new Vector3(scale, scale, 1f);
+                sprite.flipX = flip;
+                return sprite;
+            }
 
             /// <summary>
             /// The far view behind the room, at the back of the Background sorting layer: the art at
             /// <paramref name="path"/> shown at twice its size. It drifts slightly against the camera sideways and rises
             /// half as far as the camera does (<see cref="ParallaxLayer"/>), so it stays behind the town when the camera
-            /// climbs. Its top and bottom colours carry on past its edges.
+            /// climbs. Its top and bottom colours carry on past its edges. Its bottom edge is 4.17 under the camera's
+            /// centre: with the camera low over the street, the view shows the art from its sky down to the horizon, and
+            /// the street hides the rest.
             /// </summary>
-            public void Backdrop(string path)
+            public void Backdrop(string path) =>
+                Parallax("Backdrop", path, 2f, new Vector2(0.95f, 0.5f), 4.17f, -100, SkyTopColor, SkyBottomColor);
+
+            /// <summary>
+            /// A layer of the view beyond the room, on the Background sorting layer at <paramref name="order"/> and
+            /// centred on the room: the art at <paramref name="path"/> shown <paramref name="scale"/> times its size, its
+            /// bottom edge <paramref name="belowCamera"/> under the camera's centre when the camera sits low over the
+            /// floor. It follows the camera by <paramref name="follow"/> (<see cref="ParallaxLayer"/>): the closer to 1,
+            /// the farther away it looks. With colours given, they carry on past its top and bottom edges (for a far view,
+            /// which must still fill the sky when the camera climbs).
+            /// </summary>
+            public SpriteRenderer Parallax(string name, string path, float scale, Vector2 follow, float belowCamera, int order,
+                Color? above = null, Color? below = null)
             {
-                const int scale = 2;
-                // Its bottom edge under the camera's centre: with the camera low over the street, the view shows the
-                // art from its sky down to the horizon, and the street hides the rest.
-                const float belowCamera = 4.17f;
-                var go = new GameObject("Backdrop");
+                var go = new GameObject(name);
                 go.transform.SetParent(level, false);
-                go.transform.position = new Vector3(Width * 0.5f, 2.5f, 0f); // where the camera sits over the street
-                go.AddComponent<ParallaxLayer>().Configure(new Vector2(0.95f, 0.5f), (float)scale / PixelArtImporter.PixelsPerUnit);
-                SpriteRenderer image = ArtSprite("Image", go.transform, path, new Vector2(0f, -belowCamera), "Background", -100);
-                if (image == null) return;
+                go.transform.position = new Vector3(Width * 0.5f, 2.5f, 0f); // where the camera sits over the floor
+                go.AddComponent<ParallaxLayer>().Configure(follow, scale / PixelArtImporter.PixelsPerUnit);
+                SpriteRenderer image = ArtSprite("Image", go.transform, path, new Vector2(0f, -belowCamera), "Background", order);
+                if (image == null) return null;
                 image.transform.localScale = new Vector3(scale, scale, 1f);
                 Vector2 size = image.sprite.bounds.size * scale;
-                float top = size.y - belowCamera, width = size.x;
-                SpriteRenderer above = Panel("Above", go.transform, 0f, width, 0f, 8f, SkyTopColor, "Background", -101);
-                above.transform.localPosition = new Vector3(0f, top + 4f, 0f);
-                SpriteRenderer below = Panel("Below", go.transform, 0f, width, 0f, 8f, SkyBottomColor, "Background", -101);
-                below.transform.localPosition = new Vector3(0f, -belowCamera - 4f, 0f);
+                if (above is Color topColor)
+                {
+                    SpriteRenderer panel = Panel("Above", go.transform, 0f, size.x, 0f, 8f, topColor, "Background", order - 1);
+                    panel.transform.localPosition = new Vector3(0f, size.y - belowCamera + 4f, 0f);
+                }
+                if (below is Color bottomColor)
+                {
+                    SpriteRenderer panel = Panel("Below", go.transform, 0f, size.x, 0f, 8f, bottomColor, "Background", order - 1);
+                    panel.transform.localPosition = new Vector3(0f, -belowCamera - 4f, 0f);
+                }
+                return image;
+            }
+
+            /// <summary>
+            /// Paving across the room from the art at <paramref name="path"/>, seen from slightly above and repeated
+            /// sideways: its top edge is the paving's back, <paramref name="rise"/> above the walking line (y = 0), so
+            /// whoever walks there stands on it. Under it, <paramref name="earth"/> down past the room's bottom.
+            /// </summary>
+            public void Paving(string name, string path, float rise, Color earth)
+            {
+                var root = new GameObject(name).transform;
+                root.SetParent(level, false);
+                float bottom = rise - SpriteHeight(path, 2.5f);
+                TiledArt("Paving", root, path, 0f, Width, bottom, rise, "Midground", -10);
+                Panel("Earth", root, 0f, Width, bottom - 12f, bottom, earth, "Midground", -11);
             }
 
             /// <summary>A sprite with no collider on <paramref name="sortingLayer"/>.</summary>
