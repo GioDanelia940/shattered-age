@@ -95,6 +95,7 @@
 - *Not every tragedy is the consequence of a mistake. Not every suffering has a lesson. And not every loss can be redeemed by understanding it.*
 - *Every answer is a way of looking at the world. None of them is the world itself.*
 - *To understand the world is to be changed by it. But becoming more than you were doesn't mean you must become everything.*
+- *Not whether every sacrifice has meaning, but whether life can still have meaning after you find that your greatest sacrifice didn't* (the user, 2026-12-01).
 
 **Themes:**
 - the cost of saving others, paid with yourself;
@@ -211,6 +212,48 @@ changed except her. (The Wellspring is the user's term; it isn't defined in thes
 **To preserve: her journey isn't meaningless.** She may still save individuals, help communities and prevent particular
 tragedies. Failing to save everyone doesn't undo the people she did help. *The tragedy isn't that Ren tried to change
 the world. It's that she believed she had to change the entire world for her efforts to have meaning.*
+
+## No consolation (decided, 2026-12-01)
+
+The user's direction (pending the team): commit to the tragedy, and don't soften it with a consolation. Ren's journey
+doesn't change what she set out to change; all that self-sacrifice was for nothing.
+
+**Her sacrifice.** She truly believes she can save the world. She gives up her body, her perception, her relationships
+and parts of who she is. Each time she absorbs another prime, she justifies the loss by imagining the suffering she'll
+prevent. Then she finds that none of it brought her any closer to ending vitrification. Nobody forced her on; she chose
+to go on, again and again, out of compassion and hope. That's what makes it devastating.
+
+**No conventional resolution.** Most stories would reward her in the end: her actions inspire humanity, she finds
+another cure, she becomes a goddess who protects what's left. That would say again that enough suffering,
+determination and selflessness must be rewarded, that the universe recognizes the moral worth of what we do. This world
+doesn't work that way: sometimes people give everything, and what they wanted never comes. **No hidden victory gets
+added just to make her tragedy easier to bear.**
+
+**The player shares her tragedy.** All game the player celebrates each new ability: the double jump, the better sword
+techniques, the extraordinary perception, the more and more beautiful transformations. Every power feels like
+progress. Only looking back does the player understand they were celebrating her deterioration, urging her to give up
+more of herself for something she could never achieve. No final reward justifies it after the fact.
+
+**The final Wellspring.** After the last prime, Ren returns to a Wellspring and kneels before the water, as she has
+countless times through the game. Her hair is white, her skin fractured, her orange eyes almost without expression.
+Outside, the affliction keeps spreading. A crimson leaf falls into the flowing water; perhaps she can no longer see its
+colour. No dialogue, no hidden cure revealed, no triumphant music: just the sound of water. (She kneels at Wellsprings
+"countless times", so they may be the rest points, which these docs call shrines with a fire; to confirm.)
+
+**What the endings become** (their exact form stays open):
+- **The good ending isn't a successful one.** It's the ending where she finally stops sacrificing herself. She can't
+  recover what she lost, undo her choices, or save the world from its own nature; she can decide what to do with
+  whatever remains of her life.
+- **The tragic ending** is her inability to accept that everything she gave up was for nothing. She goes on chasing
+  more power, because admitting failure would mean facing the size of her loss. She's trapped by her own sacrifices.
+  The cruelest part: the compassion that made her so human becomes the reason she can't let herself stay human.
+
+**The question the game asks.** *Not whether every sacrifice has meaning, but whether life can still have meaning after
+you find that your greatest sacrifice didn't.*
+
+*Claude's note on how this fits "her journey isn't meaningless" (above):* the people she helps along the way are real
+and still count, but the game doesn't hold them up as a reward that redeems her sacrifice. What she gave up for the
+primes bought nothing; what she did for people was worth doing anyway, and the two stay separate.
 
 ## The porcelain disease (proposed)
 
@@ -508,7 +551,7 @@ From the ChatGPT discussion the user liked, with Claude's notes marked.
 - The player spends the game getting stronger and taking the primes' power. That progress may be leading to the same catastrophe as before, which gives the whole journey a second meaning looking back.
 - The true ending asks the player to give something up: to face the past through the flashbacks, and to refuse the final transformation.
 
-**The endings:**
+**The endings:** *(Refined 2026-12-01, No consolation above: the good ending is the one where she stops sacrificing herself, not a successful one; the tragic ending is her refusal to accept that it was all for nothing. Their exact form is open. Where the two below say the world is saved, that no longer holds.)*
 1. **The New Prime** (decided: she becomes another prime, perhaps the greatest).
    - *(To rethink, 2026-12-01: there's no source to reach, and killing the primes cures nothing. After the final prime nothing changes but her; how this ending plays under the new canon is open.)* She takes every core, reaches the source, and believes she has gathered enough power to destroy it. Instead she becomes something greater: not a monster, not a villain revealing her true evil.
    - The most disturbing part: she genuinely believes she has saved the world.
@@ -522,7 +565,7 @@ From the ChatGPT discussion the user liked, with Claude's notes marked.
    - **It isn't about finding the correct philosophy.** It's about letting go of the desperate need to make reality fit one. She stays human not because she found the ultimate truth, but because she stopped trying to become something that could possess it. She still loves, acts and cares.
    - She refuses the final transformation and stays human: still changed, her cracks showing, the ribbon still red.
    - **Handle with care:** this ending mustn't say that accepting suffering means accepting injustice or not helping people. She can still fight the miasma and still save lives. She just no longer believes she must conquer existence to justify her love.
-3. **The martyr** (Claude's earlier proposal, optional). She ends the disease with her own life: neither the cycle nor acceptance, a middle ending.
+3. ~~**The martyr** (Claude's earlier proposal, optional). She ends the disease with her own life: neither the cycle nor acceptance, a middle ending.~~ Dropped (2026-12-01): nothing ends the disease, and no hidden victory softens her tragedy.
 
 **The wanderer near the end:**
 - At first his words about the old civilizations sound like philosophy. Later they sound like warnings.
