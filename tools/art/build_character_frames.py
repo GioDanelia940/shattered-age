@@ -655,7 +655,8 @@ def drop_sparks_anywhere(im):
     for y in range(h):
         for x in range(w):
             r, g, b, a = px[x, y]
-            if a and max(r, g, b) >= 190 and g >= 120 and r - b >= 90:
+            # yellow-orange, or a pale yellow core (254, 251, 170): green well above blue; smears are peach (green near blue)
+            if a and (max(r, g, b) >= 190 and g >= 120 and r - b >= 90 or r >= 200 and g >= 170 and g - b >= 40 and r - b >= 60):
                 px[x, y] = (0, 0, 0, 0)
                 gone.add((x, y))
     for _ in range(4):  # the pale core, from the edge of what was removed inwards
@@ -859,6 +860,20 @@ def prepare_job_frame(im, clip, cfg, ccfg, key=None):
         im = drop_flat_dust(im, clip["flat_dust"], ccfg["source_ground_row"])
     if "plant" in clip:
         im = plant_foot(im, clip["plant"], ccfg["source_ground_row"])
+    # "feet_from": {"index": n, "rows": n, "frames": [...]}: on those frames of the clip's job, the bottom rows (her
+    # feet) come from frame n, cleaned the same way; for dust the colour of her boots, piled round her feet where no
+    # box can reach it. Smear pixels (light) stay. Only for frames where her feet are where they are in frame n.
+    feet = clip.get("feet_from")
+    if feet and key in [str(i) for i in feet["frames"]]:
+        source = {k: v for k, v in clip.items() if k != "feet_from"}
+        ref = prepare_job_frame(download(clip["job"], feet["index"], os.path.join("Logs", "art-cache")), source, cfg, ccfg,
+                                str(feet["index"]))
+        px, rp = im.load(), ref.load()
+        for y in range(max(ccfg["source_ground_row"] - feet["rows"], 0), im.height):
+            for x in range(im.width):
+                c = px[x, y]
+                if not (c[3] > 0 and min(c[:3]) >= 150):
+                    px[x, y] = rp[x, y]
     if clip.get("fill_smear_holes"):  # last, so it also closes what the spark filters cut out of a smear
         im = fill_smear_holes(im)
     return im

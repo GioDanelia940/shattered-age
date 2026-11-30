@@ -15,8 +15,10 @@ namespace ShatteredAge.Player
         /// Version 3 (2026-11-29): the combo's timings matched to the user's frame sheet (concept/sword-combo-frames.png).
         /// Version 6 (2026-11-30): the new combo (chop, rising slash, spin). Version 7 (2026-11-30): the ground moves
         /// (up and crouch attacks with their own numbers). Version 8 (2026-11-30): combo hits 1 and 2 20% faster.
+        /// Version 9 (2026-11-30): the finisher steps further in and reaches further. Version 10 (2026-11-30): the crouch
+        /// attack 20% faster.
         /// </summary>
-        public const int CurrentVersion = 8;
+        public const int CurrentVersion = 10;
 
         /// <summary>A new weapon definition with <paramref name="id"/>'s starting numbers (the caller owns it).</summary>
         public static WeaponDefinition Create(WeaponId id, LayerMask targets, LayerMask bounceOff)
@@ -109,7 +111,8 @@ namespace ShatteredAge.Player
 
         /// <summary>The sword's crouch attack: a low sweep at knee height, she stays down. The clip is sword_crouch.</summary>
         public static ComboHit SwordCrouch() => new ComboHit { name = "low sweep", damage = 1, posture = 1f,
-            startup = 0.1f, active = 0.12f, recovery = 0.22f, offset = new Vector2(1.25f, 0.5f), size = new Vector2(2.3f, 0.9f) };
+            startup = 0.08f, active = 0.096f, recovery = 0.176f, // 20% faster than first set (the user, 2026-11-30)
+            offset = new Vector2(1.25f, 0.5f), size = new Vector2(2.3f, 0.9f) };
 
         /// <summary>
         /// The sword's 3-hit combo (docs/design/weapons.md, the move set sketched in tools/art/attack_sketch.py, the
@@ -125,8 +128,9 @@ namespace ShatteredAge.Player
                 offset = new Vector2(1.4f, 1.1f), size = new Vector2(2f, 2.4f), step = 0.9f },
             new ComboHit { name = "rising slash", damage = 1, posture = 1f, startup = 0.128f, active = 0.16f, recovery = 0.352f,
                 offset = new Vector2(1.3f, 1.3f), size = new Vector2(2.2f, 2.4f), step = 0.7f },
+            // a step in, then a sweep that reaches 3.1 in front (and 1.3 behind): the user, 2026-11-30
             new ComboHit { name = "spinning sweep", damage = 2, posture = 2f, startup = 0.34f, active = 0.24f, recovery = 0.5f,
-                offset = new Vector2(0.5f, 1.05f), size = new Vector2(3.8f, 1.4f), step = 0.4f },
+                offset = new Vector2(0.9f, 1.05f), size = new Vector2(4.4f, 1.6f), step = 0.7f },
         };
 
         /// <summary>
@@ -148,9 +152,9 @@ namespace ShatteredAge.Player
                     Apply(weapon, WeaponId.Sword, targets, bounce); // a new move set: the old swing numbers go too
                 }
             }
-            if (weapon.presetVersion < 8 && weapon.id == WeaponId.Sword)
-                weapon.combo = SwordCombo(); // v3: the combo; v4: half speed, longer lunges; v5: a forward finisher; v6: the new combo; v8: hits 1-2 faster
-            if (weapon.presetVersion < 7) GroundMoves(weapon);
+            if (weapon.presetVersion < 9 && weapon.id == WeaponId.Sword)
+                weapon.combo = SwordCombo(); // v3: the combo; v4: half speed, longer lunges; v5: a forward finisher; v6: the new combo; v8: hits 1-2 faster; v9: the finisher's reach
+            if (weapon.presetVersion < 10) GroundMoves(weapon); // v7: the ground moves; v10: the crouch attack faster
             weapon.presetVersion = CurrentVersion;
             return true;
         }
