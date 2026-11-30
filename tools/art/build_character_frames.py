@@ -726,6 +726,41 @@ def clear_warm_dust(im, ground_row, rows=30):
     return keep_main_body(im, margin=2, small=60)
 
 
+def clear_floor_dust(im, ground_row, rows=26, max_px=600):
+    """
+    Erases the dust the animator kicks up at her feet (pale peach curls and puffs, white specks; the user, 2026-11-30:
+    no sparks or dust at her feet): clumps of dust-coloured pixels (warm and light, or near-white) that lie entirely
+    within `rows` rows of the ground and are smaller than `max_px`. The blade and slash smears reach higher, and her
+    cloak's greys aren't warm, so they stay.
+    """
+    def dusty(c):  # warm and light (her boot highlights reach about (156, 112, 99)), or near-white
+        r, g, b, a = c
+        return a > 0 and ((r >= 165 and g >= 100 and r - b >= 40) or min(r, g, b) >= 200)
+    px = im.load()
+    w, h = im.size
+    removed = set()
+    for blob in blobs_of(im, part=dusty):
+        xs, ys = [x for x, _ in blob], [y for _, y in blob]
+        long_side, short_side = sorted((max(xs) - min(xs) + 1, max(ys) - min(ys) + 1), reverse=True)
+        if long_side > 30 and long_side > 5 * short_side:
+            continue  # long and thin: the blade lying low, not dust
+        if min(ys) >= ground_row - rows and len(blob) <= max_px:
+            removed.update(blob)
+    for x, y in removed:
+        px[x, y] = (0, 0, 0, 0)
+    # the puffs' thin dark outlines: near what was removed, drop pixels a 3x3 opening wouldn't keep (boots are solid)
+    near = {(x + dx, y + dy) for x, y in removed for dx in range(-3, 4) for dy in range(-3, 4)
+            if 0 <= x + dx < w and 0 <= y + dy < h}
+    opaque = lambda x, y: 0 <= x < w and 0 <= y < h and px[x, y][3] > 0
+    core = {(x, y) for x, y in near if opaque(x, y)
+            and all(opaque(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1))}
+    kept = {(x + dx, y + dy) for x, y in core for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+    for x, y in near:
+        if opaque(x, y) and (x, y) not in kept:
+            px[x, y] = (0, 0, 0, 0)
+    return keep_main_body(im, margin=2, small=40)
+
+
 def drop_flat_dust(im, cfg, ground_row):
     """
     Removes a dust puff drawn in flat colours that touch her boots (so the loose-bits filter can't separate it):
@@ -741,7 +776,7 @@ def drop_flat_dust(im, cfg, ground_row):
     return keep_main_body(im, margin=2, small=40)
 
 
-def prepare_job_frame(im, clip, cfg, ccfg):
+def prepare_job_frame(im, clip, cfg, ccfg, index=None):
     """
     A job frame's cleanup, before it's placed: stray pixels, loose bits, effects, drawn lines, floating feet.
     "mirror": true flips it first, for a pose drawn facing the other way from how the game faces her (the wall
@@ -750,6 +785,10 @@ def prepare_job_frame(im, clip, cfg, ccfg):
     if clip.get("mirror"):
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     im = clean(im)
+    # "erase_boxes": {"<index of the clip's job>": [[x0, y0, x1, y1], ...]}: hand-placed boxes (source pixels, end
+    # exclusive) erased on that frame, for what no filter can tell from her (dust the colour of her boots)
+    for box in clip.get("erase_boxes", {}).get(str(index), []) if index is not None else []:
+        im.paste((0, 0, 0, 0), tuple(box))
     if clip.get("warm_smear"):  # an orange smear, recoloured like the other hits' (before the spark filters see it)
         im = warm_smear(im)
     if "erase_columns" in clip:  # a solid wall the animator drew: trim it, and set the wall line at the new edge
@@ -765,6 +804,8 @@ def prepare_job_frame(im, clip, cfg, ccfg):
         im = drop_effects(im, ccfg["source_ground_row"], dust_band=clip.get("dust_band", 24))
     if clip.get("warm_smear"):
         im = clear_warm_dust(im, ccfg["source_ground_row"], clip.get("warm_dust_rows", 30))
+    if "floor_dust" in clip:  # {"rows": n, "max_px": n}: dust and specks at her feet (see clear_floor_dust)
+        im = clear_floor_dust(im, ccfg["source_ground_row"], **clip["floor_dust"])
     if clip.get("sparks_anywhere"):
         im = drop_sparks_anywhere(im)
     if clip.get("drop_blood"):
@@ -960,7 +1001,7 @@ def main():
                 continue
             # A frame is an index into the clip's job, or {"job": ..., "index": ...} to borrow one from another job.
             job, index = (ref["job"], ref["index"]) if isinstance(ref, dict) else (clip["job"], ref)
-            im = prepare_job_frame(download(job, index, cache), clip, cfg, ccfg)
+            im = prepare_job_frame(download(job, index, cache), clip, cfg, ccfg, index if job == clip["job"] else None)
             im = place(im, ccfg, fixed) if fixed is not None else anchor(im, ccfg)
             if "dust_behind" in clip:
                 im = clear_dust_behind(im, clip["dust_behind"])

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Sword
   description: 'A three-hit combo with weight, and a blade made for parrying: a wider perfect-block window.'
   animationPrefix: sword
-  presetVersion: 6
+  presetVersion: 7
   combo:
   - name: lunging chop
     damage: 1
@@ -51,6 +51,28 @@ MonoBehaviour:
   comboGraceSeconds: 0.25
   rootWhileSwinging: 1
   lungeStopGap: 0.3
+  groundUp:
+    name: fan over her head
+    damage: 1
+    posture: 1
+    startup: 0.16
+    active: 0.18
+    recovery: 0.28
+    offset: {x: 0, y: 1.75}
+    size: {x: 2.8, y: 1.7}
+    step: 0
+    lungeFrom: 0.4
+  crouch:
+    name: low sweep
+    damage: 1
+    posture: 1
+    startup: 0.1
+    active: 0.12
+    recovery: 0.22
+    offset: {x: 1.25, y: 0.5}
+    size: {x: 2.3, y: 0.9}
+    step: 0
+    lungeFrom: 0.4
   damage: 1
   posture: 1
   targetLayers:

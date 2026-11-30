@@ -16,11 +16,33 @@ MonoBehaviour:
   displayName: Spear
   description: Long, narrow thrusts. A downward thrust bounces off enemies, shots and spikes.
   animationPrefix: sword
-  presetVersion: 6
+  presetVersion: 7
   combo: []
   comboGraceSeconds: 0.25
   rootWhileSwinging: 1
   lungeStopGap: 0.3
+  groundUp:
+    name: up
+    damage: 1
+    posture: 1
+    startup: 0.07
+    active: 0.1
+    recovery: 0.18
+    offset: {x: 0, y: 2.9}
+    size: {x: 0.6, y: 2.6}
+    step: 0
+    lungeFrom: 0.4
+  crouch:
+    name: crouch
+    damage: 1
+    posture: 1
+    startup: 0.07
+    active: 0.1
+    recovery: 0.18
+    offset: {x: 1.65, y: 0.5}
+    size: {x: 2.7, y: 0.9}
+    step: 0
+    lungeFrom: 0.4
   damage: 1
   posture: 1
   targetLayers:

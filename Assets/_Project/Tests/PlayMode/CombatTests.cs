@@ -92,7 +92,7 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
-        public IEnumerator HoldingDown_AttacksDown_OnlyInTheAir()
+        public IEnumerator HoldingDown_IsTheCrouchAttackOnTheGround_AndTheDownAttackInTheAir()
         {
             CreateGround(-20f, 20f);
             TestPlayer player = CreatePlayer(new Vector2(0f, 0.02f));
@@ -101,8 +101,8 @@ namespace ShatteredAge.Tests
             player.Controller.MoveInput = Vector2.down;
             player.Combat.PressAttack();
             yield return new WaitForFixedUpdate();
-            Assert.That(player.Combat.CurrentDirection, Is.EqualTo(AttackDirection.Forward), "on the ground it is a normal attack");
-            yield return WaitSeconds(attack.TotalDuration + 0.05f);
+            Assert.That(player.Combat.CurrentDirection, Is.EqualTo(AttackDirection.Crouch), "on the ground it is the crouch attack");
+            yield return WaitSeconds(attack.crouch.Duration + 0.05f);
 
             player.Controller.JumpHeld = true;
             player.Controller.PressJump();

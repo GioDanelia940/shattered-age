@@ -13,9 +13,10 @@ namespace ShatteredAge.Player
         /// Bumped when the starting numbers change in a way existing assets must pick up. Version 2 (2026-11-29): the
         /// sword's 3-hit combo and new identity (no shield), rooting while swinging, no push back on hits, posture.
         /// Version 3 (2026-11-29): the combo's timings matched to the user's frame sheet (concept/sword-combo-frames.png).
-        /// Version 6 (2026-11-30): the new combo (chop, rising slash, spin).
+        /// Version 6 (2026-11-30): the new combo (chop, rising slash, spin). Version 7 (2026-11-30): the ground moves
+        /// (up and crouch attacks with their own numbers).
         /// </summary>
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         /// <summary>A new weapon definition with <paramref name="id"/>'s starting numbers (the caller owns it).</summary>
         public static WeaponDefinition Create(WeaponId id, LayerMask targets, LayerMask bounceOff)
@@ -79,7 +80,36 @@ namespace ShatteredAge.Player
                     weapon.combo = SwordCombo();
                     break;
             }
+            GroundMoves(weapon);
         }
+
+        /// <summary>The ground moves (up, crouch): the sword's own; the other weapons' come from their single swing.</summary>
+        static void GroundMoves(WeaponDefinition w)
+        {
+            if (w.id == WeaponId.Sword)
+            {
+                w.groundUp = SwordGroundUp();
+                w.crouch = SwordCrouch();
+                return;
+            }
+            w.groundUp = new ComboHit { name = "up", damage = w.damage, posture = w.posture, startup = w.startup,
+                active = w.active, recovery = w.recovery, offset = w.upOffset, size = w.upSize };
+            w.crouch = new ComboHit { name = "crouch", damage = w.damage, posture = w.posture, startup = w.startup,
+                active = w.active, recovery = w.recovery, offset = new Vector2(w.forwardOffset.x, 0.5f),
+                size = new Vector2(w.forwardSize.x, 0.9f) };
+        }
+
+        /// <summary>
+        /// The sword's up attack on the ground (docs/design/weapons.md): she faces the camera, legs wide, and the sword
+        /// sweeps a fan over her head from her right to her left; the hit area covers above her on both sides. The clip
+        /// (sword_up) follows these times (tools/art/hero.json).
+        /// </summary>
+        public static ComboHit SwordGroundUp() => new ComboHit { name = "fan over her head", damage = 1, posture = 1f,
+            startup = 0.16f, active = 0.18f, recovery = 0.28f, offset = new Vector2(0f, 1.75f), size = new Vector2(2.8f, 1.7f) };
+
+        /// <summary>The sword's crouch attack: a low sweep at knee height, she stays down. The clip is sword_crouch.</summary>
+        public static ComboHit SwordCrouch() => new ComboHit { name = "low sweep", damage = 1, posture = 1f,
+            startup = 0.1f, active = 0.12f, recovery = 0.22f, offset = new Vector2(1.25f, 0.5f), size = new Vector2(2.3f, 0.9f) };
 
         /// <summary>
         /// The sword's 3-hit combo (docs/design/weapons.md, the move set sketched in tools/art/attack_sketch.py, the
@@ -119,6 +149,7 @@ namespace ShatteredAge.Player
             }
             if (weapon.presetVersion < 6 && weapon.id == WeaponId.Sword)
                 weapon.combo = SwordCombo(); // v3: the combo; v4: half speed, longer lunges; v5: a forward finisher; v6: the new combo
+            if (weapon.presetVersion < 7) GroundMoves(weapon);
             weapon.presetVersion = CurrentVersion;
             return true;
         }

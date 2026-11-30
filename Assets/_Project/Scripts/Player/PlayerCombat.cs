@@ -5,13 +5,17 @@ using UnityEngine;
 
 namespace ShatteredAge.Player
 {
-    public enum AttackDirection { Forward, Up, Down }
+    /// <summary>Which swing: forward, up, down (in the air), or the crouch attack (Down on the ground).</summary>
+    public enum AttackDirection { Forward, Up, Down, Crouch }
 
     /// <summary>
     /// Melee attack with the equipped <see cref="WeaponDefinition"/> (D13): startup, active (hitbox out), recovery.
-    /// Aims up when Up is held, down when Down is held in the air, otherwise forward. Each swing hits each target at
-    /// most once. On the ground the forward attack is the weapon's combo (<see cref="WeaponDefinition.combo"/>): a
-    /// press during a hit, or within <c>comboGraceSeconds</c> after it, chains to the next (<see cref="ComboStep"/>).
+    /// Aims up when Up is held, down when Down is held in the air, otherwise forward; Down on the ground is the crouch
+    /// attack. Each swing hits each target at most once. On the ground the forward attack is the weapon's combo
+    /// (<see cref="WeaponDefinition.combo"/>): a press during a hit, or within <c>comboGraceSeconds</c> after it,
+    /// chains to the next (<see cref="ComboStep"/>). The up and crouch attacks on the ground are the weapon's ground
+    /// moves (<see cref="WeaponDefinition.groundUp"/>, <see cref="WeaponDefinition.crouch"/>), each with its own
+    /// timing, hit area and damage; the other swings use the weapon's single-swing numbers.
     /// On the ground a weapon that roots her stops her walking and turning while swinging; only a hit's own step
     /// moves her. Landed hits fill the target's <see cref="Posture"/>. A dash can cut a recovery short
     /// (<see cref="InRecovery"/>, <see cref="Cancel"/>). Charged attack: keep holding Attack (<see cref="AttackHeld"/>)
@@ -94,6 +98,7 @@ namespace ShatteredAge.Player
         bool travelling;      // a dash-strike or lunge is carrying the player (a movement override)
         bool bouncedThisSwing;
         ComboHit comboHit;    // the combo hit being swung, or null
+        ComboHit move;        // whose numbers this swing uses: a combo hit or a ground move; null = the single swing
         int nextComboIndex;
         float comboGraceTimer;
         bool rooted;          // this swing roots her (started on the ground with a rooting weapon)
@@ -133,6 +138,7 @@ namespace ShatteredAge.Player
             bufferTimer = 0f;
             pressedSinceLastStep = false;
             comboHit = null;
+            move = null;
             ComboStep = 0;
             nextComboIndex = 0;
             comboGraceTimer = 0f;
@@ -191,13 +197,13 @@ namespace ShatteredAge.Player
         void HoldInPlace()
         {
             float speed = 0f;
-            if (comboHit != null && comboHit.step > 0f)
+            if (move != null && move.step > 0f)
             {
-                float from = comboHit.startup * comboHit.lungeFrom;
-                float window = Mathf.Max(0.01f, comboHit.startup + comboHit.active - from);
+                float from = move.startup * move.lungeFrom;
+                float window = Mathf.Max(0.01f, move.startup + move.active - from);
                 float t = (hitElapsed - from) / window;
                 if (t >= 0f && t < 1f && !EnemyAhead())
-                    speed = 2f * comboHit.step / window * (1f - t); // a linear ease-out covering the step
+                    speed = 2f * move.step / window * (1f - t); // a linear ease-out covering the step
             }
             controller.ApplyRecoil(swingFacing * speed, Time.fixedDeltaTime * 1.5f);
         }
@@ -262,6 +268,7 @@ namespace ShatteredAge.Player
             CurrentDirection = AttackDirection.Forward;
             IsHeavy = true;
             comboHit = null;
+            move = null;
             ComboStep = 0;
             nextComboIndex = 0;
             rooted = settings.rootWhileSwinging && controller.IsGrounded && !settings.ChargedAttackTravels;
@@ -286,27 +293,35 @@ namespace ShatteredAge.Player
             hitThisSwing.Clear();
             bouncedThisSwing = false;
             rooted = settings.rootWhileSwinging && controller.IsGrounded;
-            PickComboHit();
+            PickMove();
             phase = Phase.Startup;
-            phaseTimer = comboHit != null ? comboHit.startup : settings.startup;
+            phaseTimer = move != null ? move.startup : settings.startup;
             AdvancePhases(); // handles a startup of 0
             AttackStarted?.Invoke(CurrentDirection);
         }
 
-        /// <summary>The forward attack on the ground plays the weapon's combo (a queued press continues it); anything else ends it.</summary>
-        void PickComboHit()
+        /// <summary>
+        /// The forward attack on the ground plays the weapon's combo (a queued press continues it); anything else ends
+        /// it. The up and crouch attacks on the ground use the weapon's ground moves; the rest, the single swing.
+        /// </summary>
+        void PickMove()
         {
-            bool combo = CurrentDirection == AttackDirection.Forward && controller.IsGrounded && settings.combo != null
+            bool grounded = controller.IsGrounded;
+            bool combo = CurrentDirection == AttackDirection.Forward && grounded && settings.combo != null
                          && settings.combo.Length > 0;
             if (!combo)
             {
                 comboHit = null;
                 ComboStep = 0;
                 nextComboIndex = 0;
+                move = CurrentDirection == AttackDirection.Crouch ? settings.crouch
+                     : CurrentDirection == AttackDirection.Up && grounded ? settings.groundUp
+                     : null;
                 return;
             }
             int index = Mathf.Clamp(nextComboIndex, 0, settings.combo.Length - 1);
             comboHit = settings.combo[index];
+            move = comboHit;
             ComboStep = index + 1;
             nextComboIndex = (index + 1) % settings.combo.Length;
         }
@@ -319,12 +334,12 @@ namespace ShatteredAge.Player
                 {
                     case Phase.Startup:
                         phase = Phase.Active;
-                        phaseTimer += IsHeavy ? settings.heavyActive : comboHit != null ? comboHit.active : settings.active;
+                        phaseTimer += IsHeavy ? settings.heavyActive : move != null ? move.active : settings.active;
                         if (IsHeavy) StartTravel();
                         break;
                     case Phase.Active:
                         phase = Phase.Recovery;
-                        phaseTimer += IsHeavy ? settings.heavyRecovery : comboHit != null ? comboHit.recovery : settings.recovery;
+                        phaseTimer += IsHeavy ? settings.heavyRecovery : move != null ? move.recovery : settings.recovery;
                         EndTravel();
                         break;
                     default:
@@ -356,7 +371,7 @@ namespace ShatteredAge.Player
         {
             float y = controller.MoveInput.y;
             if (y >= settings.aimThreshold) return AttackDirection.Up;
-            if (y <= -settings.aimThreshold && !controller.IsGrounded) return AttackDirection.Down;
+            if (y <= -settings.aimThreshold) return controller.IsGrounded ? AttackDirection.Crouch : AttackDirection.Down;
             return AttackDirection.Forward;
         }
 
@@ -365,16 +380,16 @@ namespace ShatteredAge.Player
             switch (CurrentDirection)
             {
                 case AttackDirection.Up:
-                    offset = settings.upOffset;
-                    size = settings.upSize;
+                    offset = move != null ? move.offset : settings.upOffset;
+                    size = move != null ? move.size : settings.upSize;
                     break;
                 case AttackDirection.Down:
                     offset = settings.downOffset;
                     size = settings.downSize;
                     break;
-                default:
-                    offset = comboHit != null ? comboHit.offset : settings.forwardOffset;
-                    size = comboHit != null ? comboHit.size : settings.forwardSize;
+                default: // forward, or the crouch attack (always a ground move)
+                    offset = move != null ? move.offset : settings.forwardOffset;
+                    size = move != null ? move.size : settings.forwardSize;
                     if (IsHeavy)
                     {
                         // Longer reach: the box grows forward from the same near edge. Taller: it grows both ways.
@@ -399,7 +414,7 @@ namespace ShatteredAge.Player
             {
                 Health target = CombatQueries.FindHealth(overlaps[i]);
                 if (target == null || target == ownHealth || !hitThisSwing.Add(target)) continue;
-                int damage = IsHeavy ? settings.heavyDamage : comboHit != null ? comboHit.damage : settings.damage;
+                int damage = IsHeavy ? settings.heavyDamage : move != null ? move.damage : settings.damage;
                 HitTags tags = IsHeavy || settings.allHitsHeavy ? HitTags.Heavy : HitTags.None;
                 if (CurrentDirection == AttackDirection.Down) tags |= HitTags.FromAbove;
                 HitOutcome outcome = target.TakeHit(new DamageInfo(damage, body.position, gameObject, false, tags));
@@ -417,7 +432,7 @@ namespace ShatteredAge.Player
 
                 HitLanded?.Invoke(target);
                 if (target.TryGetComponent(out Posture posture))
-                    posture.Add(IsHeavy ? settings.heavyPosture : comboHit != null ? comboHit.posture : settings.posture, gameObject);
+                    posture.Add(IsHeavy ? settings.heavyPosture : move != null ? move.posture : settings.posture, gameObject);
                 if (CurrentDirection == AttackDirection.Forward && settings.forwardHitRecoil > 0f && !travelling)
                     controller.ApplyRecoil(-swingFacing * settings.forwardHitRecoil, settings.recoilSeconds);
             }

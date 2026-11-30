@@ -14,7 +14,7 @@ namespace ShatteredAge.Player
         LungeThrust,
     }
 
-    /// <summary>One hit of a weapon's ground combo (docs/design/weapons.md).</summary>
+    /// <summary>One hit of a weapon's ground combo, or one of its ground moves (up, crouch) (docs/design/weapons.md).</summary>
     [System.Serializable]
     public sealed class ComboHit
     {
@@ -73,6 +73,13 @@ namespace ShatteredAge.Player
                  "doesn't run into or through it.")]
         [Min(0f)] public float lungeStopGap = 0.3f;
 
+        [Header("Ground moves (their own timing, hit area and damage)")]
+        [Tooltip("Up + Attack on the ground (the sword: a fan over her head). In the air, Up + Attack is the single " +
+                 "swing with the up hit area below.")]
+        public ComboHit groundUp = new ComboHit { name = "up", offset = new Vector2(0f, 2.45f), size = new Vector2(1.3f, 1.4f) };
+        [Tooltip("Attack while crouching (Down held on the ground): a low sweep in front of her.")]
+        public ComboHit crouch = new ComboHit { name = "crouch", offset = new Vector2(1.05f, 0.5f), size = new Vector2(1.6f, 0.9f) };
+
         [Header("Damage")]
         [Min(1)] public int damage = 1;
         [Tooltip("Posture a single swing deals (Posture).")]
@@ -95,7 +102,7 @@ namespace ShatteredAge.Player
         public Vector2 forwardSize = new Vector2(1.6f, 1.1f);
         public Vector2 upOffset = new Vector2(0f, 2.45f);
         public Vector2 upSize = new Vector2(1.3f, 1.4f);
-        [Tooltip("Down attacks only happen in the air.")]
+        [Tooltip("Down attacks only happen in the air (on the ground, Down + Attack is the crouch attack).")]
         public Vector2 downOffset = new Vector2(0f, -0.55f);
         public Vector2 downSize = new Vector2(1.3f, 1.3f);
 

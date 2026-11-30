@@ -11,8 +11,8 @@ namespace ShatteredAge.Player
     /// missing state falls back to a close one (wall_slide to fall, run_start and sprint to run, and so on).
     ///
     /// Attacks play the equipped weapon's clips: its <see cref="WeaponDefinition.animationPrefix"/> plus _combo1,
-    /// _combo2, _combo3 (the ground combo's hits), _forward (a single forward swing, in the air), _up, _down, _heavy (a
-    /// charged release) or _charge (holding a charge), such as sword_combo1. A missing combo clip shows _forward; a
+    /// _combo2, _combo3 (the ground combo's hits), _forward (a single forward swing, in the air), _up, _down, _crouch
+    /// (the crouch attack), _heavy (a charged release) or _charge (holding a charge), such as sword_combo1. A missing combo clip shows _forward; a
     /// weapon without its own clips shows the sword's. Each new swing restarts its clip.
     /// </summary>
     [RequireComponent(typeof(PlayerController2D))]
@@ -22,14 +22,14 @@ namespace ShatteredAge.Player
         public enum State
         {
             Idle, RunStart, Run, JumpRise, Fall, Land, Dash, Hurt, Death, Heal, WallSlide, Sprint, Walk, Crouch, LookUp, Slide, Crawl,
-            AttackForward, AttackUp, AttackDown, AttackHeavy, Charge, Combo1, Combo2, Combo3,
+            AttackForward, AttackUp, AttackDown, AttackHeavy, Charge, Combo1, Combo2, Combo3, AttackCrouch,
         }
 
         static readonly string[] StateNames =
         {
             "idle", "run_start", "run", "jump_rise", "fall", "land", "dash", "hurt", "death", "heal", "wall_slide", "sprint", "walk",
             "crouch", "look_up", "slide", "crawl",
-            "forward", "up", "down", "heavy", "charge", "combo1", "combo2", "combo3",
+            "forward", "up", "down", "heavy", "charge", "combo1", "combo2", "combo3", "crouch",
         };
 
         /// <summary>The prefix of the clips every weapon falls back to.</summary>
@@ -166,6 +166,7 @@ namespace ShatteredAge.Player
                 {
                     AttackDirection.Up => State.AttackUp,
                     AttackDirection.Down => State.AttackDown,
+                    AttackDirection.Crouch => State.AttackCrouch,
                     _ => State.AttackForward,
                 };
             }
@@ -273,6 +274,7 @@ namespace ShatteredAge.Player
             State.Combo1 => State.AttackForward,
             State.Combo2 => State.AttackForward,
             State.Combo3 => State.AttackForward,
+            State.AttackCrouch => State.AttackForward,
             _ => State.Idle,
         };
     }
