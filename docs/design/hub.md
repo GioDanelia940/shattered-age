@@ -1,5 +1,7 @@
 # The hub (testing ground)
 
+*2026-11-30: the user's new direction, the Last Hearth, is below. The pixel-art hub described next (stages 1 and 2) is legacy.*
+
 **Status:** decided by the user on 2026-11-28 for the testing hub. The world's setting is still with the team, so this is a stand-in, like the hero.
 - **Stage 1, built 2026-11-28:** the systems (jump-through floors, walk-in buildings, NPC greetings) and a graybox hub with the four animated NPCs.
 - **Stage 2, built 2026-11-28:** the environment art (`art-direction.md`, Scenery):
@@ -10,6 +12,86 @@
   - a far view behind the town: a calm valley at golden hour (snowy peaks, a river, an old aqueduct far off), so the hub feels safe and warm. The first try, a desert of ruined towers, felt like a late-game area; the user wants it kept for one (`Background/Ruins_Far.png`);
   - a prompt over whatever you can use ("E  Enter: Movement wing", "E  Talk", "E  Rest"), because the doors gave no sign that Interact opens them.
 - **Still placeholder:** the dark-wood hatch tiles, middle background layers, and lights (torches, the forge, the shrine's glow).
+
+## Direction: the Last Hearth (2026-11-30, the user's notes; working name, nothing locked)
+
+**What it is:** an old, partly ruined settlement built in the remains of a much greater civilization.
+- People live in abandoned buildings, have repaired broken bridges, and have put up wooden shelters among monumental stone ruins.
+- Outside, the world is slowly turning to porcelain. Inside, people are still trying to live.
+
+**Not miserable:** the contrast between warmth and desolation matters.
+- Candlelight, cooking fires and plants.
+- People mending clothes, merchants, and eventually children playing.
+- Small signs that ordinary life goes on.
+
+**It changes over the game, and not only for the better:**
+- It starts as a small refuge. Survivors Ren meets may settle there.
+- Some people arrive, others leave, some become infected.
+- Relationships develop without her; the city should feel like it exists even when she isn't there.
+
+**Its emotional purpose (the most important part):**
+- Ren spends the game witnessing suffering, destruction, and civilizations that failed to overcome mortality. The hub reminds her, and the player, why ordinary human life is worth protecting.
+- Its people are ordinary: a blacksmith complaining about his tools, someone growing flowers, two people arguing over nothing, someone making dinner. Not everyone needs a tragic backstory or a monologue.
+- As she becomes more porcelain, the city stays familiar but she slowly becomes a stranger in it.
+
+**Visual direction:**
+- Ancient stone architecture with enormous arches and aqueducts, and modest wooden structures built among the monumental ruins.
+- Warm amber lanterns against cold, desaturated surroundings; deep red foliage with occasional green.
+- Several parallax background layers that suggest a much larger city, and one recognizable landmark visible from different parts of the hub.
+- The giant porcelain face from the Threshold City concept (below) is an interesting landmark, but experimental, not established lore.
+
+**The areas:**
+
+| Area | First purpose (testing) | Later purpose |
+|---|---|---|
+| Training courtyard | combat and movement testing | training NPC |
+| Forge | weapon testing | blacksmith and upgrades |
+| Sanctuary | healing and respawn testing | rest and character progression |
+| Market | NPC interaction testing | merchants and survivors |
+| Outskirts | platforming and enemy testing | connections to other regions |
+
+**First build:** one beautiful, expandable street and courtyard, not a whole city.
+
+### Proposed first slice (Claude, 2026-11-30, for the user to change)
+
+One room about 100 units wide (about four screens), read left to right. Reach numbers are today's: run 7.2 units/s, a full jump about 4.8 across and 3 high, the slide fits under 1-unit gaps.
+
+```
+ x:   0 ......... 14 ............... 34 .......................... 62 ......... 74 ................... 100
+      OUTSKIRTS   | SANCTUARY        | MARKET STREET               | FORGE      | TRAINING COURTYARD
+      broken      | shrine in a      | stalls under a great        | open       | walled yard, dummies,
+      bridge, gaps| ruined chapel    | aqueduct arch; NPCs         | workshop,  | enemy test spawns;
+      (exit later)| arch (rest,      | (merchant, the arguing      | anvil glow | landmark seen behind
+                  | respawn)         | pair, someone cooking)      |            |
+      low rubble gap to slide under    raised aqueduct walkway (look up, jumps)   one-way ledges for drops
+```
+
+- **One continuous street at ground level,** so the whole loop is a run end to end. Height is added with:
+  - a raised walkway along the aqueduct (reached with jumps; look up shows it);
+  - one-way ledges;
+  - a low rubble gap at the outskirts (the slide).
+- **Each area tests its systems now:**
+  - the sanctuary is the rest point and the respawn;
+  - the forge is where weapons are swapped (the rest menu, for now);
+  - the market holds the talking NPCs;
+  - the courtyard holds the dummies and test enemies;
+  - the outskirts have gaps and hazards.
+- **Room to grow:** every area has space on both sides, and a back wall that can open later (new streets, doors and floors as survivors settle), so the city grows without rebuilding the street.
+- **Art (ChatGPT stills, cut out by the pipeline):**
+  - **Far layer:** sky, the distant city, and the landmark.
+  - **Mid layer:** ruins and aqueduct arches.
+  - **Building facades:** one image each, on a flat colour for keying (sanctuary, market stalls, forge, courtyard wall).
+  - **Ground and props:** a tileable street strip, plus props (lanterns, plants, crates, banners).
+  - **One rule for all of it:** a straight side view. The concept painting's three-quarter perspective won't line up as parallax layers.
+- **People:** each NPC is designed in ChatGPT as one still, then animated with PixelLab from it, the way Ren is.
+- **Open, blocking the art: the camera.** Nothing built yet; the user asked to write it down first (2026-11-30). Two separate choices:
+  - **Sharpness:**
+    - today's pixel-perfect camera (D17) renders at 1280×720, so Ren gets about 96 px of detail even on a 1080p screen, from a 222 px drawing, and painted backgrounds lose most of theirs;
+    - a camera that renders at screen resolution keeps both sharp;
+    - changing it supersedes part of D17.
+  - **Size (zoom):** the view is 15 units tall and she is 2, so she fills about 13% of the screen height. The user asked whether she's too small.
+    - A 12-unit view makes her about a sixth of the screen (about 180 px at 1080p), closer to what Blasphemous and Tevi seem to use; Hollow Knight frames its hero smaller (by eye, not measured).
+    - The cost: less of the level on screen, so less warning of enemies and drops. Her reach (3 up, 4.8 across) still fits comfortably.
 
 ## Concept: the Threshold City (2026-11-30, the user's ChatGPT concept, pending the team)
 

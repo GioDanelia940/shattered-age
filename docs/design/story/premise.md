@@ -17,6 +17,30 @@
 - The main splash art is a porcelain creature, beautiful and unsettling at once.
 - Not roots: the first idea, but Blasphemous already uses that imagery.
 
+**Its names: one per belief** (the user's table, 2026-11-30, pending the team). "Porcelain disease" and "porcelainification" were rejected as clumsy; the material doesn't have to be named, or be exactly porcelain. "The Fairing" was tried and dropped: "fair" also means just ("it's not fair").
+
+| Name | Who uses it | Their interpretation | Area it fits (Claude's proposal) |
+|---|---|---|---|
+| **Sinter** | pragmatic communities, craftsmen, physicians | an unnatural consolidation and hardening of living tissue | the Last Hearth (the hub) |
+| **Burnish** | civilizations that first embraced the transformation | humanity being refined, perfected, freed from its imperfections | the Cradle of Origins |
+| **Grace** | religious communities | a divine blessing, transcendence beyond mortal existence | the Monastery of Acceptance |
+| **Stilling** | communities that witnessed its terminal consequences | the end of life without the release of death | the Drowned Garden, or the City of Preservation |
+| **Vitrification** | scholars, and civilizations that studied it | the conversion of organic life into an unfamiliar, glasslike state | the hub's Archivum, records, the wanderer |
+
+- **The home name is Sinter.**
+  - The hub's people say it ("she's sintering", "he sintered last winter", "the sintered"), so the player hears it most.
+  - The HUD and the codex use it, and the codex lists the others as other names.
+  - Sintering is fine powder fused solid by heat: the dust settles in you and fuses you solid.
+  - It sounds close to "sinner", which suits anyone who thinks it's a punishment. The game says it isn't (below).
+- **The others appear in their own areas,** in their people's speech, texts and the wanderer's introductions. He can point out once that everyone names it after what they believe.
+- **The game never says one name is right:** every philosophy is a construct.
+- **Word forms:**
+  - Vitrification is the noun; *vitrify* is the verb, *the vitrified* the people.
+  - Vitrification is also how living cells are preserved unchanged in real life, and porcelain is vitrified clay.
+  - In Japanese: ガラス化.
+- **Stilling echoes the fourth stage, the Still.** Those who saw the end named the whole disease after it. Keep the two distinct in dialogue.
+- **Unchanged:** the miasma stays the word for the white dust that carries it. The stage names (the Pale, the Fracture, the Emptying, the Still) and the heroine's last stage (the Effigy) stay as they are.
+
 **The heroine** (the hero already in the game):
 - she lives in a village;
 - she sees the suffering around her, with people falling sick and worse;
@@ -449,7 +473,7 @@ What sets ours apart, and should stay strong:
 9. **The endings:** whether the martyr ending stays, and how the true ending is reached (all the flashbacks, a final choice, or both).
 10. **What she lost:** the heart of her past, which the flashbacks reveal. Who or what, and how.
 11. **The heroine:**
-    - her name;
+    - her name (the user's notes call her Ren since 2026-11-30, a working name);
     - whether her personality from the first story carries over (tomboyish, introverted, a tsundere);
     - who in the village she loves.
 12. **Names:** her village.

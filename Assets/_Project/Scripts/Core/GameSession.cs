@@ -35,6 +35,16 @@ namespace ShatteredAge.Core
         [SerializeField] EventChannel rested;
         [Tooltip("Weapon choices (the rest menu). The session equips the chosen weapon if the player owns it.")]
         [SerializeField] WeaponChannel weaponChosen;
+        [Tooltip("Development: start with every ability unlocked, for testing. Turn it off for the real game, where " +
+                 "abilities are found in the world. The debug menu can still switch single abilities off.")]
+        [SerializeField] bool startWithAllAbilities;
+
+        /// <summary>Development: whether a new session starts with every ability unlocked.</summary>
+        public bool StartWithAllAbilities
+        {
+            get => startWithAllAbilities;
+            set => startWithAllAbilities = value;
+        }
 
         public static GameSession Current { get; private set; }
 
@@ -168,6 +178,8 @@ namespace ShatteredAge.Core
                 Debug.LogWarning($"{name}: a second GameSession replaced the one on {Current.name}.", this);
             Current = this;
             Respawn = defaultRespawn;
+            if (startWithAllAbilities)
+                foreach (AbilityId ability in System.Enum.GetValues(typeof(AbilityId))) abilities.Add(ability);
         }
 
         void OnDestroy()

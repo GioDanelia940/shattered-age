@@ -189,7 +189,7 @@ D1–D5, D10 and D11 record how the code already works (as of 2026-11-21). D6–
 **Consequences:** All frames of a clip share one canvas size and a pivot at the feet, so frames don't jitter. Timings live in the settings assets, and clips are retimed to match them. Combat feel can be tuned without new art.
 
 ## D17. Pixel art at 1280×720 native, 48 px per unit, a 96 px hero (supersedes D15)
-**Status:** Built 2026-11-28 for the testing hub, at the user's go-ahead (the user picked it after seeing hero tests at 40, 61 and 92 px). Still open to the team's art-direction discussion.
+**Status:** Camera and resolution superseded by D20 (2026-11-30); the 2-unit hero stands. Built 2026-11-28 for the testing hub, at the user's go-ahead (the user picked it after seeing hero tests at 40, 61 and 92 px). Still open to the team's art-direction discussion.
 
 **Context:** At 48 px the hero lacked the detail the references set as the bar. The 92 px test read well. The hero has to stay 2 units tall, because physics, movement settings and level sizes all assume it.
 
@@ -207,7 +207,7 @@ D1–D5, D10 and D11 record how the code already works (as of 2026-11-21). D6–
 - The 128 px-per-unit placeholders keep working until they're replaced. The camera's orthographic size changes from 7 to 7.5.
 
 ## D18. Two art styles that players switch between in the settings
-**Status:** Proposed 2026-11-29. The user decided that both styles ship and players can switch. How it works is Claude's proposal. Build it when the first hand-drawn asset arrives, not before.
+**Status:** Superseded by D19 (2026-11-30). Was proposed 2026-11-29. The user decided that both styles ship and players can switch. How it works is Claude's proposal. Build it when the first hand-drawn asset arrives, not before.
 
 **Context:** The whole game is built in PixelLab pixel art. Then every asset is redrawn as hand-drawn sprites with GPT Image (`docs/design/art-direction.md`). Both sets ship, and players switch between them in the settings. Gameplay must be identical in both.
 
@@ -231,6 +231,48 @@ D1–D5, D10 and D11 record how the code already works (as of 2026-11-21). D6–
 - Every art asset is made twice. A change after the redraw costs double, so assets get settled in pixel art first.
 - Until the hand-drawn set exists, the pixel set is the only library. Nothing changes for players.
 - Memory doubles if both sets stay loaded. Load only the active set (Addressables) once that matters, and apply a switch on the next room load if swapping live is too costly.
+
+## D19. One art style: designed in ChatGPT, animated by PixelLab (supersedes D18)
+**Status:** Accepted 2026-11-30 (the user's decision)
+
+**Context:** The plan in D18 was a pixel-art game from PixelLab, redrawn hand-drawn at the end, with both styles shipping. In practice PixelLab's own drawings read childish, and ChatGPT's animation redraws every frame so characters drift. What worked: ChatGPT draws one approved still per character, and PixelLab's animator makes every clip from it. The hero's whole movement set was made that way and holds her identity.
+
+**Decision:**
+- **One style ships.** There's no second set and no style switch, so no Sprite Library swap and no twin assets.
+- **ChatGPT is for stills:** concepts, character designs, scenery, portraits. It is never asked for frame sequences.
+- **PixelLab is for motion:** its animator runs from an approved ChatGPT drawing (cut out and scaled to its 256 px canvas), or from key frames of earlier jobs.
+- **The pixelated look that comes out is accepted:** the user likes it.
+- **Legacy:** what PixelLab drew on its own (the old hero frames, the pixel hub and yard, the dummy, enemy art) gets replaced.
+
+**Consequences:**
+- Each character's base drawing is the single source of its clips. Changing a design means regenerating its clips, so lock designs before making many.
+- Import rules stay per art type: `HandDrawnArtImporter` for the new art, `PixelArtImporter` for the legacy sets until they're gone.
+- The camera (D17) was built for 48 px-per-unit pixel art. Whether it stays pixel-perfect, and how far it zooms, is open: the user finds Ren too small and losing detail.
+
+## D20. The camera renders at the screen's resolution and shows 10 units of height (supersedes D17's camera)
+**Status:** Accepted 2026-11-30 (the user picked it from a side-by-side test at 1080p)
+
+**Context:** Under D17's pixel-perfect camera (1280×720, 48 px per unit, 15 units of view), Ren showed about 96 px tall and lost most of her detail. Her clips are drawn about 222 px tall (D19). The user found her too small. A test compared four setups at 1080p:
+- the old camera;
+- the pixel-perfect camera zoomed to 12 units: bigger, but the same 96 px of detail blown up;
+- screen resolution at 12 units;
+- screen resolution at 10 units.
+
+**Decision:**
+- **No Pixel Perfect Camera** and no Cinemachine pixel-perfect extension. The game renders at the screen's own resolution.
+- **The view is 10 units tall** (orthographic size 5; `TestingGroundBuilder.ViewHeight`). On a 1080p screen that's 108 px per unit, so Ren (2 units) shows about 216 px tall, close to her drawn size.
+- **Framing is unchanged:** the composer, confiner and `CameraPan` are as before.
+
+**Consequences:**
+- About 18 × 10 units of the world on screen at 16:9: roughly 9 units ahead of her, about two full jumps. Levels should give warning of enemies and drops within that.
+- Rooms need to be at least 10 units tall, and should be wider than 18, or the camera can't move.
+- On 1440p and 4K screens she's drawn larger than her art, so slightly soft. Revisit with higher-resolution clips if that matters.
+- The legacy pixel art (48 px per unit, point-filtered) now shows at a non-whole scale and looks uneven. It's being replaced (D19).
+- **Later: a dynamic camera** (the user, 2026-11-30; not built yet).
+  - Room scenes carry camera zones, trigger areas that blend to their own Cinemachine cameras by priority: wider for big halls and shafts, closer for tight spaces, fixed framings for vistas.
+  - Boss arenas frame Ren and the boss together (a target group), within the arena's bounds.
+  - The player camera gets look-ahead in the direction she moves, and short pushes or shakes for moments.
+  - The 10-unit player camera stays the default.
 
 ---
 

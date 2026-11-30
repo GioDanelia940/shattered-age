@@ -24,6 +24,35 @@ namespace ShatteredAge.Tests
             world.PlayerAbilities.AddRange((AbilityId[])System.Enum.GetValues(typeof(AbilityId)));
         }
 
+        [Test]
+        public void ADevelopmentSession_StartsWithEveryAbility_ANormalOneWithNone()
+        {
+            var dev = new GameObject("DevSession");
+            dev.SetActive(false);
+            var devSession = dev.AddComponent<GameSession>();
+            devSession.StartWithAllAbilities = true;
+            dev.SetActive(true);
+            try
+            {
+                foreach (AbilityId ability in System.Enum.GetValues(typeof(AbilityId)))
+                    Assert.That(devSession.HasAbility(ability), Is.True, $"{ability} while testing");
+            }
+            finally
+            {
+                Object.DestroyImmediate(dev);
+            }
+
+            var normal = new GameObject("Session").AddComponent<GameSession>();
+            try
+            {
+                Assert.That(normal.HasAbility(AbilityId.Dash), Is.False, "the real game starts with none");
+            }
+            finally
+            {
+                Object.DestroyImmediate(normal.gameObject);
+            }
+        }
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {

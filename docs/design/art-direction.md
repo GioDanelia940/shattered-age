@@ -76,7 +76,9 @@ From now on one ChatGPT drawing of her stands behind every clip. The reference e
   - when a second stage has art, the builder makes one Animator Override Controller per stage over the same states;
   - the player swaps it when her stage changes, so no new animation code is needed.
 
-## The plan: pixel art first, hand-drawn at the end (the user's, 2026-11-29; superseded in part, see above)
+## Superseded: pixel art first, hand-drawn at the end (the user's, 2026-11-29)
+
+*Superseded on 2026-11-30 by D19: one style, designed in ChatGPT and animated by PixelLab, a little pixelated, which the user likes. No redraw, no second style. Kept for the record.*
 
 1. **Pixel art first.** The whole game is made with PixelLab: every character, enemy, animation and environment.
 2. **Hand-drawn at the end.** Once everything is finished and every asset exists, all of it is redrawn as hand-drawn 2D sprites with GPT Image.
@@ -183,7 +185,7 @@ The first brief:
 - A woman with short brown hair.
 - Light, practical rogue gear: leather, maybe some chain mail, no heavy armour.
 - Normal, practical clothes and armour, not fan service.
-- About 92 px tall in side view (D17). This first version is for the testing hub; the team may refine her later. Her name is open.
+- About 92 px tall in side view (D17). This first version is for the testing hub; the team may refine her later. Her name was open; since 2026-11-30 the user's notes call her Ren (a working name).
 - First base sprite (2026-11-28, replaced): the 96-canvas redraw of test A4-2, in `Logs/art-tests/hero-candidates/hero-A5-96.png` (not in the repo yet). It's from PixelLab's single-image tool: their character tool shrank adult-proportioned figures when turning them to face both ways.
 
 ## Style guide (proposed by Claude 2026-11-28, for the team to review)

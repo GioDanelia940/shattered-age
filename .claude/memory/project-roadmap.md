@@ -39,6 +39,12 @@ State on 2026-11-21:
 
 - 2026-11-30 (continuing the hand-drawn hero): ChatGPT can't animate (each frame redrawn, so she drifts), so every hero clip is now PixelLab's animator run from ONE approved ChatGPT drawing (docs/design/story/concept/protagonist-primary-view.png); the user found it surprisingly good. Built since: walk (Ctrl / light tilt), run slowed 20% (9 -> 7.2; legs 21 fps), sprint, crouch and look up (camera pans via Core CameraPan), slide (Down while running; low body; crawl under low ceilings; available from the start, the user's picks). 193 tests pass; committed 2026-11-30. The game starts on the plain Stage. Sword animations are parked by the user. Next idea from the user: the hub as the Threshold City (docs/design/hub.md concept, pending the team). Open: camera/resolution for the new art (she still shows about 96 px), the down-slash sword cut at the feet, the death clip's red smear, the ability rooms' gaps (sized for the old run speed).
 
+- 2026-11-30, later: the user's notes call the heroine Ren (working name) and set the hub direction, the Last Hearth (docs/design/hub.md): a refuge among monumental ruins where ordinary life persists; it changes over the game, not only for the better; she becomes a stranger in it as she turns to porcelain. First build: one expandable street and courtyard. I proposed a 100-unit slice; the camera (pixel-perfect D17 vs screen resolution) blocks the painted background art.
+
+- 2026-11-30, camera: D20 built (screen resolution, 10-unit view; Ren ~216 px at 1080p; the user picked it from a test). The user wants a dynamic camera later (area zones, boss framing, look-ahead); noted in D20, not built: they said leave it for now.
+
+- 2026-11-30: the disease's names (the user's table, pending the team), one per belief: **Sinter** (home name: the hub, HUD, codex), **Burnish** (those who embraced it as perfection), **Grace** (religious), **Stilling** (those who saw its end), **Vitrification** (scholars). "The Fairing" was dropped (fair = just). Recorded in story/premise.md. Wall clinging is a gift of her transformation (sticky porcelain-like hands); its current art is a placeholder.
+
 **Why:** The user said there is "a lot of work to do, mechanics, levels etc." and wants to set the direction themselves.
 
 **How to apply:** Don't invent the ability set. Ask for the user's list, or offer a default and let them choose. Update this file when the plan changes. See [[feedback-commit-checkpoints]].

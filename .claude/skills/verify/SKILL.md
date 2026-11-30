@@ -68,7 +68,7 @@ unity command job wait $C -- --condition '{"member":"UnityEngine.Time.frameCount
 ```
 The last command must return `"met":true`. If it doesn't, the game is frozen, and anything you observe is meaningless.
 
-**Pixel art:** set the game view to the native 1280x720 before capturing (`UnityEditor.PlayModeWindow.SetCustomRenderingResolution(1280, 720, "Native")` in `script eval`). Otherwise the Pixel Perfect Camera warns and adds bars.
+**Resolution:** set the game view to 1920x1080 before capturing (`UnityEditor.PlayModeWindow.SetCustomRenderingResolution(1920, 1080, "FHD")` in `script eval`), so Ren shows at her real size (D20).
 
 **Take control and isolate.** `PlayerInputReader` overwrites `MoveInput` with the idle device every frame, so disable it first. The sandbox Crawler patrols into the player, and its knockback skews movement checks, so turn enemies off unless they're what you're testing.
 ```bash

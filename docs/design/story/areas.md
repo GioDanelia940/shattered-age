@@ -134,6 +134,7 @@ The same impulse runs under all the others: *they couldn't accept the world as i
 
 *Claude's notes:*
 - **The gains are ways of seeing, which a metroidvania can use.** Besides a movement ability, each core can give a perception that reveals what was always there: memories in objects marking secrets, links between minds showing hidden paths, traces of the dead leading somewhere. That's gating by understanding, which fits the theme better than keys.
+- **Bodily gains come from the porcelain too** (the user, 2026-11-30): her hands turning porcelain-like become sticky, almost adhesive, which is how she clings to walls (`abilities.md`, wall jump). So movement abilities can be physical symptoms of the change, each paired with a loss like the perceptions above. Which stage or area brings it is open; a natural loss to pair with it is touch: she can hold on to stone, but no longer feels what she holds.
 - **The Quiet Lands could give nothing to understand.** It may be the one core that's only power, with no new view, because there was no mistake there to learn from. Or the one that takes the most.
 
 **Two areas are mirrors of the wanderer.** That's where his philosophy gets tested:

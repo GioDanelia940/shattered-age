@@ -602,6 +602,128 @@ def drop_effects(im, ground_row, keep_big=300, near_ground=14, spark_band=60, du
     return im
 
 
+def plant_foot(im, cfg, ground_row):
+    """
+    Puts a foot that floats a little above the ground back on it (a three-quarter view draws the far foot higher).
+    cfg: {"x": [x0, x1], "from_y": y, "max": n}. In columns x0..x1, everything from row `from_y` down moves down so its
+    lowest pixel sits on `ground_row`, and the gap it leaves is filled by stretching row `from_y` (the shin), so the
+    leg stays joined. Frames where the foot is more than `max` px up are left alone: that's a step, not a float.
+    """
+    x0, x1 = cfg["x"]
+    top = cfg["from_y"]
+    px = im.load()
+    lows = [y for x in range(x0, x1 + 1) for y in range(top, im.height) if px[x, y][3] > 128]
+    if not lows:
+        return im
+    gap = ground_row - max(lows)
+    if gap <= 0 or gap > cfg.get("max", 4):
+        return im
+    for x in range(x0, x1 + 1):
+        column = [px[x, y] for y in range(top, im.height)]
+        for y in range(top, im.height):
+            src = y - gap
+            px[x, y] = column[src - top] if src >= top else column[0]
+    return im
+
+
+def erase_thin_columns(im, columns):
+    """
+    Erases a 1-pixel vertical line the animator drew (a wall it was told not to draw): in columns [x0, x1], pixels
+    with clear space on both sides, and dark pixels (the line's colour) with clear space on one side, where the line
+    runs along a ribbon's edge. Where it crosses her body it's hidden in her art, and stays.
+    """
+    px = im.load()
+    x0, x1 = columns
+    for _ in range(3):  # repeated: each pass exposes the line's next pixels
+        clear = [(x, y) for x in range(max(x0, 1), min(x1, im.width - 2) + 1) for y in range(im.height)
+                 if px[x, y][3] and (px[x - 1, y][3] == 0 and px[x + 1, y][3] == 0
+                                     or (max(px[x, y][:3]) < 70 and (px[x - 1, y][3] == 0 or px[x + 1, y][3] == 0)))]
+        for x, y in clear:
+            px[x, y] = (0, 0, 0, 0)
+    return im
+
+
+def drop_sparks_anywhere(im):
+    """
+    Removes a spark drawn anywhere on her (not only near the ground): bright yellow-orange pixels (red at least 90
+    above blue, green at least 120, brightest channel at least 190; her skin is redder and darker) and the near-white
+    core next to them. Her ribbons are darker reds and stay.
+    """
+    px = im.load()
+    w, h = im.size
+    gone = set()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a and max(r, g, b) >= 190 and g >= 120 and r - b >= 90:
+                px[x, y] = (0, 0, 0, 0)
+                gone.add((x, y))
+    for _ in range(4):  # the pale core, from the edge of what was removed inwards
+        core = [(x, y) for y in range(h) for x in range(w)
+                if px[x, y][3] and min(px[x, y][:3]) >= 200
+                and any((x + dx, y + dy) in gone for dx in (-1, 0, 1) for dy in (-1, 0, 1))]
+        for x, y in core:
+            px[x, y] = (0, 0, 0, 0)
+            gone.add((x, y))
+    return keep_main_body(im, margin=2, small=40)
+
+
+def erase_near_black(im, cfg):
+    """
+    Erases near-black pixels (brightest channel at most cfg["max"]) in columns cfg["x"] = [x0, x1]: a line the
+    animator drew for a wall it was told not to draw (the wall slide). Her darkest outlines are warmer and lighter,
+    so they stay. Runs after mirroring, so the columns are in the frame as the game shows it.
+    """
+    px = im.load()
+    x0, x1 = cfg["x"]
+    limit = cfg.get("max", 24)
+    for y in range(im.height):
+        for x in range(max(x0, 0), min(x1, im.width - 1) + 1):
+            if px[x, y][3] and max(px[x, y][:3]) <= limit:
+                px[x, y] = (0, 0, 0, 0)
+    return im
+
+
+def prepare_job_frame(im, clip, cfg, ccfg):
+    """
+    A job frame's cleanup, before it's placed: stray pixels, loose bits, effects, drawn lines, floating feet.
+    "mirror": true flips it first, for a pose drawn facing the other way from how the game faces her (the wall
+    slide: she's drawn facing the wall, but on a wall the game faces her away from it, ready to kick off).
+    """
+    if clip.get("mirror"):
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    im = clean(im)
+    if "erase_near_black" in clip:
+        im = erase_near_black(im, clip["erase_near_black"])
+    if clip.get("keep_main_body"):
+        im = keep_main_body(im)
+    if "erase_thin_columns" in clip:
+        im = erase_thin_columns(im, clip["erase_thin_columns"])  # before the effects pass, so loose bits come apart
+    if clip.get("drop_effects", cfg.get("drop_effects", False)):
+        im = drop_effects(im, ccfg["source_ground_row"], dust_band=clip.get("dust_band", 24))
+    if clip.get("sparks_anywhere"):
+        im = drop_sparks_anywhere(im)
+    if "plant" in clip:
+        im = plant_foot(im, clip["plant"], ccfg["source_ground_row"])
+    return im
+
+
+def clear_dust_behind(im, cfg):
+    """
+    Clears a dust puff the animator drew behind her (a dash's kicked-up curl): warm, light pixels (darkest channel
+    at least 125, red at least 40 above blue) left of column cfg["x_max"] in the bottom cfg["rows"] rows of the placed
+    frame. Her boots' highlights are darker, so they stay. Leftover specks come off with keep_main_body.
+    """
+    px = im.load()
+    w, h = im.size
+    for y in range(max(h - cfg.get("rows", 70), 0), h):
+        for x in range(min(cfg["x_max"], w)):
+            r, g, b, a = px[x, y]
+            if a and min(r, g, b) >= 125 and r - b >= 40:
+                px[x, y] = (0, 0, 0, 0)
+    return keep_main_body(im, margin=2, small=60)
+
+
 def defringe(im, reach=3):
     """
     Soft edge pixels take the colour of the nearest solid pixel (within `reach`), keeping their alpha: a figure cut
@@ -761,7 +883,7 @@ def main():
         # reaching below the body would fool the per-frame airborne check (a down slash in the air).
         fixed = None
         if "anchor_from" in clip:
-            fixed = offset(clean(download(clip["job"], clip["anchor_from"], cache)), ccfg)
+            fixed = offset(prepare_job_frame(download(clip["job"], clip["anchor_from"], cache), clip, cfg, ccfg), ccfg)
         holds = clip.get("holds", [1] * len(clip["frames"]))
         if len(holds) != len(clip["frames"]):
             sys.exit(f"{name}: {len(holds)} holds for {len(clip['frames'])} frames")
@@ -770,12 +892,10 @@ def main():
                 continue
             # A frame is an index into the clip's job, or {"job": ..., "index": ...} to borrow one from another job.
             job, index = (ref["job"], ref["index"]) if isinstance(ref, dict) else (clip["job"], ref)
-            im = clean(download(job, index, cache))
-            if clip.get("keep_main_body"):
-                im = keep_main_body(im)
-            if clip.get("drop_effects", cfg.get("drop_effects", False)):
-                im = drop_effects(im, ccfg["source_ground_row"])
+            im = prepare_job_frame(download(job, index, cache), clip, cfg, ccfg)
             im = place(im, ccfg, fixed) if fixed is not None else anchor(im, ccfg)
+            if "dust_behind" in clip:
+                im = clear_dust_behind(im, clip["dust_behind"])
             path = os.path.join(clip_dir, f"{name}_{n:02d}.png")
             im.save(path)
             frames.extend([im] * hold)

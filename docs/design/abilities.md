@@ -77,6 +77,9 @@ Already built from that family: the down attack in the air, the spear's bouncing
 
 *Built 2026-11-26* (in `PlayerController2D`, tuned in the Wall Jump section of `PlayerMovementSettings`). Its room is `TestingGround_WallJump`.
 
+**Where it comes from (the user, 2026-11-30):** clinging to walls is a gift of her porcelain transformation. As her hands turn porcelain-like they become sticky, almost adhesive, so she can hold on to sheer stone. So it unlocks with a transformation stage, not as a found item, and like every gain it costs her something human. What she loses with it, and which stage or prime brings it, is still open (`story/premise.md`, `story/areas.md`).
+- **Its art is a placeholder:** the current wall slide (one hand flat on the wall, one boot braced) shows her human. Once the transformation art exists, the clinging hand should show the porcelain change.
+
 - **Input:** Jump while on a wall.
 - **Sticking** (the user's direction, 2026-11-26, replacing their earlier "two walls only" choice):
   - Touching a wall in the air sticks to it automatically: the player stops, hangs for 0.12 s, then slides down at up to 3 units/s.

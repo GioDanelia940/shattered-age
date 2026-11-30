@@ -70,7 +70,7 @@ namespace ShatteredAge.EditorTools
                 var viewGo = new GameObject("__ViewCamera");
                 var view = viewGo.AddComponent<Camera>();
                 view.orthographic = true;
-                view.orthographicSize = 7.5f;
+                view.orthographicSize = TestingGroundBuilder.ViewHeight * 0.5f; // the game's view (D20)
                 view.clearFlags = CameraClearFlags.SolidColor;
                 view.backgroundColor = background;
                 view.farClipPlane = 200f;

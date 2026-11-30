@@ -55,8 +55,12 @@ namespace ShatteredAge.EditorTools
         static readonly string[] NpcNames = { "Blacksmith", "Alchemist", "Merchant", "Veteran" };
 
         /// <summary>Native resolution and pixels per unit (D17): 15 units of view height at 48 px per unit.</summary>
-        const int NativeWidth = 1280;
-        const int NativeHeight = 720;
+        /// <summary>
+        /// How many units of the world the player camera shows top to bottom (D20). At 10, Ren (2 units, drawn about
+        /// 222 px tall) shows at about her drawn size on a 1080p screen. Tune it live on the CM Player Camera's Lens
+        /// (Orthographic Size is half of it), then change it here.
+        /// </summary>
+        public const float ViewHeight = 10f;
         const string EnemyShotPrefabPath = Root + "/Prefabs/Combat/EnemyShot.prefab";
         const string WeaponsFolder = Root + "/Settings/Player/Weapons";
         const string RestMenuRequestedPath = Root + "/Settings/Events/RestMenuRequested.asset";
@@ -616,20 +620,15 @@ namespace ShatteredAge.EditorTools
                 if (root.TryGetComponent(out cam)) break;
             if (cam == null) throw new InvalidOperationException("The scene template has no camera.");
             cam.orthographic = true;
-            float orthoSize = NativeHeight / (2f * PixelArtImporter.PixelsPerUnit); // 7.5: 15 units of view height (D17)
+            float orthoSize = ViewHeight * 0.5f; // D20: the screen's own resolution, 10 units of view height
             cam.orthographicSize = orthoSize;
             cam.backgroundColor = SandboxBuilder.BackgroundColor;
             cam.transform.position = new Vector3(0f, 1.5f, -10f);
             if (!cam.TryGetComponent<CinemachineBrain>(out _)) cam.gameObject.AddComponent<CinemachineBrain>();
 
-            // Pixel-perfect output (D17): render at 1280x720, scale up by whole pixels, and smooth only the last
-            // step to sizes that aren't a whole multiple (1080p), with URP's RetroAA filter (its default).
-            if (!cam.TryGetComponent(out PixelPerfectCamera pixelPerfect)) pixelPerfect = cam.gameObject.AddComponent<PixelPerfectCamera>();
-            pixelPerfect.assetsPPU = PixelArtImporter.PixelsPerUnit;
-            pixelPerfect.refResolutionX = NativeWidth;
-            pixelPerfect.refResolutionY = NativeHeight;
-            pixelPerfect.gridSnapping = PixelPerfectCamera.GridSnapping.UpscaleRenderTexture;
-            pixelPerfect.cropFrame = PixelPerfectCamera.CropFrame.StretchFill;
+            // D20 replaces D17's pixel-perfect output: the camera renders at the screen's resolution, so Ren's art
+            // keeps its detail. The kept template camera may still carry the old component.
+            if (cam.TryGetComponent(out PixelPerfectCamera pixelPerfect)) Object.DestroyImmediate(pixelPerfect);
 
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab, scene);
             player.transform.position = Vector3.zero;
@@ -647,7 +646,6 @@ namespace ShatteredAge.EditorTools
             composer.TargetOffset = new Vector3(0f, 1.5f, 0f);
             composer.Damping = new Vector3(0.5f, 0.35f, 0f);
             var confiner = cmObject.AddComponent<CinemachineConfiner2D>();
-            cmObject.AddComponent<CinemachinePixelPerfect>();
             // Crouching and looking up pan the camera from where the confiner put it (added after the confiner).
             var pan = cmObject.AddComponent<CameraPan>();
             pan.Confiner = confiner;
@@ -659,6 +657,8 @@ namespace ShatteredAge.EditorTools
             sessionSo.FindProperty("defaultRespawn.room").stringValue = Stage;
             sessionSo.FindProperty("defaultRespawn.spawn").stringValue = "start";
             sessionSo.FindProperty("rested").objectReferenceValue = rested;
+            // While testing, every ability is unlocked (the user, 2026-11-30); the final game turns this off.
+            sessionSo.FindProperty("startWithAllAbilities").boolValue = true;
             sessionSo.FindProperty("weaponChosen").objectReferenceValue = weaponChosen;
             sessionSo.ApplyModifiedPropertiesWithoutUndo();
             var pause = game.AddComponent<MenuPause>();
