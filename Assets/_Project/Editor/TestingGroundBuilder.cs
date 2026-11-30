@@ -195,11 +195,9 @@ namespace ShatteredAge.EditorTools
         const string YardArtFolder = Root + "/Art/Environment/TrainingYard";
         const string DummyArtFolder = CharactersFolder + "/TrainingDummy";
         const string DummyManifestPath = DummyArtFolder + "/TrainingDummy.clips.json";
-        /// <summary>How far the yard's paving reaches above the walking line: its back row, where the ruins stand.</summary>
-        const float YardPavingRise = 0.5f;
         static readonly Color YardSkyTop = new Color32(51, 47, 74, 255);     // the far view's top rows, carried on above it
         static readonly Color YardSkyBottom = new Color32(129, 112, 142, 255); // its misty bottom rows
-        static readonly Color YardEarth = new Color32(48, 41, 56, 255);      // the paving's darkest bottom colour
+        static readonly Color YardEarth = new Color32(19, 12, 20, 255);      // the ground art's darkest bottom colour
 
         // The hanging target's sack, measured from its art: its bottom sits 38 px above the frame's base, and its
         // centre 31 px right of the frame's centre.
@@ -448,7 +446,7 @@ namespace ShatteredAge.EditorTools
 
         /// <summary>
         /// The combat wing, drawn as a training yard among ruins (the user's concept, drawn by PixelLab:
-        /// tools/art/yard_scenery.json): a paved courtyard, ruins and the red tree along its back edge, misty mountains
+        /// tools/art/yard_scenery.json): flat paved ground, ruins and the red tree standing behind her, misty mountains
         /// and the castle under the moon beyond, and the shrine to rest at.
         /// </summary>
         static void BuildCombatWing(RoomBuild r)
@@ -459,15 +457,15 @@ namespace ShatteredAge.EditorTools
             r.Spawn("from-hub", r.Width - 3f, isDefault: true);
 
             string art = YardArtFolder + "/";
-            r.Paving("Yard", art + "Floor.png", YardPavingRise, YardEarth);
+            r.GroundStrip("Yard", art + "Ground.png", YardEarth);
             // The far view at 1.25x, its top just over the view, so the moon and the castle show; the mountains at 2x,
-            // drifting more for depth, their misty feet behind the paving.
+            // drifting more for depth, their misty feet behind the ground.
             r.Parallax("Backdrop", art + "Backdrop.png", 1.25f, new Vector2(0.95f, 0.5f), SpriteHeight(art + "Backdrop.png", 7f) * 1.25f - 5.3f,
                 -100, YardSkyTop, YardSkyBottom);
             r.Parallax("Mountains", art + "Mountains.png", 2f, new Vector2(0.82f, 0.6f), 6f, -90);
 
-            // Ruins along the paving's back edge, the tree towering over the closed end (sizes from the concept).
-            float back = YardPavingRise - 0.05f;
+            // Ruins behind her on the walking line, the tree towering over the closed end (sizes from the concept).
+            const float back = 0f;
             r.Prop("Tree", art + "Tree.png", 3.46f, back, "Midground", -8, scale: 2f); // its trunk hides the room's left edge
             r.Prop("Wall_Left", art + "RuinWall.png", 2.2f, back, "Midground", -6, scale: 1.2f, flip: true);
             r.Prop("Arch", art + "Arch.png", 5.6f, back, "Midground", -5, scale: 1.3f);
@@ -481,7 +479,7 @@ namespace ShatteredAge.EditorTools
             r.Spawn("rest", 34f);
             r.Spawn("start", 34f); // where the game starts: at the shrine, far from the Armoured's start
             r.RestPoint(34f, "rest", art: HubArtFolder + "/Props/Shrine.png");
-            if (r.Prop("Weapon_Rack", art + "WeaponRack.png", 29.5f, YardPavingRise - 0.2f, "Midground", -1) == null)
+            if (r.Prop("Weapon_Rack", art + "WeaponRack.png", 29.5f, 0f, "Midground", -1) == null)
                 r.Decor("Weapon_Rack", 27.2f, 31.8f, 0.8f, 2.6f, WeaponRackColor);
             r.WeaponPickup(28f, WeaponId.Greatsword);
             r.WeaponPickup(29.5f, WeaponId.TwinDaggers);
@@ -1900,16 +1898,16 @@ namespace ShatteredAge.EditorTools
             }
 
             /// <summary>
-            /// Paving across the room from the art at <paramref name="path"/>, seen from slightly above and repeated
-            /// sideways: its top edge is the paving's back, <paramref name="rise"/> above the walking line (y = 0), so
-            /// whoever walks there stands on it. Under it, <paramref name="earth"/> down past the room's bottom.
+            /// The ground across the room from the art at <paramref name="path"/>, in flat side view (floors are never
+            /// drawn in perspective; the user, 2026-11-30) and repeated sideways: its straight top edge is the walking
+            /// line (y = 0). Under it, <paramref name="earth"/> down past the room's bottom.
             /// </summary>
-            public void Paving(string name, string path, float rise, Color earth)
+            public void GroundStrip(string name, string path, Color earth)
             {
                 var root = new GameObject(name).transform;
                 root.SetParent(level, false);
-                float bottom = rise - SpriteHeight(path, 2.5f);
-                TiledArt("Paving", root, path, 0f, Width, bottom, rise, "Midground", -10);
+                float bottom = -SpriteHeight(path, 2.5f);
+                TiledArt("Ground", root, path, 0f, Width, bottom, 0f, "Midground", -10);
                 Panel("Earth", root, 0f, Width, bottom - 12f, bottom, earth, "Midground", -11);
             }
 

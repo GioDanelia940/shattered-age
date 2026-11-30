@@ -3,3 +3,4 @@
 - [Team decides art and story](project-team-decides-art-story.md) — art/story picks are provisional until the user confirms the team agreed
 - [Art plan: one style (D19)](project-art-plan-pixel-then-redraw.md) — ChatGPT stills, PixelLab animates them (a bit pixelated, accepted); no redraw/second style; PixelLab's own drawings legacy
 - [Attack animation method](feedback-attack-animation-method.md) — PixMiniMax chain (fluid body, cloak, hair) is the recipe; NEVER the skeleton tool again; no pinned ends
+- [Flat floors](feedback-flat-floors.md) — floors are straight side-view surfaces, never perspective/3D (not a beat 'em up)

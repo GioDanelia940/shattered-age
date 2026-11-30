@@ -84,9 +84,11 @@ ChatGPT art is concept art only; none of it goes in the game. The user: "give it
 3. **Pieces:** PixelLab draws each piece in that style, the concept's content in words:
    - the far view and a mountains layer with Pro (`create_image_pro`, up to 792×336);
    - props with Pro Flash (up to 256 px);
-   - the floor, cut where two of its columns match, so it repeats with the seam on a joint between slabs. Inpainting the seam left a patchwork.
+   - the ground, cut where two of its columns match, so it repeats without a visible seam. Inpainting the seam left a patchwork.
 4. **Characters in the room** (the dummy) are animated with PixMiniMax from PixelLab's drawing, like Ren.
 5. **The pipeline** (`build_scenery.py`) downloads, crops and trims each piece; the builder places them.
+
+**Floors are flat** (the user, 2026-11-30): every floor, ground and platform is pure side view, a straight level top edge with the ground's cross-section below. Never a perspective floor showing its top receding into depth: "we don't have beat em up". Concepts often draw perspective floors (the yard's did); the PixelLab prompt asks for side view at eye level instead.
 
 **Scale:**
 - Things on the walking line (the floor, dummies, the rack, the hanging target) are at 48 px per unit, like the hub.
@@ -94,7 +96,7 @@ ChatGPT art is concept art only; none of it goes in the game. The user: "give it
 - The far view is 1.25× and drifts with the camera (0.95). The mountains are 2× and drift at 0.82, for depth.
 - The game isn't pixel-perfect any more (D20), so mixed pixel sizes are acceptable.
 
-**First room: the training yard** (`tools/art/yard_scenery.json`, concept `story/concept/training-yard-concept.png`): a paved courtyard among ruins (an arch, a broken pillar, low walls), the red-leaved tree with its banner, red shrubs, and beyond them misty mountains and the castle on its cliff under the moon. The dummy is the concept's practice post, with a wooden sword added to its arm for strike mode (`tools/art/dummy.json`).
+**First room: the training yard** (`tools/art/yard_scenery.json`, concept `story/concept/training-yard-concept.png`): a paved yard among ruins (an arch, a broken pillar, low walls), the red-leaved tree with its banner, red shrubs, and beyond them misty mountains and the castle on its cliff under the moon. The dummy is the concept's practice post, with a wooden sword added to its arm for strike mode (`tools/art/dummy.json`).
 
 ## Superseded: pixel art first, hand-drawn at the end (the user's, 2026-11-29)
 
