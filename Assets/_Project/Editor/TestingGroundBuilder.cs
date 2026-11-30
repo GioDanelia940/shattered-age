@@ -71,10 +71,12 @@ namespace ShatteredAge.EditorTools
         const string RestMenuUxmlPath = Root + "/UI/RestMenu/RestMenu.uxml";
 
         public const string Hub = "TestingGround_Hub";
-        /// <summary>A plain stage where the game starts for now: only her on flat ground (the user, 2026-11-29).</summary>
+        /// <summary>A plain stage: only her on flat ground, for looking at her clips (the user, 2026-11-29).</summary>
         public const string Stage = "TestingGround_Stage";
         public const string MovementWing = "TestingGround_Movement";
         public const string CombatWing = "TestingGround_Combat";
+        /// <summary>Where the game starts, and where she comes back before resting anywhere: the demo starts in the training yard (the user, 2026-11-30).</summary>
+        const string StartRoom = CombatWing;
         public const string EnemiesWing = "TestingGround_Enemies";
         public const string WorldWing = "TestingGround_World";
         public const string DashRoom = "TestingGround_Dash";
@@ -294,7 +296,7 @@ namespace ShatteredAge.EditorTools
             r.Door(40f, new RoomTransitionRequest(WorldWing, "from-hub"), door);
 
             r.Spawn("start", 50f, isDefault: true);
-            r.RestPoint(50f, "start", art: HubArtFolder + "/Props/Shrine.png"); // the default respawn (GameSession) is this spot
+            r.RestPoint(50f, "start", art: HubArtFolder + "/Props/Shrine.png");
             r.Spawn("from-combat", 3f);
             r.Spawn("from-enemies", r.Width - 3f);
             r.Spawn("from-movement", 5f);
@@ -477,6 +479,7 @@ namespace ShatteredAge.EditorTools
 
             // Weapons (docs/design/weapons.md): walk past the rack to take all three, then rest to choose one.
             r.Spawn("rest", 34f);
+            r.Spawn("start", 34f); // where the game starts: at the shrine, far from the Armoured's start
             r.RestPoint(34f, "rest", art: HubArtFolder + "/Props/Shrine.png");
             if (r.Prop("Weapon_Rack", art + "WeaponRack.png", 29.5f, YardPavingRise - 0.2f, "Midground", -1) == null)
                 r.Decor("Weapon_Rack", 27.2f, 31.8f, 0.8f, 2.6f, WeaponRackColor);
@@ -674,7 +677,7 @@ namespace ShatteredAge.EditorTools
             var game = new GameObject("Game");
             var session = game.AddComponent<GameSession>();
             var sessionSo = new SerializedObject(session);
-            sessionSo.FindProperty("defaultRespawn.room").stringValue = Stage;
+            sessionSo.FindProperty("defaultRespawn.room").stringValue = StartRoom;
             sessionSo.FindProperty("defaultRespawn.spawn").stringValue = "start";
             sessionSo.FindProperty("rested").objectReferenceValue = rested;
             // While testing, every ability is unlocked (the user, 2026-11-30); the final game turns this off.
@@ -694,7 +697,7 @@ namespace ShatteredAge.EditorTools
             loaderSo.FindProperty("playerCamera").objectReferenceValue = cmCamera;
             loaderSo.FindProperty("confiner").objectReferenceValue = confiner;
             loaderSo.FindProperty("fader").objectReferenceValue = fader;
-            loaderSo.FindProperty("startRoom.room").stringValue = Stage;
+            loaderSo.FindProperty("startRoom.room").stringValue = StartRoom;
             loaderSo.FindProperty("startRoom.spawn").stringValue = "start";
             loaderSo.ApplyModifiedPropertiesWithoutUndo();
 
