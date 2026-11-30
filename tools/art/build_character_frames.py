@@ -696,6 +696,36 @@ def drop_blood(im):
     return im
 
 
+SMEAR_PEACH = [(200, 152, 135), (220, 173, 154), (234, 186, 166), (244, 218, 206)]  # the combo's other smears
+
+
+def warm_smear(im):
+    """
+    Recolours an orange slash smear (and the sparks the animator draws with it) in the peach of the combo's other
+    smears, shade by lightness (green), so the hits match. The spark filter would hole such a smear instead. Her skin
+    and ribbons are darker or less saturated, so they stay.
+    """
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and r >= 190 and g >= 90 and r - b >= 90:
+                px[x, y] = SMEAR_PEACH[0 if g < 130 else 1 if g < 150 else 2 if g < 180 else 3] + (a,)
+    return im
+
+
+def clear_warm_dust(im, ground_row, rows=30):
+    """After warm_smear: dust puffs at her feet are peach now too. Clears light, warm pixels in the bottom `rows` rows
+    above the ground (her boots are darker), then specks left loose."""
+    px = im.load()
+    for y in range(max(ground_row - rows, 0), im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and min(r, g, b) >= 120 and r - b >= 40:
+                px[x, y] = (0, 0, 0, 0)
+    return keep_main_body(im, margin=2, small=60)
+
+
 def drop_flat_dust(im, cfg, ground_row):
     """
     Removes a dust puff drawn in flat colours that touch her boots (so the loose-bits filter can't separate it):
@@ -720,6 +750,8 @@ def prepare_job_frame(im, clip, cfg, ccfg):
     if clip.get("mirror"):
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     im = clean(im)
+    if clip.get("warm_smear"):  # an orange smear, recoloured like the other hits' (before the spark filters see it)
+        im = warm_smear(im)
     if "erase_columns" in clip:  # a solid wall the animator drew: trim it, and set the wall line at the new edge
         x0, x1 = clip["erase_columns"]
         im.paste((0, 0, 0, 0), (x0, 0, x1 + 1, im.height))
@@ -731,6 +763,8 @@ def prepare_job_frame(im, clip, cfg, ccfg):
         im = erase_thin_columns(im, clip["erase_thin_columns"])  # before the effects pass, so loose bits come apart
     if clip.get("drop_effects", cfg.get("drop_effects", False)):
         im = drop_effects(im, ccfg["source_ground_row"], dust_band=clip.get("dust_band", 24))
+    if clip.get("warm_smear"):
+        im = clear_warm_dust(im, ccfg["source_ground_row"], clip.get("warm_dust_rows", 30))
     if clip.get("sparks_anywhere"):
         im = drop_sparks_anywhere(im)
     if clip.get("drop_blood"):

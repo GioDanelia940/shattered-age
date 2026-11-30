@@ -13,8 +13,9 @@ namespace ShatteredAge.Player
         /// Bumped when the starting numbers change in a way existing assets must pick up. Version 2 (2026-11-29): the
         /// sword's 3-hit combo and new identity (no shield), rooting while swinging, no push back on hits, posture.
         /// Version 3 (2026-11-29): the combo's timings matched to the user's frame sheet (concept/sword-combo-frames.png).
+        /// Version 6 (2026-11-30): the new combo (chop, rising slash, spin).
         /// </summary>
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
 
         /// <summary>A new weapon definition with <paramref name="id"/>'s starting numbers (the caller owns it).</summary>
         public static WeaponDefinition Create(WeaponId id, LayerMask targets, LayerMask bounceOff)
@@ -81,20 +82,20 @@ namespace ShatteredAge.Player
         }
 
         /// <summary>
-        /// The sword's 3-hit combo (docs/design/weapons.md): heavy horizontal, reverse sweep, upward cleave, with hit 1's
-        /// wind-up slower on purpose. Each hit lunges her forward. Doubled on 2026-11-29, with longer lunges: the user
-        /// found the first timings far too fast, and wanted her to lunge rather than stand. The clips
-        /// (sword_combo1-3) follow these times: tools/art/hero.json holds each frame so the slash frames show during the
-        /// active window. Change both together.
+        /// The sword's 3-hit combo (docs/design/weapons.md, the move set sketched in tools/art/attack_sketch.py, the
+        /// user's, 2026-11-30): a lunging two-handed chop from high to low, a two-handed rising slash from that low
+        /// position, then a one-handed spin whose sweep cuts in front and behind her (its hit area covers both sides).
+        /// The clips (sword_combo1-3) follow these times: tools/art/hero.json holds each frame so the strike frames show
+        /// during the active window. Change both together.
         /// </summary>
         public static ComboHit[] SwordCombo() => new[]
         {
-            new ComboHit { name = "heavy horizontal", damage = 1, posture = 1f, startup = 0.26f, active = 0.2f, recovery = 0.34f,
-                offset = new Vector2(1.3f, 1f), size = new Vector2(2.4f, 1.4f), step = 0.9f },
-            new ComboHit { name = "reverse sweep", damage = 1, posture = 1f, startup = 0.16f, active = 0.2f, recovery = 0.44f,
-                offset = new Vector2(1.3f, 1.05f), size = new Vector2(2.4f, 1.6f), step = 0.7f },
-            new ComboHit { name = "upward cleave", damage = 2, posture = 2f, startup = 0.3f, active = 0.26f, recovery = 0.38f,
-                offset = new Vector2(1.4f, 1.2f), size = new Vector2(2.6f, 2.4f), step = 1.2f },
+            new ComboHit { name = "lunging chop", damage = 1, posture = 1f, startup = 0.26f, active = 0.2f, recovery = 0.34f,
+                offset = new Vector2(1.4f, 1.1f), size = new Vector2(2f, 2.4f), step = 0.9f },
+            new ComboHit { name = "rising slash", damage = 1, posture = 1f, startup = 0.16f, active = 0.2f, recovery = 0.44f,
+                offset = new Vector2(1.3f, 1.3f), size = new Vector2(2.2f, 2.4f), step = 0.7f },
+            new ComboHit { name = "spinning sweep", damage = 2, posture = 2f, startup = 0.34f, active = 0.24f, recovery = 0.5f,
+                offset = new Vector2(0.5f, 1.05f), size = new Vector2(3.8f, 1.4f), step = 0.4f },
         };
 
         /// <summary>
@@ -116,8 +117,8 @@ namespace ShatteredAge.Player
                     Apply(weapon, WeaponId.Sword, targets, bounce); // a new move set: the old swing numbers go too
                 }
             }
-            if (weapon.presetVersion < 5 && weapon.id == WeaponId.Sword)
-                weapon.combo = SwordCombo(); // v3: the combo; v4: half speed, longer lunges; v5: a forward finisher
+            if (weapon.presetVersion < 6 && weapon.id == WeaponId.Sword)
+                weapon.combo = SwordCombo(); // v3: the combo; v4: half speed, longer lunges; v5: a forward finisher; v6: the new combo
             weapon.presetVersion = CurrentVersion;
             return true;
         }
