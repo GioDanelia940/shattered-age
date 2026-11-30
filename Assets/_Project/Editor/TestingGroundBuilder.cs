@@ -46,7 +46,7 @@ namespace ShatteredAge.EditorTools
         const string FlyerPrefabPath = Root + "/Prefabs/Enemies/Flyer.prefab";
         const string HeroArtFolder = Root + "/Art/Characters/Hero";
         const string HeroManifestPath = HeroArtFolder + "/Hero.clips.json";
-        const string HeroIdleFramePath = HeroArtFolder + "/Frames/idle/idle_00.png";
+        const string HeroIdleFramePath = HeroArtFolder + "/HandDrawn/Human/idle/idle_00.png";
         const string CharactersFolder = Root + "/Art/Characters";
         const string DialoguePath = Root + "/Settings/Events/Dialogue.asset";
         const string DialogueUxmlPath = Root + "/UI/DialogueBox/DialogueBox.uxml";

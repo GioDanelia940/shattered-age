@@ -55,7 +55,7 @@ From now on one ChatGPT drawing of her stands behind every clip. The reference e
   - one small dust curl is left behind the dash.
 
 **The first hand-drawn clip: idle** (2026-11-29):
-- **Source:** ChatGPT's 12-frame strip, `tools/art/sources/hero/human_idle_sheet.png`. The cells are 181 px wide and she's about 466 px tall.
+- **Source:** ChatGPT's 12-frame strip, `archive/art/hero-chatgpt-sheets/human_idle_sheet.png`. The cells are 181 px wide and she's about 466 px tall.
 - **The package's own frames weren't usable.** Its background removal also took out her darkest cloth, leaving holes through the torso, legs and cloak, and frames 5–7 lost their cloak tips at the cell edge.
 - **So the pipeline cuts the strip itself** (`strip_frames`):
   - the background counts only where it's wide and joined to the outside;
@@ -69,7 +69,7 @@ From now on one ChatGPT drawing of her stands behind every clip. The reference e
   - **Drift:** generated frames wander inside their cells (the sprint by up to 35 px, which read as her surging forward and back), so every frame is lined up on her torso. The drawn bob up and down is kept.
   - **Shared pivot:** every clip's pivot is under her torso on the ground, so idle, run and sprint switch without a jump.
   - The PixelLab run start is retired, so she goes straight from idle into the run.
-- **Replaced the same day** by the user's idle v2 (three-quarter view, `tools/art/sources/hero/human_idle/`), which is much better. Its frames came with clean transparency and fixed feet, so they go in as drawn. The pose ChatGPT worked from is `story/concept/protagonist-approved-pose.png`.
+- **Replaced the same day** by the user's idle v2 (three-quarter view, `archive/art/hero-chatgpt-sheets/human_idle/`), which is much better. Its frames came with clean transparency and fixed feet, so they go in as drawn. The pose ChatGPT worked from is `story/concept/protagonist-approved-pose.png`.
 - **The catch:** the camera is still the pixel-art one (D17). It renders at 1280×720 and scales up, so she shows at 96 px and most of her detail is lost.
 - **Clips per porcelain stage** (a proposal, not built):
   - each stage is a folder of the same clip names (`HandDrawn/Human`, then `HandDrawn/StageII`, and so on);
@@ -208,7 +208,7 @@ The first brief:
 - Light, practical rogue gear: leather, maybe some chain mail, no heavy armour.
 - Normal, practical clothes and armour, not fan service.
 - About 92 px tall in side view (D17). This first version is for the testing hub; the team may refine her later. Her name was open; since 2026-11-30 the user's notes call her Ren (a working name).
-- First base sprite (2026-11-28, replaced): the 96-canvas redraw of test A4-2, in `Logs/art-tests/hero-candidates/hero-A5-96.png` (not in the repo yet). It's from PixelLab's single-image tool: their character tool shrank adult-proportioned figures when turning them to face both ways.
+- First base sprite (2026-11-28, replaced): the 96-canvas redraw of test A4-2, in `archive/drafts/art-tests/hero-candidates/hero-A5-96.png` (local drafts, not in the repo). It's from PixelLab's single-image tool: their character tool shrank adult-proportioned figures when turning them to face both ways.
 
 ## Style guide (proposed by Claude 2026-11-28, for the team to review)
 

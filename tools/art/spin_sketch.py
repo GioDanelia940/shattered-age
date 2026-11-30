@@ -18,7 +18,7 @@ an inset shows the turn from above.
 
 Writes, to Logs/art-tests/attack-sketch/: finisher.gif (an animatic at about the move's timing), finisher-keys.png
 (the key poses, labelled) and finisher-guides/pose-<n>.png (each key pose alone, to brief stills from:
-tools/art/briefs/finisher-keys.md).
+archive/tools/briefs/finisher-keys.md).
 """
 import math
 import os
