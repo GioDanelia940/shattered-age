@@ -96,7 +96,7 @@ Each run takes about 25–40 s. The first run after a package change takes about
 - Combat: anything hurtable has a `Health`. Other components react to its `Damaged`/`Died` events (knockback, flash, death). Hits are physics queries (`Physics2D.OverlapBox`, `Collider2D.Overlap`) with explicit layer masks, not trigger callbacks. A swing hits each target once; repeated contact damage is limited by the target's invulnerability window.
 - `HitFlash` tints sprites. That works for white placeholders but can't brighten real art; replace it with a flash shader when final art arrives.
 - Menus (D14): UI Toolkit, with layout in UXML, style in USS, and C# that only toggles USS classes. `MenuInputReader` reads the UI map; while a menu is open, `PlayerInputReader` turns Gameplay off and `MenuPause` stops time. Menus change gameplay only through channels. A menu can't be checked headless; check it live.
-- Weapons (D13, `docs/design/weapons.md`): `PlayerCombat` plays the equipped `WeaponDefinition`. The player owns weapons and equips them at rest points (the rest menu); `GameSession` keeps both.
+- Weapons (D13, D21, `docs/design/weapons.md`): one weapon, Ren's longsword (the user, 2026-11-30); depth comes from its attacks and combos. `PlayerCombat` plays its `WeaponDefinition`. The four-weapon catalog and the rest menu's weapon choice are still in the code until the combat redesign removes or shrinks them.
 - Core loop (`docs/design/core-loop.md`):
   - Death drops all carried currency at the last safe ground (the `CurrencyMarker` shows it) and counts as a rest; the player respawns at the last rest point (`GameSession.Respawn`) with the room reloaded.
   - Resting refills health and heal charges, and brings regular enemies back.

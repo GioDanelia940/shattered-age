@@ -2,3 +2,4 @@
 - [Roadmap](project-roadmap.md) — what's built, what the user still has to decide, what's next
 - [Team decides art and story](project-team-decides-art-story.md) — art/story picks are provisional until the user confirms the team agreed
 - [Art plan: one style (D19)](project-art-plan-pixel-then-redraw.md) — ChatGPT stills, PixelLab animates them (a bit pixelated, accepted); no redraw/second style; PixelLab's own drawings legacy
+- [Attack animation method](feedback-attack-animation-method.md) — PixMiniMax chain (fluid body, cloak, hair) is the recipe; NEVER the skeleton tool again; no pinned ends

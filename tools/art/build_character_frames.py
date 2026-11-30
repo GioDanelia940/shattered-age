@@ -684,6 +684,33 @@ def erase_near_black(im, cfg):
     return im
 
 
+def drop_blood(im):
+    """Removes a pure, saturated red the animator paints on the ground (the death clip's pool): red at least 100 with
+    green and blue under 30. Her ribbons and cloak reds are muted (green 40 and up), so they stay."""
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and r >= 100 and g < 30 and b < 30:
+                px[x, y] = (0, 0, 0, 0)
+    return im
+
+
+def drop_flat_dust(im, cfg, ground_row):
+    """
+    Removes a dust puff drawn in flat colours that touch her boots (so the loose-bits filter can't separate it):
+    the exact colours in cfg["colors"], only in the cfg["rows"] rows above the ground, where nothing else of hers is.
+    Her cloak uses the same greys higher up, so they stay.
+    """
+    colors = {tuple(c) for c in cfg["colors"]}
+    px = im.load()
+    for y in range(max(ground_row - cfg.get("rows", 16), 0), im.height):
+        for x in range(min(cfg.get("x_max", im.width), im.width)):  # "x_max": only behind her (source columns)
+            if px[x, y][3] and px[x, y][:3] in colors:
+                px[x, y] = (0, 0, 0, 0)
+    return keep_main_body(im, margin=2, small=40)
+
+
 def prepare_job_frame(im, clip, cfg, ccfg):
     """
     A job frame's cleanup, before it's placed: stray pixels, loose bits, effects, drawn lines, floating feet.
@@ -693,6 +720,9 @@ def prepare_job_frame(im, clip, cfg, ccfg):
     if clip.get("mirror"):
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     im = clean(im)
+    if "erase_columns" in clip:  # a solid wall the animator drew: trim it, and set the wall line at the new edge
+        x0, x1 = clip["erase_columns"]
+        im.paste((0, 0, 0, 0), (x0, 0, x1 + 1, im.height))
     if "erase_near_black" in clip:
         im = erase_near_black(im, clip["erase_near_black"])
     if clip.get("keep_main_body"):
@@ -703,6 +733,10 @@ def prepare_job_frame(im, clip, cfg, ccfg):
         im = drop_effects(im, ccfg["source_ground_row"], dust_band=clip.get("dust_band", 24))
     if clip.get("sparks_anywhere"):
         im = drop_sparks_anywhere(im)
+    if clip.get("drop_blood"):
+        im = drop_blood(im)
+    if "flat_dust" in clip:
+        im = drop_flat_dust(im, clip["flat_dust"], ccfg["source_ground_row"])
     if "plant" in clip:
         im = plant_foot(im, clip["plant"], ccfg["source_ground_row"])
     return im
@@ -903,6 +937,14 @@ def main():
         preview(frames, os.path.join(preview_dir, f"{name}.gif"), clip["fps"])
         unity_clips.append({"name": name, "fps": clip["fps"], "loop": clip["loop"], "frames": paths})
         print(f"{name}: {sum(1 for h in holds if h)} frames" + (f", {len(paths)} ticks" if "holds" in clip else ""))
+
+    # A clip that lost frames leaves .meta files with no image; Unity warns about those, so remove them. Metas of
+    # rewritten frames stay, so the frames keep their ids.
+    for clip in cfg["clips"]:
+        clip_dir = os.path.join(out_dir, clip.get("folder", "Frames"), clip["name"])
+        for meta in os.listdir(clip_dir) if os.path.isdir(clip_dir) else []:
+            if meta.endswith(".png.meta") and not os.path.exists(os.path.join(clip_dir, meta[:-5])):
+                os.remove(os.path.join(clip_dir, meta))
 
     with open(os.path.join(out_dir, f"{cfg['name']}.clips.json"), "w", encoding="utf-8") as f:
         json.dump({"clips": unity_clips}, f, indent=2)

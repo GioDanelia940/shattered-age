@@ -1,6 +1,9 @@
 # Weapons
 
-**Status:** decided 2026-11-27. The user chose:
+**One weapon (the user's decision, 2026-11-30):** Ren carries one weapon, her longsword (`story/concept/ren-longsword.png`). The depth comes from many attacks and combos with it, not from switching weapons, so the move set is the crucial part. The other three weapons (two-handed sword, twin daggers, spear) and swapping at rest points are dropped. Their notes stay below for reference: their ideas (a heavy slow hit, fast flurries, reach) can become moves of the one sword.
+- **The sword is part of her:** sheathed at her left hip in every movement clip; she draws it to attack, keeps it out in a combat stance for a few seconds, then sheathes it (proposal, 2026-11-30).
+
+**Earlier status:** decided 2026-11-27. The user chose:
 - four weapons: sword and shield, two-handed sword, twin daggers, spear;
 - swapping at rest points;
 - each weapon with its own attacks and a trait;
@@ -37,6 +40,23 @@ The numbers are starting values, tuned in play. They live in one asset per weapo
 
 - **Up:** a wide rising swing over her head (the sketch's four beats: weight shift, rise, full sweep up, open follow-through, legs set wide).
 - **In the air:** single swings, forward, up and down. Air combos come with the air abilities.
+
+**The move set, sketched (2026-11-30, the user's list; numbers and details are Claude's proposal).** One weapon means she can swing it two-handed (the user): the ground combo is two-handed. The ground combo here replaces the one in the table above, which is what's in the game until it's rebuilt. polygon sketches with real timing and hit areas are made by `tools/art/attack_sketch.py` (`Logs/art-tests/attack-sketch/`: `sheet.png` and one GIF per move). Agree on them, then build the mechanics, then animate them in PixelLab.
+
+| Move | Input | The swing | Wind-up / hit / recovery (s) | Hit area (units, from the feet) | Movement |
+|---|---|---|---|---|---|
+| Ground 1 | Attack on the ground | two-handed: she lunges in and chops from high overhead down to low in front | 0.26 / 0.20 / 0.34 | (1.4, 1.1), 2.0 × 2.4 | lunges 0.9 |
+| Ground 2 | Attack again | two-handed, from that low position: a rising slash, low behind, under and up in front | 0.16 / 0.20 / 0.44 | (1.3, 1.3), 2.2 × 2.4 | lunges 0.7 |
+| Ground 3 | Attack again | one-handed, left hand (the user, 2026-11-30; motion in `tools/art/spin_sketch.py`): hit 2's rising arc carries on over her shoulder until the blade hangs behind it, and her right hand lets go there; her left holds the end of the hilt. Her right foot plants as the pivot and her left leg strides out in front while the sword stays back, loaded. Then a full-body swing like a baseball bat, firing in order (hips, shoulders, arm, the blade last): one full turn to her left round her right foot, the blade sweeping a flat circle at chest height (toward the camera, out in front for the hit, behind her) and slowing on its own behind her on her left. Loose: her body drives the sword and never brakes it. Then her right hand returns to the grip, in guard. That is the design; for now the game uses the best take so far (the user, 2026-11-30): a one-handed spin whose sweep crosses her front and wraps behind her back (`hit3_backhand` in `tools/art/hero.json`). Earlier takes with a left-to-right sweep are kept there as candidates for an attack of their own. | 0.34 / 0.24 / 0.38 | (0.5, 1.05), 3.8 × 1.4: in front and behind | steps 0.4 |
+| Up | Up + Attack on the ground | she turns to face the camera, legs set wide sideways (so she sits lower); the sword in her right hand sweeps a fan over her head, from her right (screen left) to her left | 0.16 / 0.18 / 0.28 | centre (0, 1.75), size 2.8 × 1.7: above her, both sides | none |
+| Crouch | Attack while crouching | a low horizontal sweep at knee height; she stays down | 0.10 / 0.12 / 0.22 | (1.25, 0.5), 2.3 × 0.9 | none |
+| Air 1 | Attack in the air | a quick horizontal slash | 0.08 / 0.12 / 0.16 | (1.1, 1.0), 2.2 × 1.2 | she stops in the air |
+| Air 2 | Attack again | a backhand rising sweep | 0.06 / 0.12 / 0.16 | (1.0, 1.3), 2.2 × 1.6 | still held |
+| Air 3 | Attack again | an overhead cleave down and forward | 0.10 / 0.14 / 0.22 | (1.1, 0.7), 2.2 × 1.8 | held until it ends, then she falls |
+
+- **Suspension (proposal):** each air hit stops her fall (vertical speed 0, no gravity) from its wind-up to the end of its hit; she keeps a little forward drift. One air combo per time in the air, refilled on landing or touching a wall, so it can't be used to hover. The single air swings (up, down) stay as they are.
+- **The up attack faces the camera**, so it's symmetric: it hits on both sides above her, whichever way she faces.
+- **The crouch attack** keeps her standing-height body (the crouch is a pose only), unless the user wants it to duck.
 - **Charged:** a heavy swing (3 damage, 1.5 times the reach), charged by holding Attack after any hit.
 - **Trait:** a blade made for parrying: the perfect-block window is 0.2 s instead of 0.15. Blocking softens hits like any weapon (the shield's full block is gone).
 

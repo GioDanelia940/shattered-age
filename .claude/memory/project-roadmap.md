@@ -45,6 +45,8 @@ State on 2026-11-21:
 
 - 2026-11-30: the disease's names (the user's table, pending the team), one per belief: **Sinter** (home name: the hub, HUD, codex), **Burnish** (those who embraced it as perfection), **Grace** (religious), **Stilling** (those who saw its end), **Vitrification** (scholars). "The Fairing" was dropped (fair = just). Recorded in story/premise.md. Wall clinging is a gift of her transformation (sticky porcelain-like hands); its current art is a placeholder.
 
+- 2026-11-30: ONE weapon (D21, the user): Ren's longsword, depth from many attacks/combos ("crucial"). The other three weapons are dropped; the weapon catalog/rest-menu choice stays in code until the combat redesign. The sheathed sword is being drawn into her base drawing and all movement clips redone from it. Next after that: the moves (combat design).
+
 **Why:** The user said there is "a lot of work to do, mechanics, levels etc." and wants to set the direction themselves.
 
 **How to apply:** Don't invent the ability set. Ask for the user's list, or offer a default and let them choose. Update this file when the plan changes. See [[feedback-commit-checkpoints]].
