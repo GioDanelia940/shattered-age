@@ -91,6 +91,22 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheFan_FacingLeft_IsNotMirrored_SoItsHitAreaStaysWhereItIsDrawn()
+        {
+            yield return SwordPlayer();
+            player.Controller.MoveInput = Vector2.left;
+            yield return WaitUntil(() => player.Controller.FacingDirection == -1, 0.3f, "setup: facing left");
+            // The fan is drawn reaching further to the screen's right (her left hand's side, facing the camera).
+            Health screenRight = world.CreateTarget(player.Feet + new Vector2(1.8f, 2.1f));
+            Health screenLeft = world.CreateTarget(player.Feet + new Vector2(-1.8f, 2.1f));
+            player.Controller.MoveInput = Vector2.up;
+            yield return TimeOneSwing(_ => { });
+
+            Assert.That(screenRight.Current, Is.LessThan(screenRight.Max), "the fan reaches the screen's right, as drawn");
+            Assert.That(screenLeft.Current, Is.EqualTo(screenLeft.Max), "a mirrored hit area would have reached the left instead");
+        }
+
+        [UnityTest]
         public IEnumerator UpAndAttack_InTheAir_IsStillTheSingleSwing()
         {
             yield return SwordPlayer();

@@ -400,7 +400,8 @@ namespace ShatteredAge.Player
                     }
                     break;
             }
-            offset.x *= swingFacing;
+            // A move drawn facing the camera looks the same whichever way she faces, so its hit area stays put too.
+            if (move == null || !move.drawnFacingCamera) offset.x *= swingFacing;
         }
 
         void DealHits()

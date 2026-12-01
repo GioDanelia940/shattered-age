@@ -13,7 +13,9 @@ namespace ShatteredAge.Player
     /// Attacks play the equipped weapon's clips: its <see cref="WeaponDefinition.animationPrefix"/> plus _combo1,
     /// _combo2, _combo3 (the ground combo's hits), _forward (a single forward swing, in the air), _up, _down, _crouch
     /// (the crouch attack), _heavy (a charged release) or _charge (holding a charge), such as sword_combo1. A missing combo clip shows _forward; a
-    /// weapon without its own clips shows the sword's. Each new swing restarts its clip.
+    /// weapon without its own clips shows the sword's. Each new swing restarts its clip. A clip drawn facing the camera
+    /// (the up attack) has a _left variant (sword_up_left) played when she faces left, so the mirrored visual still shows
+    /// the sword in her right hand.
     ///
     /// The guard (<see cref="PlayerGuard"/>) plays the weapon's _guard_raise into its _guard loop while she blocks,
     /// _guard_walk or _guard_walk_back while she moves in guard (toward where she faces, or away), _block when a hit
@@ -333,7 +335,13 @@ namespace ShatteredAge.Player
                 yield break;
             }
             string prefix = combat != null && combat.Weapon != null ? combat.Weapon.animationPrefix : null;
-            if (!string.IsNullOrEmpty(prefix) && prefix != DefaultWeaponPrefix) yield return prefix + "_" + name;
+            bool left = controller.FacingDirection < 0;
+            if (!string.IsNullOrEmpty(prefix) && prefix != DefaultWeaponPrefix)
+            {
+                if (left) yield return prefix + "_" + name + "_left";
+                yield return prefix + "_" + name;
+            }
+            if (left) yield return DefaultWeaponPrefix + "_" + name + "_left";
             yield return DefaultWeaponPrefix + "_" + name;
         }
 

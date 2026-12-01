@@ -1061,11 +1061,15 @@ def main():
         for n, (ref, hold) in enumerate(zip(clip["frames"], holds)):
             if hold == 0:
                 continue
-            # A frame is an index into the clip's job, or {"job": ..., "index": ...} to borrow one from another job.
-            job, index = (ref["job"], ref["index"]) if isinstance(ref, dict) else (clip["job"], ref)
+            # A frame is an index into the clip's job, or {"job": ..., "index": ...} to borrow one from another job;
+            # "flip": true mirrors it once placed (her feet stay on the pivot), for a _left variant of a clip drawn facing
+            # the camera: the game mirrors her facing left, so a flipped frame shows as drawn, sword in her right hand.
+            job, index = (ref.get("job", clip["job"]), ref["index"]) if isinstance(ref, dict) else (clip["job"], ref)
             im = prepare_job_frame(download(job, index, cache), clip, cfg, ccfg,
                                    str(index) if job == clip["job"] else f"{job}:{index}")
             im = place(im, ccfg, fixed) if fixed is not None else anchor(im, ccfg)
+            if isinstance(ref, dict) and ref.get("flip"):
+                im = im.transpose(Image.FLIP_LEFT_RIGHT)
             if "dust_behind" in clip:
                 im = clear_dust_behind(im, clip["dust_behind"])
             path = os.path.join(clip_dir, f"{name}_{n:02d}.png")

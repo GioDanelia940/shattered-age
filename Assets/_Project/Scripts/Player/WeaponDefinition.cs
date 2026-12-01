@@ -37,6 +37,9 @@ namespace ShatteredAge.Player
         [Min(0f)] public float step;
         [Tooltip("Share of the wind-up that passes before the lunge starts, 0 to 1.")]
         [Range(0f, 1f)] public float lungeFrom = 0.4f;
+        [Tooltip("Drawn facing the camera: its clip has a _left variant that keeps the sword in her right hand when she " +
+                 "faces left, so the drawing doesn't mirror, and neither does the hit area (its offset is in screen terms).")]
+        public bool drawnFacingCamera;
 
         public float Duration => startup + active + recovery;
     }

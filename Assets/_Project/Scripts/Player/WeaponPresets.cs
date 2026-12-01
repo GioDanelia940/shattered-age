@@ -18,7 +18,7 @@ namespace ShatteredAge.Player
         /// Version 9 (2026-11-30): the finisher steps further in and reaches further. Version 10 (2026-11-30): the crouch
         /// attack 20% faster.
         /// </summary>
-        public const int CurrentVersion = 11;
+        public const int CurrentVersion = 12;
 
         /// <summary>A new weapon definition with <paramref name="id"/>'s starting numbers (the caller owns it).</summary>
         public static WeaponDefinition Create(WeaponId id, LayerMask targets, LayerMask bounceOff)
@@ -114,7 +114,8 @@ namespace ShatteredAge.Player
         /// (sword_up) follows these times (tools/art/hero.json).
         /// </summary>
         public static ComboHit SwordGroundUp() => new ComboHit { name = "fan over her head", damage = 1, posture = 1f,
-            startup = 0.16f, active = 0.18f, recovery = 0.28f, offset = new Vector2(0.2f, 1.8f), size = new Vector2(2.6f, 1.8f) };
+            startup = 0.16f, active = 0.18f, recovery = 0.28f, offset = new Vector2(0.2f, 1.8f), size = new Vector2(2.6f, 1.8f),
+            drawnFacingCamera = true }; // the sword stays in her right hand facing left too (the user, 2026-12-02)
 
         /// <summary>The sword's crouch attack: a low sweep at knee height, she stays down. The clip is sword_crouch.</summary>
         public static ComboHit SwordCrouch() => new ComboHit { name = "low sweep", damage = 1, posture = 1f,
@@ -165,6 +166,7 @@ namespace ShatteredAge.Player
             if (weapon.presetVersion < 9 && weapon.id == WeaponId.Sword)
                 weapon.combo = SwordCombo(); // v3: the combo; v4: half speed, longer lunges; v5: a forward finisher; v6: the new combo; v8: hits 1-2 faster; v9: the finisher's reach
             if (weapon.presetVersion < 10) GroundMoves(weapon); // v7: the ground moves; v10: the crouch attack faster
+            if (weapon.presetVersion < 12) GroundMoves(weapon); // v12: the up attack is drawn facing the camera
             if (weapon.presetVersion < 11 && weapon.id == WeaponId.Sword)
             {
                 // v11: every hit area matches its drawing; the finisher lunges further
