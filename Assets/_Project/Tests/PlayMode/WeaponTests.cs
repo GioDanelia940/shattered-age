@@ -159,6 +159,31 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
+        public IEnumerator Sword_DownSlash_BouncesOffAnEnemyBelow_OnlyWhenItLands()
+        {
+            world.CreateGround(-20f, 30f);
+            Health below = world.CreateTarget(new Vector2(0f, 1.5f)); // its top is at 2
+            player = world.CreatePlayer(new Vector2(0f, 9f)); // falling toward the target
+            player.Weapons.Configure(new[] { world.Weapons[WeaponId.Sword] }); // the sword's preset, not the plain base sword
+            int bounces = 0;
+            player.Combat.Bounced += () => bounces++;
+
+            // Too early: the slash is over before she reaches the target, so nothing to bounce off.
+            player.Controller.MoveInput = Vector2.down;
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => !player.Combat.IsAttacking, 1f, "the early slash should end");
+            Assert.That(bounces, Is.EqualTo(0), "a slash that hits nothing doesn't bounce");
+
+            // In time: pressed so the hit comes out just above it (she falls fast), it lands, and she bounces up.
+            float startup = player.Combat.Weapon.airDown.startup;
+            yield return WaitUntil(() => player.Feet.y + player.Controller.Velocity.y * startup < 2.6f, 2f, "never fell close to the target");
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => player.Controller.Velocity.y > 0f, 0.4f, "the slash should bounce her off the target");
+            Assert.That(bounces, Is.EqualTo(1));
+            Assert.That(below.Current, Is.LessThan(below.Max), "and hurt it");
+        }
+
+        [UnityTest]
         public IEnumerator Spear_Lunge_CarriesThePlayerForward_ForThree()
         {
             yield return PlayerWith(WeaponId.Spear);

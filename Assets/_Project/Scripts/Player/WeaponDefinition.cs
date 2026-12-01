@@ -83,6 +83,9 @@ namespace ShatteredAge.Player
         [Tooltip("Attack while crouching (Down held on the ground): a low sweep in front of her.")]
         public ComboHit crouch = new ComboHit { name = "crouch", offset = new Vector2(1.05f, 0.5f), size = new Vector2(1.6f, 0.9f) };
 
+        [Header("Air move: Down + Attack in the air (its own timing, hit area and damage)")]
+        public ComboHit airDown = new ComboHit { name = "down", offset = new Vector2(0f, -0.55f), size = new Vector2(1.6f, 1.4f) };
+
         [Header("Damage")]
         [Min(1)] public int damage = 1;
         [Tooltip("Posture a single swing deals (Posture).")]

@@ -115,7 +115,9 @@ def offset(im, cfg):
     width, height = canvas_size(cfg)
     ground = cfg["source_ground_row"]
     dx = width // 2 - cfg["source_feet_x"]
-    dy = (height - 1) - ground
+    # "pivot_below": rows of canvas under her feet, for a clip drawn with something below them (the down slash); the
+    # importer moves the pivot up to match (pivotY in import.json)
+    dy = (height - 1 - cfg.get("pivot_below", 0)) - ground
     bbox = im.getchannel("A").getbbox()
     if bbox is None:
         return dx, dy
@@ -1001,9 +1003,12 @@ def main():
         # "pixels_per_unit": the clip's own scale, for art drawn at a different size from the rest of the character;
         # the importer reads it from import.json next to the frames (HandDrawnArtImporter), so nothing is resampled.
         sidecar = os.path.join(clip_dir, "import.json")
-        if "pixels_per_unit" in clip:
+        if "pixels_per_unit" in clip or "pivot_below" in clip:
+            options = {"pixelsPerUnit": clip.get("pixels_per_unit", 0)}
+            if "pivot_below" in clip:
+                options["pivotY"] = round(clip["pivot_below"] / canvas_size(ccfg)[1], 4)
             with open(sidecar, "w", encoding="utf-8") as f:
-                json.dump({"pixelsPerUnit": clip["pixels_per_unit"]}, f)
+                json.dump(options, f)
         elif os.path.exists(sidecar):
             os.remove(sidecar)
         if "files" in clip:  # separate PNG frames (see file_frames)
@@ -1047,7 +1052,7 @@ def main():
         # A clip from a bigger job canvas (room for a sword) sets its own "canvas", "source_ground_row",
         # "source_feet_x" and "airborne_below_row"; the rest come from the manifest's top level.
         ccfg = dict(cfg)
-        for key in ("canvas", "source_ground_row", "source_feet_x", "airborne_below_row", "air_center_above_feet"):
+        for key in ("canvas", "source_ground_row", "source_feet_x", "airborne_below_row", "air_center_above_feet", "pivot_below"):
             if key in clip:
                 ccfg[key] = clip[key]
         # "anchor_from": a frame index of the clip's job whose shift every frame uses, for clips where a weapon

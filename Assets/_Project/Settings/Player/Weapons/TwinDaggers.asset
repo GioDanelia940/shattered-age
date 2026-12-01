@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Twin daggers
   description: Quick, close cuts at full speed. Hits fill the shot meter twice as fast.
   animationPrefix: sword
-  presetVersion: 12
+  presetVersion: 13
   combo: []
   comboGraceSeconds: 0.25
   rootWhileSwinging: 0
@@ -42,6 +42,18 @@ MonoBehaviour:
     recovery: 0.1
     offset: {x: 0.75, y: 0.5}
     size: {x: 1.1, y: 0.9}
+    step: 0
+    lungeFrom: 0.4
+    drawnFacingCamera: 0
+  airDown:
+    name: down
+    damage: 1
+    posture: 0.5
+    startup: 0.02
+    active: 0.06
+    recovery: 0.1
+    offset: {x: 0, y: -0.45}
+    size: {x: 1, y: 1}
     step: 0
     lungeFrom: 0.4
     drawnFacingCamera: 0

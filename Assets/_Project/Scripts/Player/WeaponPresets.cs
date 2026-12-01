@@ -18,7 +18,7 @@ namespace ShatteredAge.Player
         /// Version 9 (2026-11-30): the finisher steps further in and reaches further. Version 10 (2026-11-30): the crouch
         /// attack 20% faster.
         /// </summary>
-        public const int CurrentVersion = 12;
+        public const int CurrentVersion = 13;
 
         /// <summary>A new weapon definition with <paramref name="id"/>'s starting numbers (the caller owns it).</summary>
         public static WeaponDefinition Create(WeaponId id, LayerMask targets, LayerMask bounceOff)
@@ -92,8 +92,11 @@ namespace ShatteredAge.Player
             {
                 w.groundUp = SwordGroundUp();
                 w.crouch = SwordCrouch();
+                w.airDown = SwordAirDown();
                 return;
             }
+            w.airDown = new ComboHit { name = "down", damage = w.damage, posture = w.posture, startup = w.startup,
+                active = w.active, recovery = w.recovery, offset = w.downOffset, size = w.downSize };
             w.groundUp = new ComboHit { name = "up", damage = w.damage, posture = w.posture, startup = w.startup,
                 active = w.active, recovery = w.recovery, offset = w.upOffset, size = w.upSize };
             w.crouch = new ComboHit { name = "crouch", damage = w.damage, posture = w.posture, startup = w.startup,
@@ -116,6 +119,16 @@ namespace ShatteredAge.Player
         public static ComboHit SwordGroundUp() => new ComboHit { name = "fan over her head", damage = 1, posture = 1f,
             startup = 0.16f, active = 0.18f, recovery = 0.28f, offset = new Vector2(0.2f, 1.8f), size = new Vector2(2.6f, 1.8f),
             drawnFacingCamera = true }; // the sword stays in her right hand facing left too (the user, 2026-12-02)
+
+        /// <summary>
+        /// The sword's down slash in the air (the user, 2026-12-02): she turns her chest to the camera and slashes once,
+        /// right-handed, in a crescent under her boots, from her left (the screen's right) to her right. The hit is out only
+        /// while the crescent is drawn (sword_down's held frame, 0.08 to 0.16 s), so landing it on an enemy below, and
+        /// bouncing off it, takes timing. The box covers the crescent below her knees, measured on that frame.
+        /// </summary>
+        public static ComboHit SwordAirDown() => new ComboHit { name = "slash under her feet", damage = 1, posture = 1f,
+            startup = 0.08f, active = 0.08f, recovery = 0.16f, offset = new Vector2(0.33f, -0.33f), size = new Vector2(2.35f, 1.25f),
+            drawnFacingCamera = true };
 
         /// <summary>The sword's crouch attack: a low sweep at knee height, she stays down. The clip is sword_crouch.</summary>
         public static ComboHit SwordCrouch() => new ComboHit { name = "low sweep", damage = 1, posture = 1f,
@@ -167,6 +180,15 @@ namespace ShatteredAge.Player
                 weapon.combo = SwordCombo(); // v3: the combo; v4: half speed, longer lunges; v5: a forward finisher; v6: the new combo; v8: hits 1-2 faster; v9: the finisher's reach
             if (weapon.presetVersion < 10) GroundMoves(weapon); // v7: the ground moves; v10: the crouch attack faster
             if (weapon.presetVersion < 12) GroundMoves(weapon); // v12: the up attack is drawn facing the camera
+            if (weapon.presetVersion < 13)
+            {
+                GroundMoves(weapon); // v13: the air down move, the sword's own slash
+                if (weapon.id == WeaponId.Sword)
+                {
+                    weapon.downHitBounces = true;
+                    ApplyDescription(weapon);
+                }
+            }
             if (weapon.presetVersion < 11 && weapon.id == WeaponId.Sword)
             {
                 // v11: every hit area matches its drawing; the finisher lunges further
@@ -216,10 +238,22 @@ namespace ShatteredAge.Player
                     break;
                 default:
                     weapon.displayName = "Sword";
-                    weapon.description = "A three-hit combo with weight, and a blade made for parrying: a wider perfect-block window.";
+                    weapon.description = "A three-hit combo with weight, a blade made for parrying (a wider perfect-block window), " +
+                                         "and a slash under her feet that bounces off what it hits.";
                     weapon.parryWindowBonus = 0.05f;
+                    weapon.downHitBounces = true; // the down slash bounces off enemies (the user, 2026-12-02: crucial)
                     break;
             }
+        }
+
+        /// <summary>Refreshes only the display name and description, leaving every number and trait alone.</summary>
+        static void ApplyDescription(WeaponDefinition weapon)
+        {
+            var fresh = ScriptableObject.CreateInstance<WeaponDefinition>();
+            ApplyIdentity(fresh, weapon.id);
+            weapon.displayName = fresh.displayName;
+            weapon.description = fresh.description;
+            Object.DestroyImmediate(fresh);
         }
 
         static void Attack(WeaponDefinition w, int damage, float startup, float active, float recovery,

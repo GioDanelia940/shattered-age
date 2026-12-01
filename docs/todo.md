@@ -5,7 +5,8 @@ open, it says so. Move an item to its design doc when it's built.
 
 ## Next (the user, 2026-12-01)
 
-1. **Downward air attack that bounces off enemies** ("crucial for a good metroidvania"). Down + Attack in the air: a
+1. ~~**Downward air attack that bounces off enemies**~~ Built 2026-12-02 (`weapons.md`, Down (air)): one timed slash under her feet, facing the camera, bouncing off what it hits. The notes below are kept for reference.
+   ("crucial for a good metroidvania"). Down + Attack in the air: a
    downward slash whose hit below her bounces her up, so she can chain bounces and cross hazards.
    - The bounce already exists for the spear's down thrust (`WeaponDefinition.downHitBounces`, `bounceHeight`,
      `PlayerCombat.TryBounce`); turn it on for the sword.

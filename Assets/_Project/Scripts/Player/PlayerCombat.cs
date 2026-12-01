@@ -316,6 +316,7 @@ namespace ShatteredAge.Player
                 nextComboIndex = 0;
                 move = CurrentDirection == AttackDirection.Crouch ? settings.crouch
                      : CurrentDirection == AttackDirection.Up && grounded ? settings.groundUp
+                     : CurrentDirection == AttackDirection.Down ? settings.airDown
                      : null;
                 return;
             }
@@ -384,8 +385,8 @@ namespace ShatteredAge.Player
                     size = move != null ? move.size : settings.upSize;
                     break;
                 case AttackDirection.Down:
-                    offset = settings.downOffset;
-                    size = settings.downSize;
+                    offset = move != null ? move.offset : settings.downOffset;
+                    size = move != null ? move.size : settings.downSize;
                     break;
                 default: // forward, or the crouch attack (always a ground move)
                     offset = move != null ? move.offset : settings.forwardOffset;
@@ -441,7 +442,10 @@ namespace ShatteredAge.Player
             if (CurrentDirection == AttackDirection.Down && settings.downHitBounces && !bouncedThisSwing) TryBounce(offset, size);
         }
 
-        /// <summary>The spear's trait: a down attack touching an enemy, a shot or spikes bounces the player up.</summary>
+        /// <summary>
+        /// A down attack touching an enemy, a shot or spikes bounces the player up (the spear's thrust, the sword's slash),
+        /// once per swing and only while its hit is out, so a bounce takes timing.
+        /// </summary>
         void TryBounce(Vector2 offset, Vector2 size)
         {
             var filter = new ContactFilter2D { useTriggers = true }; // shots and spikes are triggers

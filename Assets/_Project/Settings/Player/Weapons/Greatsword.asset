@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Two-handed sword
   description: Slow, wide swings. Every hit is heavy and breaks armour.
   animationPrefix: sword
-  presetVersion: 12
+  presetVersion: 13
   combo: []
   comboGraceSeconds: 0.25
   rootWhileSwinging: 1
@@ -42,6 +42,18 @@ MonoBehaviour:
     recovery: 0.26
     offset: {x: 1.25, y: 0.5}
     size: {x: 2.3, y: 0.9}
+    step: 0
+    lungeFrom: 0.4
+    drawnFacingCamera: 0
+  airDown:
+    name: down
+    damage: 2
+    posture: 2
+    startup: 0.12
+    active: 0.12
+    recovery: 0.26
+    offset: {x: 0, y: -0.7}
+    size: {x: 2, y: 1.6}
     step: 0
     lungeFrom: 0.4
     drawnFacingCamera: 0

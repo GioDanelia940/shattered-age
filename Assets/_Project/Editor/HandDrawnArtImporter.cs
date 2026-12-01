@@ -13,7 +13,8 @@ namespace ShatteredAge.EditorTools
     ///
     /// A clip drawn at a different size from the rest of the character gets its own pixels per unit from an
     /// <c>import.json</c> next to its frames (<c>{"pixelsPerUnit": 190}</c>, written by tools/art), so it shows at
-    /// the same size without being resampled.
+    /// the same size without being resampled. It can also move the pivot up from the bottom ({"pivotY": 0.35}, a share of
+    /// the height), for a clip drawn with something below her feet (the down slash's crescent).
     /// </summary>
     sealed class HandDrawnArtImporter : AssetPostprocessor
     {
@@ -27,12 +28,13 @@ namespace ShatteredAge.EditorTools
         sealed class ImportOptions
         {
             public float pixelsPerUnit;
+            public float pivotY = -1f;
         }
 
         public static bool IsHandDrawn(string path) =>
             path.StartsWith("Assets/_Project/Art/") && path.Contains("/HandDrawn/");
 
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         void OnPreprocessTexture()
         {
@@ -41,7 +43,8 @@ namespace ShatteredAge.EditorTools
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spritePixelsPerUnit = ClipPixelsPerUnit();
+            ImportOptions options = ClipOptions();
+            importer.spritePixelsPerUnit = options != null && options.pixelsPerUnit > 0f ? options.pixelsPerUnit : PixelsPerUnit;
             importer.filterMode = FilterMode.Bilinear;
             importer.mipmapEnabled = true;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
@@ -52,18 +55,26 @@ namespace ShatteredAge.EditorTools
 
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
-            settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+            if (options != null && options.pivotY >= 0f)
+            {
+                settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                settings.spritePivot = new Vector2(0.5f, options.pivotY);
+            }
+            else
+            {
+                settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+            }
             settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings);
         }
 
-        float ClipPixelsPerUnit()
+        /// <summary>The clip's import.json next to its frames, or null.</summary>
+        ImportOptions ClipOptions()
         {
             string sidecar = Path.GetDirectoryName(assetPath)?.Replace('\\', '/') + "/import.json";
-            if (!File.Exists(sidecar)) return PixelsPerUnit;
-            context.DependsOnSourceAsset(sidecar); // a changed scale reimports the frames
-            var options = JsonUtility.FromJson<ImportOptions>(File.ReadAllText(sidecar));
-            return options != null && options.pixelsPerUnit > 0f ? options.pixelsPerUnit : PixelsPerUnit;
+            if (!File.Exists(sidecar)) return null;
+            context.DependsOnSourceAsset(sidecar); // a changed scale or pivot reimports the frames
+            return JsonUtility.FromJson<ImportOptions>(File.ReadAllText(sidecar));
         }
     }
 }
