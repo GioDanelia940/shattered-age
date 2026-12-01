@@ -107,10 +107,11 @@ namespace ShatteredAge.Player
         public float AttackSpeedMultiplier { get; set; } = 1f;
 
         /// <summary>
-        /// Above 0, she falls no faster than this, units/s (an air combo slowing her fall; set each step by the attack).
-        /// Falling under it she still speeds up with gravity; rising isn't affected. 0 = her normal fall.
+        /// While true in the air (set each step by the attack: the air combo), she hangs where she is: no gravity, no
+        /// movement, and her jump's rise is cut, so when it ends she falls from rest. Knockback still moves her. A jump
+        /// pressed meanwhile is dropped (air jumps need a fresh press).
         /// </summary>
-        public float FallSpeedLimit { get; set; }
+        public bool Suspended { get; set; }
 
         /// <summary>Scales the top run speed while sprinting (set by PlayerSprint). Multiplies with the others.</summary>
         public float SprintMultiplier { get; set; } = 1f;
@@ -279,6 +280,18 @@ namespace ShatteredAge.Player
                 return;
             }
 
+            if (Suspended && !IsGrounded && controlLockTimer <= 0f)
+            {
+                carriedVelocity = Vector2.zero;
+                UpdateGrounded(Vector2.zero, dt);
+                jumpRising = false;
+                jumpPressedSinceLastStep = false;
+                jumpBufferTimer -= dt;
+                body.gravityScale = 0f;
+                body.linearVelocity = Vector2.zero;
+                return;
+            }
+
             // Work in the player's own velocity: take off what moving ground added last step. Teleports (respawn,
             // room changes) zero the body's velocity, so then there's nothing to take off.
             if (v == Vector2.zero) carriedVelocity = Vector2.zero;
@@ -298,12 +311,6 @@ namespace ShatteredAge.Player
 
             bool hanging = IsOnWall && wallStickTimer > 0f;
             float gravity = hanging ? 0f : settings.Gravity * (v.y < 0f ? settings.fallGravityMultiplier : 1f);
-            if (FallSpeedLimit > 0f && v.y <= 0f && !IsGrounded && !hanging)
-            {
-                // A slowed fall: this step's gravity by hand, so the physics step can't carry her past the limit.
-                v.y = Mathf.Max(v.y - gravity * dt, -FallSpeedLimit);
-                gravity = 0f;
-            }
             body.gravityScale = gravity / Mathf.Max(0.0001f, Mathf.Abs(Physics2D.gravity.y));
             body.linearVelocity = v + carriedVelocity;
         }

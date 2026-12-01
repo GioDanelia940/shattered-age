@@ -14,9 +14,10 @@ namespace ShatteredAge.Player
     /// attack. Each swing hits each target at most once. On the ground the forward attack is the weapon's combo
     /// (<see cref="WeaponDefinition.combo"/>): a press during a hit, or within <c>comboGraceSeconds</c> after it,
     /// chains to the next (<see cref="ComboStep"/>). In the air the forward attack is the weapon's air combo
-    /// (<see cref="WeaponDefinition.airCombo"/>, <see cref="IsAirCombo"/>), chained the same way; while its hits swing she
-    /// falls slowly (<see cref="WeaponDefinition.airComboFallSpeed"/>), once per time in the air: landing, a wall or a
-    /// bounce renews it. The up and crouch attacks on the ground are the weapon's ground
+    /// (<see cref="WeaponDefinition.airCombo"/>, <see cref="IsAirCombo"/>), chained the same way: it cuts her jump short
+    /// and holds her still in the air while its hits swing (<see cref="IsSuspending"/>), and she gets one per time in the
+    /// air (landing or a wall gives it back; until then Attack in the air does nothing, <see cref="AirComboUsed"/>).
+    /// The up and crouch attacks on the ground are the weapon's ground
     /// moves (<see cref="WeaponDefinition.groundUp"/>, <see cref="WeaponDefinition.crouch"/>), each with its own
     /// timing, hit area and damage; the other swings use the weapon's single-swing numbers.
     /// On the ground a weapon that roots her stops her walking and turning while swinging; only a hit's own step
@@ -83,8 +84,11 @@ namespace ShatteredAge.Player
         /// <summary>The combo being swung is the air combo (<see cref="ComboStep"/> counts its hits).</summary>
         public bool IsAirCombo { get; private set; }
 
-        /// <summary>This air combo slows her fall (the first one since she last touched the ground or a wall, or bounced).</summary>
-        public bool IsSlowingFall => slowThisChain && IsAirCombo && phase != Phase.Idle;
+        /// <summary>An air combo hit is swinging and holding her still in the air (knockback ends it for that combo).</summary>
+        public bool IsSuspending => suspendChain && IsAirCombo && phase != Phase.Idle;
+
+        /// <summary>She has used her air combo since she last touched the ground or a wall: Attack in the air does nothing.</summary>
+        public bool AirComboUsed => airComboUsed;
 
         /// <summary>The swing is in its recovery, which a dash may cut short.</summary>
         public bool InRecovery => phase == Phase.Recovery;
@@ -113,8 +117,8 @@ namespace ShatteredAge.Player
         bool rooted;          // this swing roots her (started on the ground with a rooting weapon)
         bool comboQueued;     // Attack was pressed during a combo hit: the next hit follows it
         bool comboInAir;      // the last combo hit was the air combo's (switching between them starts over)
-        bool slowFallSpent;   // an air combo has slowed her fall since she last touched the ground or a wall
-        bool slowThisChain;   // the air combo being swung slows her fall
+        bool airComboUsed;    // her air combo has started since she last touched the ground or a wall
+        bool suspendChain;    // the air combo being swung holds her in the air (until knockback)
 
         /// <summary>Request an attack. Starts now if possible, or within the attack buffer window.</summary>
         public void PressAttack()
@@ -156,12 +160,12 @@ namespace ShatteredAge.Player
             comboGraceTimer = 0f;
             comboQueued = false;
             IsAirCombo = false;
-            slowThisChain = false;
+            suspendChain = false;
             rooted = false;
             if (controller != null)
             {
                 controller.FacingLocked = false;
-                controller.FallSpeedLimit = 0f;
+                controller.Suspended = false;
             }
             StopCharging();
             if (slashVisual != null) slashVisual.enabled = false;
@@ -183,10 +187,11 @@ namespace ShatteredAge.Player
                 if (comboGraceTimer <= 0f) nextComboIndex = 0; // paused too long: the combo starts over
             }
 
+            if (controller.IsGrounded || controller.IsOnWall) airComboUsed = false;
             if (phase == Phase.Idle)
             {
                 bool canAttack = CanAttack();
-                if (wantsAttack && canAttack) Begin();
+                if (wantsAttack && canAttack && !AirComboSpent()) Begin();
                 else UpdateCharge(canAttack, dt);
             }
             else
@@ -196,19 +201,27 @@ namespace ShatteredAge.Player
                 AdvancePhases();
                 // A queued or buffered press starts the next swing in the step this one ends, so no idle frame shows
                 // between combo hits.
-                if (phase == Phase.Idle && (comboQueued || bufferTimer > 0f) && CanAttack()) Begin();
+                if (phase == Phase.Idle && (comboQueued || bufferTimer > 0f) && CanAttack() && !AirComboSpent()) Begin();
             }
 
             if (phase == Phase.Active) DealHits();
             if (!IsCharging) controller.AttackSpeedMultiplier = phase != Phase.Idle && !IsHeavy && !rooted ? settings.swingMoveMultiplier : 1f;
             controller.FacingLocked = phase != Phase.Idle;
             if (rooted && phase != Phase.Idle) HoldInPlace();
-            if (controller.IsGrounded || controller.IsOnWall) slowFallSpent = false;
-            controller.FallSpeedLimit = IsSlowingFall && !controller.IsGrounded ? settings.airComboFallSpeed : 0f;
+            if (IsSuspending && controller.IsControlLocked) suspendChain = false; // knocked back: she falls from there
+            controller.Suspended = IsSuspending && !controller.IsGrounded;
             UpdateVisual();
         }
 
         bool CanAttack() => !Suppressed && !controller.IsControlLocked && (ownHealth == null || !ownHealth.IsDead);
+
+        /// <summary>
+        /// A forward press in the air once her air combo is used (and not continuing it): nothing happens until she
+        /// lands or touches a wall, so the combo can't be repeated to hang in the air.
+        /// </summary>
+        bool AirComboSpent() =>
+            airComboUsed && !controller.IsGrounded && settings.airCombo != null && settings.airCombo.Length > 0
+            && ChooseDirection() == AttackDirection.Forward && !(comboInAir && nextComboIndex > 0);
 
         /// <summary>
         /// Rooted: no walking during the swing. A combo hit lunges her forward by its step instead: from partway into
@@ -292,7 +305,7 @@ namespace ShatteredAge.Player
             ComboStep = 0;
             nextComboIndex = 0;
             IsAirCombo = false;
-            slowThisChain = false;
+            suspendChain = false;
             rooted = settings.rootWhileSwinging && controller.IsGrounded && !settings.ChargedAttackTravels;
             hitThisSwing.Clear();
             bouncedThisSwing = false;
@@ -325,8 +338,8 @@ namespace ShatteredAge.Player
         /// <summary>
         /// The forward attack plays the weapon's combo on the ground and its air combo in the air (a queued press
         /// continues it); anything else ends it. The up and crouch attacks on the ground and the down attack use the
-        /// weapon's own moves; the rest, the single swing. An air combo's first hit slows her fall if no air combo has
-        /// since she last touched the ground or a wall, or bounced.
+        /// weapon's own moves; the rest, the single swing. An air combo's first hit uses up her air combo until she
+        /// lands or touches a wall, and its hits hold her still in the air.
         /// </summary>
         void PickMove()
         {
@@ -338,7 +351,7 @@ namespace ShatteredAge.Player
                 ComboStep = 0;
                 nextComboIndex = 0;
                 IsAirCombo = false;
-                slowThisChain = false;
+                suspendChain = false;
                 move = CurrentDirection == AttackDirection.Crouch ? settings.crouch
                      : CurrentDirection == AttackDirection.Up && grounded ? settings.groundUp
                      : CurrentDirection == AttackDirection.Down ? settings.airDown
@@ -353,11 +366,11 @@ namespace ShatteredAge.Player
             ComboStep = index + 1;
             nextComboIndex = (index + 1) % chain.Length;
             IsAirCombo = !grounded;
-            if (!IsAirCombo) slowThisChain = false;
+            if (!IsAirCombo) suspendChain = false;
             else if (index == 0)
             {
-                slowThisChain = !slowFallSpent && settings.airComboFallSpeed > 0f;
-                if (slowThisChain) slowFallSpent = true;
+                suspendChain = true;
+                airComboUsed = true;
             }
         }
 
@@ -486,7 +499,6 @@ namespace ShatteredAge.Player
             filter.SetLayerMask(settings.bounceLayers);
             if (Physics2D.OverlapBox(body.position + offset, size, 0f, filter, overlaps) == 0) return;
             bouncedThisSwing = true;
-            slowFallSpent = false; // a bounce renews the air combo's slowed fall
             controller.Bounce(settings.bounceHeight);
             Bounced?.Invoke();
         }

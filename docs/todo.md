@@ -12,9 +12,9 @@ open, it says so. Move an item to its design doc when it's built.
      `PlayerCombat.TryBounce`); turn it on for the sword.
    - New clip: the slash drawn below her feet. Today's `sword_down` swings at chest height while its hit area is below
      her (docs/design/weapons.md).
-2. ~~**Two-hit air combo**~~ Built 2026-12-02 (`weapons.md`, Air 1 and 2): two slashes from take E, her fall slowed to
-   2 units/s while they swing, once per time in the air (landing, a wall or a bounce renews it). **Open: the user to
-   confirm the once-per-fall rule and the speed after playing it.**
+2. ~~**Two-hit air combo**~~ Built 2026-12-02 (`weapons.md`, Air 1 and 2): two slashes from take E. The combo cuts
+   her jump and she hangs still while it swings; one per jump (landing or a wall gives it back). **Open: whether a
+   double jump or a down-slash bounce should also give it back (now they don't).**
 3. **Air block: a short, tight parry instead of a held block.**
    - Now: she can jump while guarding, and the guard stays up in the air (`PlayerGuard` doesn't check the ground).
    - Jumping while guarding: either not allowed at all, or allowed but it drops the guard, which she raises again by

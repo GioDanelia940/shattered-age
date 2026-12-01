@@ -84,7 +84,6 @@ namespace ShatteredAge.Player
                     weapon.airCombo = SwordAirCombo();
                     break;
             }
-            weapon.airComboFallSpeed = SwordAirComboFallSpeed;
             GroundMoves(weapon);
         }
 
@@ -166,8 +165,8 @@ namespace ShatteredAge.Player
         };
 
         /// <summary>
-        /// The sword's two-hit air combo (the user, 2026-12-02: two slashes, her fall slowed while she does them; take E of
-        /// the examples, tools/art/hero.json). Hit 1: she draws from her left hip into a crescent from over her shoulder
+        /// The sword's two-hit air combo (the user, 2026-12-02: two slashes, take E of the examples, tools/art/hero.json).
+        /// It cuts her jump short and she hangs still while it swings, once per jump (PlayerCombat). Hit 1: she draws from her left hip into a crescent from over her shoulder
         /// to the front; the box is the crescent's bulk, over her head and in front (0.5 behind to 1.7 in front, 1.15 to 2
         /// up). Hit 2: the blade loops back over her head and down in a wide sweep in front; its crescent goes all round
         /// her (1 behind to 1.7 in front, 0.3 to 2 up). Each hit is out while its crescent is drawn (sword_air_combo1 and 2).
@@ -179,9 +178,6 @@ namespace ShatteredAge.Player
             new ComboHit { name = "looping sweep", damage = 1, posture = 1f,
                 startup = 0.08f, active = 0.16f, recovery = 0.24f, offset = new Vector2(0.3f, 1.15f), size = new Vector2(2.7f, 1.7f) },
         };
-
-        /// <summary>How fast she falls at most while the air combo swings, units/s (her normal fall reaches 24): nearly a hang.</summary>
-        public const float SwordAirComboFallSpeed = 2f;
 
         /// <summary>
         /// Brings an asset made from an older version up to <see cref="CurrentVersion"/>, once, and leaves later tuning
@@ -211,7 +207,6 @@ namespace ShatteredAge.Player
             {
                 // v15: the sword's air combo (the other weapons keep their single air swing)
                 weapon.airCombo = weapon.id == WeaponId.Sword ? SwordAirCombo() : new ComboHit[0];
-                weapon.airComboFallSpeed = SwordAirComboFallSpeed;
             }
             if (weapon.presetVersion < 13 && weapon.id == WeaponId.Sword)
             {
