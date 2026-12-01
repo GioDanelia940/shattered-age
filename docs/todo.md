@@ -26,6 +26,20 @@ open, it says so. Move an item to its design doc when it's built.
    A starting point to try: about 3 units in 0.25 s (12 units/s). Check the dash clip's length and the dash rooms' gaps
    (docs/design/testing-ground.md), which were sized for the long dash.
 
+## Balance later
+
+- **The down slash is overpowered** (the user, 2026-12-02: "beyond overpowered", it feels broken so far; keep it for
+  now, balance later). Why it may be too strong, as it stands: every slash that lands bounces her and deals full
+  damage, with no limit on bounces before she lands, so she can pogo on an enemy indefinitely and stay out of reach;
+  the box is wide (2.35 units); and at her fall speed the 0.08 s hit covers about 2 units of drop, so the timing is
+  more forgiving than it looks. Knobs, for the user to pick from when balancing:
+  - less damage (or none) on a bounce hit, or posture only;
+  - a limit on bounces before she touches the ground, or a smaller bounce after each one;
+  - a narrower box (the crescent's core under her feet) or a shorter hit;
+  - a short pause before she can slash again after a bounce;
+  - enemies that punish it (spikes on top, shots upward) rather than changing the move.
+  Numbers: `WeaponPresets.SwordAirDown`, `bounceHeight` on the sword asset.
+
 ## Also open
 
 - The air up attack borrows the ground fan's clip, so it hits while she's still drawing. It needs its own clip (could
