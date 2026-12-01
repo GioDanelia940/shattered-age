@@ -51,7 +51,9 @@ Before each ability is built, it gets an entry in `abilities.md` with its number
    6. ranged attack (meter; done 2026-11-26);
    7. Flyer (done 2026-11-27, over the platform in the enemies wing). Phase 4 is complete.
 
-   New enemies go in the enemies wing; the combat moves get rooms off the combat wing.
+   New enemies go in the enemies wing; the combat moves get rooms off the combat wing. The Burnished Husk, the first
+   enemy with final art, has his own room: the Husk yard, left of the training yard, with the yard's scenery and nothing
+   else (the user, 2026-12-02; `TestingGround_Husk`).
 5. **World** (rules in `world-elements.md`):
    - moving and crumbling platforms (done 2026-11-27, in the world wing);
    - secrets: breakable walls open to any attack (decided 2026-11-27). The user wants to decide the rest later: hints, rewards and when to build them.

@@ -44,10 +44,16 @@ namespace ShatteredAge.EditorTools
         const string ShooterPrefabPath = Root + "/Prefabs/Enemies/Shooter.prefab";
         const string ArmouredPrefabPath = Root + "/Prefabs/Enemies/Armoured.prefab";
         const string FlyerPrefabPath = Root + "/Prefabs/Enemies/Flyer.prefab";
+        const string HuskPrefabPath = Root + "/Prefabs/Enemies/Husk.prefab";
         const string HeroArtFolder = Root + "/Art/Characters/Hero";
         const string HeroManifestPath = HeroArtFolder + "/Hero.clips.json";
         const string HeroIdleFramePath = HeroArtFolder + "/HandDrawn/Human/idle/idle_00.png";
         const string CharactersFolder = Root + "/Art/Characters";
+        // The Burnished Husk (tools/art/husk.json): his frames, his clips and controller.
+        const string HuskArtFolder = CharactersFolder + "/Husk";
+        const string HuskManifestPath = HuskArtFolder + "/Husk.clips.json";
+        const string HuskIdleFramePath = HuskArtFolder + "/HandDrawn/Cream/idle/idle_00.png";
+        const string HuskControllerPath = HuskArtFolder + "/Animations/Husk.controller";
         const string DialoguePath = Root + "/Settings/Events/Dialogue.asset";
         const string DialogueUxmlPath = Root + "/UI/DialogueBox/DialogueBox.uxml";
         const string InteractPromptUxmlPath = Root + "/UI/InteractPrompt/InteractPrompt.uxml";
@@ -75,6 +81,8 @@ namespace ShatteredAge.EditorTools
         public const string Stage = "TestingGround_Stage";
         public const string MovementWing = "TestingGround_Movement";
         public const string CombatWing = "TestingGround_Combat";
+        /// <summary>Left of the training yard: its scenery, with nothing in it but a Burnished Husk.</summary>
+        public const string HuskRoom = "TestingGround_Husk";
         /// <summary>Where the game starts, and where she comes back before resting anywhere: the demo starts in the training yard (the user, 2026-11-30).</summary>
         const string StartRoom = CombatWing;
         public const string EnemiesWing = "TestingGround_Enemies";
@@ -93,6 +101,7 @@ namespace ShatteredAge.EditorTools
             Stage => "Stage",
             MovementWing => "Movement wing",
             CombatWing => "Combat wing",
+            HuskRoom => "Husk yard",
             EnemiesWing => "Enemies wing",
             WorldWing => "World wing",
             DashRoom => "Dash trial",
@@ -121,6 +130,7 @@ namespace ShatteredAge.EditorTools
         static readonly Color ArmourPlateColor = new Color(0.25f, 0.28f, 0.34f);
         static readonly Color FlyerColor = new Color(0.92f, 0.42f, 0.72f);
         static readonly Color FlyerWingColor = new Color(0.62f, 0.24f, 0.5f);
+        static readonly Color HuskColor = new Color(0.86f, 0.8f, 0.68f); // his cream, for the block shown before his art is built
         static readonly Color EnemyShotColor = new Color(1f, 0.45f, 0.2f);
         static readonly Color PlayerShotColor = new Color(0.45f, 0.95f, 1f);
         static readonly Color WeaponColor = new Color(0.85f, 0.88f, 0.94f);
@@ -151,12 +161,15 @@ namespace ShatteredAge.EditorTools
                 CharacterAnimationBuilder.Build($"{CharactersFolder}/{npc}/{npc}.clips.json", $"{CharactersFolder}/{npc}/Animations", npc);
             if (File.Exists(DummyManifestPath))
                 CharacterAnimationBuilder.Build(DummyManifestPath, DummyArtFolder + "/Animations", "TrainingDummy");
+            if (File.Exists(HuskManifestPath))
+                CharacterAnimationBuilder.Build(HuskManifestPath, HuskArtFolder + "/Animations", "Husk");
             AddMissingEnemyRoomParts();
             EnsureChargerPrefab(shared.Square);
             EnsureShooterPrefab(shared.Square, EnsureEnemyShotPrefab(shared.Square));
             EnsureAttacksHitShots();
             EnsureArmouredPrefab(shared.Square);
             EnsureFlyerPrefab(shared.Square);
+            EnsureHuskPrefab(shared.Square);
             AddMissingEnemyPosture(shared.Crawler);
 
             var scenes = new List<string> { CoreScenePath };
@@ -164,6 +177,7 @@ namespace ShatteredAge.EditorTools
             scenes.Add(BuildRoom(Hub, 100f, shared, channel, BuildHub, depth: HubDepth));
             scenes.Add(BuildRoom(MovementWing, WingWidth, shared, channel, BuildMovementWing));
             scenes.Add(BuildRoom(CombatWing, WingWidth, shared, channel, BuildCombatWing));
+            scenes.Add(BuildRoom(HuskRoom, WingWidth, shared, channel, BuildHuskRoom));
             scenes.Add(BuildRoom(EnemiesWing, WingWidth, shared, channel, BuildEnemiesWing));
             scenes.Add(BuildRoom(WorldWing, WingWidth, shared, channel, BuildWorldWing));
             scenes.Add(BuildRoom(DashRoom, 52f, shared, channel, BuildDashRoom));
@@ -467,10 +481,51 @@ namespace ShatteredAge.EditorTools
         static void BuildCombatWing(RoomBuild r)
         {
             r.DrawShell = false;
-            r.Shell(leftOpen: false, rightOpen: true);
+            r.Shell(leftOpen: true, rightOpen: true);
+            r.Exit(Side.Left, new RoomTransitionRequest(HuskRoom, "from-yard"));
             r.Exit(Side.Right, new RoomTransitionRequest(Hub, "from-combat"));
             r.Spawn("from-hub", r.Width - 3f, isDefault: true);
+            r.Spawn("from-husk", 3f);
+            YardScenery(r);
+            string art = YardArtFolder + "/";
 
+            // Weapons (docs/design/weapons.md): walk past the rack to take all three, then rest to choose one.
+            r.Spawn("rest", 34f);
+            r.Spawn("start", 34f); // where the game starts: at the shrine, on the side the dummies face
+            r.RestPoint(34f, "rest", art: HubArtFolder + "/Props/Shrine.png");
+            if (r.Prop("Weapon_Rack", art + "WeaponRack.png", 29.5f, 0f, "Midground", -1) == null)
+                r.Decor("Weapon_Rack", 27.2f, 31.8f, 0.8f, 2.6f, WeaponRackColor);
+            r.WeaponPickup(28f, WeaponId.Greatsword);
+            r.WeaponPickup(29.5f, WeaponId.TwinDaggers);
+            r.WeaponPickup(31f, WeaponId.Spear);
+            // Sharpened stakes; the spear's down thrust bounces off them.
+            r.Hazard("Spikes_SpearBounce", 20.5f, 23.5f, 0f, 0.5f, YardArtFolder + "/Stakes.png");
+
+            r.Dummy("Dummy_Floor_1", new Vector2(12f, 0f), new Vector2(1f, 2f));
+            r.Dummy("Dummy_Floor_2", new Vector2(18f, 0f), new Vector2(1f, 2f));
+            r.HangingDummy("Dummy_Hanging", 26f); // a sack on a rope, in reach of the up attack
+        }
+
+        /// <summary>
+        /// The Husk yard, left of the training yard (the user, 2026-12-02): the yard's scenery with nothing in it but a
+        /// Burnished Husk, the first enemy with final art (docs/design/enemies.md), shambling back and forth.
+        /// </summary>
+        static void BuildHuskRoom(RoomBuild r)
+        {
+            r.DrawShell = false;
+            r.Shell(leftOpen: false, rightOpen: true);
+            r.Exit(Side.Right, new RoomTransitionRequest(CombatWing, "from-husk"));
+            r.Spawn("from-yard", r.Width - 3f, isDefault: true);
+            YardScenery(r);
+            r.Husk("Husk_1", new Vector2(16f, 0.02f));
+        }
+
+        /// <summary>
+        /// The training yard's scenery (tools/art/yard_scenery.json): flat paved ground, its haze, the far view and the
+        /// mountains, and the ruins and the red tree behind her. The yard and the Husk yard share it.
+        /// </summary>
+        static void YardScenery(RoomBuild r)
+        {
             string art = YardArtFolder + "/";
             r.GroundStrip("Yard", art + "Ground.png", YardEarth);
             r.Haze(YardHaze);
@@ -490,22 +545,6 @@ namespace ShatteredAge.EditorTools
             r.Prop("Wall_Right", art + "RuinWall.png", 37f, back, "Midground", -6, scale: 1.2f, flip: true);
             foreach (float x in new[] { 7.8f, 19.6f, 24.2f, 32.4f })
                 r.Prop($"Shrubs_{x:0}", art + "Shrubs.png", x, back, "Midground", -4);
-
-            // Weapons (docs/design/weapons.md): walk past the rack to take all three, then rest to choose one.
-            r.Spawn("rest", 34f);
-            r.Spawn("start", 34f); // where the game starts: at the shrine, on the side the dummies face
-            r.RestPoint(34f, "rest", art: HubArtFolder + "/Props/Shrine.png");
-            if (r.Prop("Weapon_Rack", art + "WeaponRack.png", 29.5f, 0f, "Midground", -1) == null)
-                r.Decor("Weapon_Rack", 27.2f, 31.8f, 0.8f, 2.6f, WeaponRackColor);
-            r.WeaponPickup(28f, WeaponId.Greatsword);
-            r.WeaponPickup(29.5f, WeaponId.TwinDaggers);
-            r.WeaponPickup(31f, WeaponId.Spear);
-            // Sharpened stakes; the spear's down thrust bounces off them.
-            r.Hazard("Spikes_SpearBounce", 20.5f, 23.5f, 0f, 0.5f, YardArtFolder + "/Stakes.png");
-
-            r.Dummy("Dummy_Floor_1", new Vector2(12f, 0f), new Vector2(1f, 2f));
-            r.Dummy("Dummy_Floor_2", new Vector2(18f, 0f), new Vector2(1f, 2f));
-            r.HangingDummy("Dummy_Hanging", 26f); // a sack on a rope, in reach of the up attack
         }
 
         static void BuildEnemiesWing(RoomBuild r)
@@ -849,7 +888,7 @@ namespace ShatteredAge.EditorTools
             var postures = new (string path, float max)[]
             {
                 (AssetDatabase.GetAssetPath(crawler), 2f), (ShooterPrefabPath, 2f), (FlyerPrefabPath, 2f),
-                (ChargerPrefabPath, 3f), (ArmouredPrefabPath, 6f),
+                (ChargerPrefabPath, 3f), (ArmouredPrefabPath, 6f), (HuskPrefabPath, 2f),
             };
             foreach ((string path, float max) in postures)
             {
@@ -1559,6 +1598,83 @@ namespace ShatteredAge.EditorTools
 
             SandboxBuilder.EnsureFolder(Path.GetDirectoryName(ArmouredPrefabPath));
             PrefabUtility.SaveAsPrefabAsset(root, ArmouredPrefabPath);
+            Object.DestroyImmediate(root);
+        }
+
+        /// <summary>
+        /// The Burnished Husk (docs/design/enemies.md), the first enemy with final art. His behaviour is still to be
+        /// agreed; for now he's a Crawler at a shamble: he walks at the speed his walk is drawn at, stands a moment at
+        /// each wall or ledge before turning, and hurts on contact. 3 hits, worth 10. Animated by WalkerAnimator from
+        /// tools/art/husk.json (a cream block until it's built). Kept if it exists; delete it to regenerate.
+        /// </summary>
+        static void EnsureHuskPrefab(Sprite square)
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(HuskPrefabPath) != null) return;
+
+            var root = new GameObject("Husk") { layer = LayerMask.NameToLayer("Enemy") };
+            var body = root.AddComponent<Rigidbody2D>();
+            body.gravityScale = 4f;
+            body.freezeRotation = true;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            var box = root.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(0.8f, 1.9f); // his hunched walk is about 1.95 tall, his idle 2.1
+            box.offset = new Vector2(0f, 0.95f); // pivot at the feet
+            // No friction, as on the player: friction would take speed off every step, and his feet would slide on the floor.
+            box.sharedMaterial = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(Root + "/Settings/Physics/NoFriction.physicsMaterial2D");
+            root.AddComponent<Health>().Configure(3, 0f);
+
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root.transform, false);
+            var sprite = new GameObject("Sprite").AddComponent<SpriteRenderer>();
+            sprite.transform.SetParent(visual, false);
+            sprite.sortingLayerName = "Characters";
+            sprite.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(HuskIdleFramePath);
+            Animator animator = null;
+            if (sprite.sprite != null)
+            {
+                sprite.transform.localPosition = new Vector3(0f, -HeroFeetSink, 0f); // into the floor, as Ren's are
+                var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(HuskControllerPath);
+                if (controller != null)
+                {
+                    animator = sprite.gameObject.AddComponent<Animator>();
+                    animator.runtimeAnimatorController = controller;
+                }
+            }
+            else
+            {
+                sprite.sprite = square;
+                sprite.color = HuskColor;
+                sprite.transform.localPosition = new Vector3(0f, 0.95f, 0f);
+                sprite.transform.localScale = new Vector3(0.8f, 1.9f, 1f);
+            }
+
+            var walker = root.AddComponent<PatrolWalker>();
+            walker.GroundLayers = LayerMask.GetMask("Ground", "OneWayPlatform");
+            // His walk's planted foot slides back 8.5 px a frame: at 12 fps (tools/art/husk.json) and 105.2 px per unit,
+            // 0.97 units/s, half Ren's walk (the user, 2026-12-02: 15 fps and 1.2 units/s was "way too smooth and fast"
+            // for an enemy, "like older flash games"; 8 fps and 0.65 was "too skippy between frames"). Change both
+            // together, or his feet slide.
+            walker.MoveSpeed = 0.97f;
+            walker.TurnPauseSeconds = 1.5f;
+            var walkerSo = new SerializedObject(walker);
+            walkerSo.FindProperty("visual").objectReferenceValue = visual;
+            walkerSo.FindProperty("startDirection").intValue = -1;
+            walkerSo.ApplyModifiedPropertiesWithoutUndo();
+            root.AddComponent<WalkerAnimator>().Configure(animator);
+
+            var contact = root.AddComponent<ContactDamage>();
+            contact.TargetLayers = LayerMask.GetMask("Player");
+            var contactSo = new SerializedObject(contact);
+            contactSo.FindProperty("area").objectReferenceValue = box;
+            contactSo.ApplyModifiedPropertiesWithoutUndo();
+
+            root.AddComponent<HitFlash>();
+            root.AddComponent<CurrencyReward>().Amount = 10;
+            root.AddComponent<PersistentId>();
+            root.AddComponent<StayDefeatedUntilRest>();
+
+            SandboxBuilder.EnsureFolder(Path.GetDirectoryName(HuskPrefabPath));
+            PrefabUtility.SaveAsPrefabAsset(root, HuskPrefabPath);
             Object.DestroyImmediate(root);
         }
 
@@ -2272,6 +2388,10 @@ namespace ShatteredAge.EditorTools
             /// <summary>A Charger with a stable id.</summary>
             public void Charger(string name, Vector2 feet) =>
                 Place(AssetDatabase.LoadAssetAtPath<GameObject>(ChargerPrefabPath), name, feet);
+
+            /// <summary>A Burnished Husk with a stable id.</summary>
+            public void Husk(string name, Vector2 feet) =>
+                Place(AssetDatabase.LoadAssetAtPath<GameObject>(HuskPrefabPath), name, feet);
 
             void Place(GameObject prefab, string name, Vector2 feet)
             {

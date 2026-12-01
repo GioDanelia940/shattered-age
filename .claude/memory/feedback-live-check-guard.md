@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: feedback
   originSessionId: d31fd6f8-6ec1-4baf-9211-2f743a9736dc
-  modified: 2026-12-01T12:25:49.765Z
+  modified: 2026-12-01T15:58:38.910Z
 ---
 
 When a live check is interrupted (the user stops play mode, or rejects the tool call mid-run), the rest of the Bash
@@ -19,3 +19,8 @@ so it looked clean but she ignored all input on the next Play. Fixed by reopenin
 `if (!UnityEngine.Application.isPlaying) return "not playing";`, and multi-step live commands stop (`|| exit`) when a
 step reports it. If input ever seems dead after a live check, compare the open scene's objects with the files on disk
 and reopen the scene. Related: [[feedback-commit-checkpoints]].
+
+The other way round too: before `unity recompile`, a rebuild or writing into `Assets/`, the play-mode check must
+**gate** the rest of the command (stop unless `playMode` is `stopped`), not just print it. On 2026-12-02 a printed
+"playing" was ignored and the recompile ran under the user's play session: 285 Input System errors ("Map index out of
+range in ProcessControlStateChange", a NullReferenceException from `InputActionState`) in 3 seconds.

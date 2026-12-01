@@ -117,7 +117,8 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 
 ### Enemies (built: Crawler, Charger, Shooter, Armoured, Flyer, the training dummy)
 `Scripts/Enemies/`, `ShatteredAge.Enemies`
-- `PatrolWalker`: walks, turns at walls and ledges, knocked back and stunned when hit, destroyed after dying. Needs `Health`. Hooks for other behaviours: `Paused`, `IsStunned`, `PathBlockedAhead`.
+- `PatrolWalker`: walks, turns at walls and ledges (standing `turnPauseSeconds` first, if set; `IsPausingToTurn`), knocked back and stunned when hit, destroyed after dying. Needs `Health`. Hooks for other behaviours: `Paused`, `IsStunned`, `PathBlockedAhead`, `IsWalking` (walking under its own power).
+- `WalkerAnimator`: a walker's animation view (states idle and walk) from `PatrolWalker.IsWalking`. The Burnished Husk (`Prefabs/Enemies/Husk.prefab`, a `PatrolWalker` with a turn pause, in the Husk yard) uses it.
 - `Lunger` (the Charger, `Prefabs/Enemies/Charger.prefab`): added to a `PatrolWalker`. It senses the player in front (a box on `playerLayers`, plus a line of sight against `sightBlockers`), pauses the walker, shows the `telegraph` during `windupSeconds`, lunges `lungeDistance` at `lungeSpeed` (stopping at walls and ledges), recovers, then cools down. `CurrentPhase` is Patrol, Windup, Lunge or Recovery. Its damage is the body's `ContactDamage`.
 - `ArmouredFront` (the Armoured, `Prefabs/Enemies/Armoured.prefab`): added to a `PatrolWalker`; sets `Health.Guard` so hits from the side it faces are blocked unless tagged `Heavy` or `FromAbove`. `PatrolWalker.MoveSpeed` is settable.
 - `Shooter` (`Prefabs/Enemies/Shooter.prefab`): stands still and faces the visible player within `detectRadius` (with line of sight).

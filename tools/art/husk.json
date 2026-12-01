@@ -1,0 +1,22 @@
+{
+  "name": "Husk",
+  "about": "The Burnished Husk, the first basic enemy (docs/design/enemies.md). Animated by PixelLab's PixMiniMax from one drawing: ChatGPT's redraw of him in Ren's style (docs/design/story/concept/burnished-husk-base-ren-style.png), cut out along its background and set 222 px tall on a 256 canvas, feet at row 249, centred (tools/art/keys/husk/base-256.png). The frames come out with a red tint, so every frame is recoloured to warm cream porcelain, brown rags and his dark red sash kept (the user's pick C, 2026-12-02; see warm_cream in build_character_frames.py). Each frame is then softened to 92% of its detail (the user, 2026-12-02: he looked 'too crispy and sharp'; 60% in a mock-up was too much, and 85% still a little too much). He imports at 105.2 px per unit, so he stands 2.1 units, 5% taller than Ren (the user: 'it was human, not giant'). Index 0 of a job is its input frame. Run tools/art/build_character_frames.py tools/art/husk.json, then rebuild the testing ground.",
+  "takes": {
+    "idle": "e98ef06c (A, a head tilt); fff7cba9 (B, a stiff sway); cc2ddeeb-d2b5-4b18-9f19-ea935243020b (C, a broken-doll twitch, IN USE, first and last frames pinned to the drawing)",
+    "walk": "fdc57f79 (A, puppet); 5c9f328f (B, the hunched shamble, the user's pick; its frame 7 is the walk key, tools/art/keys/husk/walk-key.png); abae7eee (C, stalk). Loops pinned to the key (8acd02f6, c165d375) took one step per cycle and swapped his legs (the user: 'always first is right leg and it switches to left leg'); IN USE: a free 24-frame walk from the key, 16eb4938-729f-49fc-b57f-06f6603720c2 (seed 11), which repeats itself every 16 frames, so frames 0-15 loop without a forced end pose"
+  },
+  "canvas": 256,
+  "source_ground_row": 249,
+  "source_feet_x": 128,
+  "airborne_below_row": 0,
+  "air_center_above_feet": 100,
+  "recolour": {"palette": "warm_cream"},
+  "soften": 0.92,
+  "out_dir": "Assets/_Project/Art/Characters/Husk",
+  "clips": [
+    {"name": "idle", "job": "cc2ddeeb-d2b5-4b18-9f19-ea935243020b", "frames": [0, 1, 2, 3, 4, 5, 6, 7], "fps": 8, "loop": true,
+     "folder": "HandDrawn/Cream", "pixels_per_unit": 105.2},
+    {"name": "walk", "job": "16eb4938-729f-49fc-b57f-06f6603720c2", "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+     "fps": 12, "loop": true, "source_ground_row": 248, "folder": "HandDrawn/Cream", "pixels_per_unit": 105.2}
+  ]
+}

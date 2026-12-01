@@ -823,12 +823,80 @@ def drop_flat_dust(im, cfg, ground_row):
     return keep_main_body(im, margin=2, small=40)
 
 
+def warm_cream(c, light_hue=36, light_sat=0.24, lift=0.04, rag_hue=24, rag_sat=0.30, dark_hue=18, dark_sat=0.36,
+               keep_red_hue=9, keep_red_sat=0.5):
+    """
+    One colour of the Burnished Husk, recoloured (the user, 2026-12-02: warm cream porcelain, not white and without
+    the red tint PixelLab's frames came out with). Its brightness stays; its hue and saturation go by brightness: the
+    light tones (the porcelain) to a cream hue and lifted a little, the mid tones (the rags) to a brown, the darks to a
+    deeper brown, blended between light and rag. The dark red sash (red and saturated) is kept as drawn.
+    """
+    import colorsys
+    h, s, v = colorsys.rgb_to_hsv(*(x / 255 for x in c))
+    if h * 360 <= keep_red_hue and s >= keep_red_sat:
+        return c
+    if v >= 0.6:
+        hh, ss = light_hue, light_sat
+    elif v >= 0.42:
+        t = (0.6 - v) / 0.18
+        hh, ss = light_hue + (rag_hue - light_hue) * t, light_sat + (rag_sat - light_sat) * t
+    elif v >= 0.3:
+        hh, ss = rag_hue, rag_sat
+    else:
+        hh, ss = dark_hue, dark_sat
+    v2 = v + (1 - v) * lift if v >= 0.55 else v
+    r, g, b = colorsys.hsv_to_rgb(hh / 360, ss, v2)
+    return round(r * 255), round(g * 255), round(b * 255)
+
+
+def recolour(im, options):
+    """"recolour": {"palette": "warm_cream", ...its numbers}: every opaque pixel through that palette (see warm_cream)."""
+    palettes = {"warm_cream": warm_cream}
+    options = dict(options)
+    fn = palettes[options.pop("palette")]
+    px, cache = im.load(), {}
+    for y in range(im.height):
+        for x in range(im.width):
+            p = px[x, y]
+            if p[3]:
+                if p[:3] not in cache:
+                    cache[p[:3]] = fn(p[:3], **options)
+                px[x, y] = cache[p[:3]] + (p[3],)
+    return im
+
+
+def soften(im, share):
+    """
+    "soften": share (on the clip or the whole manifest): the placed frame redrawn at that share of its detail, then
+    scaled back up smoothly, so fine lines blur a little and the outline gets a soft edge (the Husk at 0.92; the user,
+    2026-12-02: he looked "too crispy and sharp"; 0.6 in a mock-up was "overkilling it", 0.85 a little too much). Edge colours are spread
+    into the empty pixels around the figure first, so the soft edge doesn't pick up black.
+    """
+    from PIL import ImageFilter
+    alpha = im.getchannel("A")
+    rgb, grown_alpha = im.convert("RGB"), alpha
+    for _ in range(3):
+        rgb = Image.composite(rgb, rgb.filter(ImageFilter.MaxFilter(3)), grown_alpha)
+        grown_alpha = grown_alpha.filter(ImageFilter.MaxFilter(3))
+    bled = rgb.convert("RGBA")
+    bled.putalpha(alpha)
+    small = bled.resize((round(im.width * share), round(im.height * share)), Image.LANCZOS)
+    return small.resize(im.size, Image.BILINEAR)
+
+
 def prepare_job_frame(im, clip, cfg, ccfg, key=None):
     """
     A job frame's cleanup, before it's placed: stray pixels, loose bits, effects, drawn lines, floating feet.
     "mirror": true flips it first, for a pose drawn facing the other way from how the game faces her (the wall
     slide: she's drawn facing the wall, but on a wall the game faces her away from it, ready to kick off).
+    "recolour" (on the clip or the whole manifest) recolours it last (see recolour).
     """
+    im = prepare_job_frame_shape(im, clip, cfg, ccfg, key)
+    palette = clip.get("recolour", cfg.get("recolour"))
+    return recolour(im, palette) if palette else im
+
+
+def prepare_job_frame_shape(im, clip, cfg, ccfg, key=None):
     if clip.get("mirror"):
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     im = clean(im)
@@ -870,8 +938,8 @@ def prepare_job_frame(im, clip, cfg, ccfg, key=None):
     feet = clip.get("feet_from")
     if feet and key in [str(i) for i in feet["frames"]]:
         source = {k: v for k, v in clip.items() if k != "feet_from"}
-        ref = prepare_job_frame(download(clip["job"], feet["index"], os.path.join("Logs", "art-cache")), source, cfg, ccfg,
-                                str(feet["index"]))
+        ref = prepare_job_frame_shape(download(clip["job"], feet["index"], os.path.join("Logs", "art-cache")), source,
+                                      cfg, ccfg, str(feet["index"]))
         px, rp = im.load(), ref.load()
         for y in range(max(ccfg["source_ground_row"] - feet["rows"], 0), im.height):
             for x in range(im.width):
@@ -1079,6 +1147,8 @@ def main():
                 im = im.transpose(Image.FLIP_LEFT_RIGHT)
             if "dust_behind" in clip:
                 im = clear_dust_behind(im, clip["dust_behind"])
+            if clip.get("soften", cfg.get("soften")):
+                im = soften(im, clip.get("soften", cfg.get("soften")))
             path = os.path.join(clip_dir, f"{name}_{n:02d}.png")
             im.save(path)
             frames.extend([im] * hold)

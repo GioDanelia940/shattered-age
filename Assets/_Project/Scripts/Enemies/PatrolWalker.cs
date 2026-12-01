@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ShatteredAge.Enemies
 {
     /// <summary>
-    /// Basic ground enemy: walks back and forth, turning at walls and ledges.
+    /// Basic ground enemy: walks back and forth, turning at walls and ledges (optionally standing a moment first).
     /// Knocked back and briefly stunned when hit; removed shortly after dying.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D), typeof(Health))]
@@ -17,6 +17,8 @@ namespace ShatteredAge.Enemies
         [Tooltip("1 = start walking right, -1 = left.")]
         [SerializeField] int startDirection = 1;
         [SerializeField] bool turnAtLedges = true;
+        [Tooltip("Seconds it stands still at a wall or ledge before turning round (0: it turns and walks straight on).")]
+        [SerializeField, Min(0f)] float turnPauseSeconds;
 
         [Header("When hit")]
         [SerializeField] Vector2 knockbackVelocity = new Vector2(6f, 3f);
@@ -34,6 +36,12 @@ namespace ShatteredAge.Enemies
         /// <summary>True for a moment after being hit.</summary>
         public bool IsStunned => stunTimer > 0f;
 
+        /// <summary>True while it walks under its own power (not standing at a turn, stunned, paused or dead).</summary>
+        public bool IsWalking { get; private set; }
+
+        /// <summary>True while it stands at a wall or ledge before turning round.</summary>
+        public bool IsPausingToTurn => turnPauseTimer > 0f;
+
         /// <summary>True if a wall is right ahead, or (when turning at ledges) the floor ends ahead.</summary>
         public bool PathBlockedAhead => ShouldTurn();
 
@@ -41,6 +49,12 @@ namespace ShatteredAge.Enemies
         {
             get => moveSpeed;
             set => moveSpeed = Mathf.Max(0f, value);
+        }
+
+        public float TurnPauseSeconds
+        {
+            get => turnPauseSeconds;
+            set => turnPauseSeconds = Mathf.Max(0f, value);
         }
 
         public LayerMask GroundLayers
@@ -53,6 +67,7 @@ namespace ShatteredAge.Enemies
         Collider2D bodyCollider;
         Health health;
         float stunTimer;
+        float turnPauseTimer;
 
         void Awake()
         {
@@ -78,24 +93,53 @@ namespace ShatteredAge.Enemies
 
         void FixedUpdate()
         {
+            IsWalking = false;
             if (health.IsDead) return;
+            float dt = Time.fixedDeltaTime;
             if (stunTimer > 0f)
             {
-                stunTimer -= Time.fixedDeltaTime;
+                stunTimer -= dt;
                 return;
             }
             if (Paused) return;
 
             bool grounded = IsGrounded();
-            if (grounded && ShouldTurn())
+            Vector2 v = body.linearVelocity;
+            if (turnPauseTimer > 0f)
             {
-                Direction = -Direction;
-                ApplyFacing();
+                // Standing at the wall or ledge; under half a step left counts as done (float rounding).
+                turnPauseTimer -= dt;
+                if (turnPauseTimer > dt * 0.5f)
+                {
+                    if (grounded) body.linearVelocity = new Vector2(0f, v.y);
+                    return;
+                }
+                turnPauseTimer = 0f;
+                Turn();
+            }
+            else if (grounded && ShouldTurn())
+            {
+                if (turnPauseSeconds > 0f)
+                {
+                    turnPauseTimer = turnPauseSeconds;
+                    body.linearVelocity = new Vector2(0f, v.y);
+                    return;
+                }
+                Turn();
             }
 
-            Vector2 v = body.linearVelocity;
-            if (grounded) v.x = Direction * moveSpeed;
+            if (grounded)
+            {
+                v.x = Direction * moveSpeed;
+                IsWalking = moveSpeed > 0f;
+            }
             body.linearVelocity = v;
+        }
+
+        void Turn()
+        {
+            Direction = -Direction;
+            ApplyFacing();
         }
 
         bool IsGrounded()
