@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Sword
   description: A three-hit combo with weight, a blade made for parrying (a wider perfect-block window), and a slash under her feet that bounces off what it hits.
   animationPrefix: sword
-  presetVersion: 13
+  presetVersion: 14
   combo:
   - name: lunging chop
     damage: 1
@@ -67,14 +67,14 @@ MonoBehaviour:
     lungeFrom: 0.4
     drawnFacingCamera: 1
   crouch:
-    name: low sweep
+    name: reverse-grip sweep
     damage: 1
     posture: 1
-    startup: 0.08
-    active: 0.096
-    recovery: 0.176
-    offset: {x: 0.9, y: 0.65}
-    size: {x: 1.6, y: 1.3}
+    startup: 0.067
+    active: 0.1
+    recovery: 0.2
+    offset: {x: 0.3, y: 0.3}
+    size: {x: 2.6, y: 0.6}
     step: 0
     lungeFrom: 0.4
     drawnFacingCamera: 0

@@ -18,7 +18,7 @@ namespace ShatteredAge.Player
         /// Version 9 (2026-11-30): the finisher steps further in and reaches further. Version 10 (2026-11-30): the crouch
         /// attack 20% faster.
         /// </summary>
-        public const int CurrentVersion = 13;
+        public const int CurrentVersion = 14;
 
         /// <summary>A new weapon definition with <paramref name="id"/>'s starting numbers (the caller owns it).</summary>
         public static WeaponDefinition Create(WeaponId id, LayerMask targets, LayerMask bounceOff)
@@ -130,10 +130,15 @@ namespace ShatteredAge.Player
             startup = 0.08f, active = 0.08f, recovery = 0.16f, offset = new Vector2(0.33f, -0.33f), size = new Vector2(2.35f, 1.25f),
             drawnFacingCamera = true };
 
-        /// <summary>The sword's crouch attack: a low sweep at knee height, she stays down. The clip is sword_crouch.</summary>
-        public static ComboHit SwordCrouch() => new ComboHit { name = "low sweep", damage = 1, posture = 1f,
-            startup = 0.08f, active = 0.096f, recovery = 0.176f, // 20% faster than first set (the user, 2026-11-30)
-            offset = new Vector2(0.9f, 0.65f), size = new Vector2(1.6f, 1.3f) }; // the sweep reaches 1.7, rising to 1.3
+        /// <summary>
+        /// The sword's crouch attack (the user, 2026-12-02): from her crouch she flips the sword into a reverse grip in her
+        /// right hand, blade pointing back and down from her fist, and sweeps it flat along the ground from behind her to in
+        /// front. The hit is out while the sweep is drawn (sword_crouch, 0.07 to 0.17 s); the box is the drawn sweep: a trail on
+        /// the floor from 1 behind her, a crescent in front up to her shin, the blade's tip at 1.6.
+        /// </summary>
+        public static ComboHit SwordCrouch() => new ComboHit { name = "reverse-grip sweep", damage = 1, posture = 1f,
+            startup = 0.067f, active = 0.1f, recovery = 0.2f,
+            offset = new Vector2(0.3f, 0.3f), size = new Vector2(2.6f, 0.6f) };
 
         /// <summary>
         /// The sword's 3-hit combo (docs/design/weapons.md, the move set sketched in tools/art/attack_sketch.py, the
@@ -178,16 +183,13 @@ namespace ShatteredAge.Player
             }
             if (weapon.presetVersion < 9 && weapon.id == WeaponId.Sword)
                 weapon.combo = SwordCombo(); // v3: the combo; v4: half speed, longer lunges; v5: a forward finisher; v6: the new combo; v8: hits 1-2 faster; v9: the finisher's reach
-            if (weapon.presetVersion < 10) GroundMoves(weapon); // v7: the ground moves; v10: the crouch attack faster
-            if (weapon.presetVersion < 12) GroundMoves(weapon); // v12: the up attack is drawn facing the camera
-            if (weapon.presetVersion < 13)
+            // v7: the ground moves; v10: the crouch attack faster; v12: the up attack drawn facing the camera; v13: the air
+            // down move, the sword's own slash; v14: the crouch attack a reverse-grip sweep
+            if (weapon.presetVersion < 14) GroundMoves(weapon);
+            if (weapon.presetVersion < 13 && weapon.id == WeaponId.Sword)
             {
-                GroundMoves(weapon); // v13: the air down move, the sword's own slash
-                if (weapon.id == WeaponId.Sword)
-                {
-                    weapon.downHitBounces = true;
-                    ApplyDescription(weapon);
-                }
+                weapon.downHitBounces = true;
+                ApplyDescription(weapon);
             }
             if (weapon.presetVersion < 11 && weapon.id == WeaponId.Sword)
             {

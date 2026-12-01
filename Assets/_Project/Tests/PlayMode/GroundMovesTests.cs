@@ -11,7 +11,7 @@ namespace ShatteredAge.Tests
 {
     /// <summary>
     /// The sword's ground moves (docs/design/weapons.md, 2026-11-30): the crouch attack (Down + Attack on the ground, a
-    /// low sweep) and the up attack on the ground (a fan over her head), each with its own timing and hit area.
+    /// reverse-grip sweep along the floor, 2026-12-02) and the up attack on the ground (a fan over her head), each with its own timing and hit area.
     /// </summary>
     public class GroundMovesTests
     {
@@ -72,6 +72,22 @@ namespace ShatteredAge.Tests
 
             Assert.That(low.Max - low.Current, Is.EqualTo(Sword.crouch.damage), "a low target in front is hit");
             Assert.That(high.Current, Is.EqualTo(high.Max), "a target at head height isn't");
+        }
+
+        [UnityTest]
+        public IEnumerator TheCrouchSweep_StartsBehindHer_WhereItsTrailIsDrawn()
+        {
+            yield return SwordPlayer();
+            // The reverse-grip sweep comes from behind her: its trail runs along the floor from 1 unit back.
+            Health behind = world.CreateTarget(new Vector2(-1.1f, 0.4f));
+            Health knee = world.CreateTarget(new Vector2(1f, 1.4f));
+            player.Controller.MoveInput = Vector2.down;
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => player.Combat.IsAttacking, 0.2f, "the crouch attack should start");
+            yield return WaitUntil(() => !player.Combat.IsAttacking, 2f, "the crouch attack should end");
+
+            Assert.That(behind.Max - behind.Current, Is.EqualTo(Sword.crouch.damage), "a low target just behind her is swept");
+            Assert.That(knee.Current, Is.EqualTo(knee.Max), "the sweep stays under her knees");
         }
 
         [UnityTest]
