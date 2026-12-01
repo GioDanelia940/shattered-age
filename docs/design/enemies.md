@@ -2,7 +2,7 @@
 
 The roster, in the format of the `metroidvania-design` skill. Health is counted in hits (the player's swing deals 1). Enemies give currency on death (`CurrencyReward`) and stay dead until a rest (`StayDefeatedUntilRest`). Every attack is telegraphed with a windup.
 
-## The Burnished Husk: the first basic enemy (in the game, 2026-12-02; behaviour to agree)
+## The Burnished Husk: the first basic enemy (in the game, 2026-12-02; attacks 2026-12-02)
 
 The first enemy with final art (the user): "Once human, now a hollow vessel. A fragmented form that moves with the rigid grace of a doll." Many visual variants, not one model.
 
@@ -13,11 +13,30 @@ The first enemy with final art (the user): "Once human, now a hollow vessel. A f
 - **Height** (the user: "it was human, not giant"): 5% taller than Ren, 2.1 units to her 2, so he imports at about 105 px per unit (not the sheet's 2.15 m against her 1.74).
 - **Idle:** three takes (a head tilt, a stiff sway, a broken-doll twitch); the twitch is the working pick. 8 frames at 8 fps.
 - **Walk:** the hunched shamble (the user's pick B). Loops pinned to one stride pose swapped his legs every cycle (the user: "always first is right leg and it switches to left leg"), so the loop is 16 frames of a free walk that came back to its first frame by itself: two steps, left and right. His planted foot slides back 8.5 px a frame, so the speed he moves at follows from the frame rate: 12 fps and 0.97 units/s, half Ren's walk (the user, 2026-12-02: the first try, 15 fps and 1.2 units/s, was "way too smooth and fast" for an enemy, "like older flash games"; the second, 8 fps and 0.65 units/s, "too skippy between frames").
-- **In the game** (`Prefabs/Enemies/Husk.prefab`, generated; frames from `tools/art/husk.json`): in the Husk yard, a room left of the training yard with its scenery and nothing else (the user, 2026-12-02). Until his behaviour is agreed he's a Crawler at a shamble (Claude's placeholder):
-  - walks back and forth at 0.97 units/s, standing 1.5 s in his idle at each wall or ledge before he turns;
-  - contact damage 1; knocked back and stunned briefly when hit;
-  - 3 HP, worth 10; posture 2.
-- **Next:** his behaviour (the concept's key poses: Notice, Hunch, Advance, Lunge/Attack), to agree with the user; then the hunch into the lunge, and his visual variants.
+- **Attacks** (the user, 2026-12-02: "mindless husks ... randomly hostile towards things", stumbling and "random wavings", "not all should be deliberate"; the grab "should be running attack ... done from distance"). Three, from about 25 takes (`tools/art/husk.json`, "takes"); the user called the rest "sadly really bad": the athletic runs, a flail and a double swing that turn him toward the camera, a topple onto all fours.
+  - **Seize** (the running grab): mid-stride he throws both arms out and pitches forward after them. Used only while chasing, when she's 2.2 to 3.6 units ahead. 0.42 s windup still closing in, then a lunge at 4 units/s for 0.5 s (2 units) that stops where the grab lands; 2 damage; 0.5 s recovery.
+  - **Slash** (the backhand): arm drawn back, one swing across at chest height. From point-blank to 1.3 units. 0.5 s windup, 0.25 s hit, 0.42 s recovery; 1 damage.
+  - **Swipe** (the stumble): he trips forward with an arm flung out in a wild arc, and is slow to right himself. From 0.7 to 1.6 units (his body lurches 0.6 units into it, so not point-blank). 0.42 s windup, 0.25 s hit, 0.67 s recovery: the opening to punish him; 1 damage.
+  - Each attack's timings are its clip's frames at 12 fps; change both together.
+- **How he fights** (Claude's proposal, built 2026-12-02; numbers to tune):
+  - Patrols at his shamble (0.97 units/s), standing 1.5 s in his idle at each wall or ledge before he turns.
+  - Once he knows where she is (see **Senses**), he chases, turning to follow. There's no run art (none of the run takes was chosen), so he chases at a hurried shamble: his walk played 1.5 times faster, 1.45 units/s. He stops 1.2 units from her, in reach of both close attacks.
+  - In reach, he picks at random among the attacks that reach her, with 0.6 to 1.4 s between attacks.
+  - About every 12 s on average (a chance of 0.08 a second), chasing or not, he swings at nothing: a random slash or swipe.
+  - Contact damage 1; 3 HP, worth 10; posture 2.
+- **Senses** (the user, 2026-12-02: he didn't turn when she came up behind him; "it needs to have area of detection and hear, if you don't use slow walk, it should hear and turn around"):
+  - Sight: 6 units in front of him, and 0.4 behind his back, with a clear line of sight. Seen, he knows her at once.
+  - Hearing: 6 units all round. Her running footsteps carry 6 units, a dash 7, a landing 5; slow walk (Ctrl, or a light stick tilt) and standing still are silent, so she can sneak up on him.
+  - Touch: she's right against him (0.6 units from his middle; her sword reaches him from about 2 units, so a sneak attack works from a step away).
+  - Hit: a hit from someone he didn't know about tells him where they are.
+  - Heard, felt or hit, he stands a beat (0.35 s) before he turns to her. He forgets her after 4 s of sensing nothing, and at once when she's 9 units away.
+- **When hit** (the user, 2026-12-02: the Crawler's hop back was "really goofy"; "he should have effects and particles to lose pieces ... on hit"):
+  - A shove of about 0.4 units away from the hit, feet on the floor (3 units/s, slowing at 12 units/s²), and his attack stops.
+  - His hurt clip, 0.67 s, as long as the stun: hit from the front, a stagger back that doubles him over (take C); hit from behind, a stumble forward (take B, the user's picks; the front one from behind "is kind of bad").
+  - His sprite jolts for 0.18 s (`HitShake`), and 6 to 10 porcelain shards break off him, away from the blow, bounce on the floor and fade (`ShardBurst`). Cut from his own drawing, so they have his colour and cracks (`tools/art/husk_shards.py`).
+  - He shatters when he dies: 28 shards all round, which outlive him.
+- **In the game** (`Prefabs/Enemies/Husk.prefab`, generated; frames from `tools/art/husk.json`): in the Husk yard, a room left of the training yard with its scenery and nothing else (the user, 2026-12-02). His code: `PatrolWalker` (patrol, the shove), `Senses` (what he notices), `MeleeAttacker` (chase and attacks), `WalkerAnimator` (idle, walk, the attacks, the two hurt clips), `HitShake` and `ShardBurst` (hit feedback).
+- **Next:** more attacks later (the user: "we will have enough for now"); a run, if a take works; his visual variants.
 
 ## Crawler: a walker (built)
 

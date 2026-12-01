@@ -178,6 +178,7 @@ namespace ShatteredAge.Tests
             foreach (AbilityId ability in PlayerAbilities) abilities.SetWithoutSession(ability, true);
             var dash = go.AddComponent<PlayerDash>();
             dash.Settings = Dash;
+            go.AddComponent<PlayerNoise>();
             var sprint = go.AddComponent<PlayerSprint>();
             sprint.Settings = Sprint;
             var look = go.AddComponent<PlayerLook>();

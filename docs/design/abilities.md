@@ -35,7 +35,7 @@ Already built from that family: the down attack in the air, the spear's bouncing
 
 ## Walk: the slow pace
 
-*Built 2026-11-29* from the user's spec: running is the default; holding Walk (Left Ctrl) or tilting the stick only a little walks, at 2 units/s (`walkSpeed`; a tilt under `walkTiltThreshold`, 0.6, walks). Walking never turns into a sprint. Its clip is `walk` (16 fps, matched to the speed). Tests: `WalkTests`.
+*Built 2026-11-29* from the user's spec: running is the default; holding Walk (Left Ctrl) or tilting the stick only a little walks, at 2 units/s (`walkSpeed`; a tilt under `walkTiltThreshold`, 0.6, walks). Walking never turns into a sprint. Its clip is `walk` (16 fps, matched to the speed). Tests: `WalkTests`. Walking is silent (2026-12-02): enemies that hear (the Husk's `Senses`) hear her run, dash and land, but not walk, so walking is how she sneaks up on them (`PlayerNoise`; tests: `NoiseTests`).
 
 ## Slide: drop low while running
 

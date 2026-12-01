@@ -23,6 +23,8 @@ namespace ShatteredAge.Enemies
         [Header("When hit")]
         [SerializeField] Vector2 knockbackVelocity = new Vector2(6f, 3f);
         [SerializeField, Min(0f)] float stunSeconds = 0.3f;
+        [Tooltip("While stunned on the ground, its knockback slows by this much, units/s² (0: it slides at the knockback speed until the stun ends).")]
+        [SerializeField, Min(0f)] float stunDeceleration;
         [SerializeField, Min(0f)] float destroyDelay = 0.15f;
 
         [Tooltip("Child holding the visuals; mirrored when turning around.")]
@@ -55,6 +57,14 @@ namespace ShatteredAge.Enemies
         {
             get => turnPauseSeconds;
             set => turnPauseSeconds = Mathf.Max(0f, value);
+        }
+
+        /// <summary>How a hit moves it: knockback (away from the hit, units/s), stun seconds, and how fast the knockback slows on the ground.</summary>
+        public void ConfigureHitReaction(Vector2 knockback, float stun, float deceleration)
+        {
+            knockbackVelocity = knockback;
+            stunSeconds = Mathf.Max(0f, stun);
+            stunDeceleration = Mathf.Max(0f, deceleration);
         }
 
         public LayerMask GroundLayers
@@ -99,6 +109,12 @@ namespace ShatteredAge.Enemies
             if (stunTimer > 0f)
             {
                 stunTimer -= dt;
+                if (stunDeceleration > 0f && IsGrounded())
+                {
+                    Vector2 sv = body.linearVelocity;
+                    sv.x = Mathf.MoveTowards(sv.x, 0f, stunDeceleration * dt);
+                    body.linearVelocity = sv;
+                }
                 return;
             }
             if (Paused) return;
@@ -134,6 +150,16 @@ namespace ShatteredAge.Enemies
                 IsWalking = moveSpeed > 0f;
             }
             body.linearVelocity = v;
+        }
+
+        /// <summary>Faces it right (1) or left (-1) straight away, for a behaviour that's steering it (a chase).</summary>
+        public void Face(int direction)
+        {
+            int d = direction >= 0 ? 1 : -1;
+            turnPauseTimer = 0f;
+            if (d == Direction) return;
+            Direction = d;
+            ApplyFacing();
         }
 
         void Turn()

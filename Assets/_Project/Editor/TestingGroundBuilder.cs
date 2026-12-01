@@ -54,6 +54,8 @@ namespace ShatteredAge.EditorTools
         const string HuskManifestPath = HuskArtFolder + "/Husk.clips.json";
         const string HuskIdleFramePath = HuskArtFolder + "/HandDrawn/Cream/idle/idle_00.png";
         const string HuskControllerPath = HuskArtFolder + "/Animations/Husk.controller";
+        const string HuskShardSheetPath = HuskArtFolder + "/HandDrawn/Cream/shards/shards.png";
+        const string HuskShardMaterialPath = HuskArtFolder + "/HandDrawn/Cream/shards/HuskShards.mat";
         const string DialoguePath = Root + "/Settings/Events/Dialogue.asset";
         const string DialogueUxmlPath = Root + "/UI/DialogueBox/DialogueBox.uxml";
         const string InteractPromptUxmlPath = Root + "/UI/InteractPrompt/InteractPrompt.uxml";
@@ -149,6 +151,7 @@ namespace ShatteredAge.EditorTools
             EnsureSprintSettings(); // kept for when sprint comes back or is archived
             RemovePlayerSprint();
             AddMissingPlayerLook();
+            AddMissingPlayerNoise();
             AddMissingPlayerSlide(EnsureSlideSettings());
             AddMissingPlayerRanged(EnsureRangedSettings(), EnsurePlayerShotPrefab(shared.Square));
             EnsureAsset<EventChannel>(RestMenuRequestedPath);
@@ -1088,6 +1091,22 @@ namespace ShatteredAge.EditorTools
             }
         }
 
+        /// <summary>Adds the player's noise (enemies hear her run, not walk) to the Player prefab if missing.</summary>
+        static void AddMissingPlayerNoise()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
+            try
+            {
+                if (root.TryGetComponent(out PlayerNoise _)) return;
+                root.AddComponent<PlayerNoise>();
+                PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
         /// <summary>Adds crouch and look up to the Player prefab if missing (the camera's CameraPan reads it).</summary>
         static void AddMissingPlayerLook()
         {
@@ -1609,7 +1628,10 @@ namespace ShatteredAge.EditorTools
         /// </summary>
         static void EnsureHuskPrefab(Sprite square)
         {
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(HuskPrefabPath) != null) return;
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(HuskPrefabPath);
+            // ShardBurst is his newest part (not Senses: MeleeAttacker requires that, so Unity adds it to an old prefab)
+            if (existing != null && existing.GetComponent<ShardBurst>() != null) return;
+            if (existing != null) AssetDatabase.DeleteAsset(HuskPrefabPath); // from before his shards and senses: build him again
 
             var root = new GameObject("Husk") { layer = LayerMask.NameToLayer("Enemy") };
             var body = root.AddComponent<Rigidbody2D>();
@@ -1656,10 +1678,55 @@ namespace ShatteredAge.EditorTools
             // together, or his feet slide.
             walker.MoveSpeed = 0.97f;
             walker.TurnPauseSeconds = 1.5f;
+            // A hit shoves him back about 0.4 units, feet on the floor (the user, 2026-12-02: the Crawler's knockback,
+            // a hop 1.8 units back, was "really goofy" on a porcelain figure). 3 units/s, slowing at 12 units/s². He's
+            // stunned as long as his hurt clip plays: 8 frames at 12 fps (tools/art/husk.json).
+            walker.ConfigureHitReaction(new Vector2(3f, 0f), 8f / 12f, 12f);
+
+            // What he notices (the user, 2026-12-02: "area of detection and hear"): sight 6 units ahead, hearing 6 units
+            // all round (running, dashing and landing carry; slow walking is silent), touch 0.6 from his middle.
+            root.AddComponent<Senses>().Configure(LayerMask.GetMask("Player"), LayerMask.GetMask("Ground"));
             var walkerSo = new SerializedObject(walker);
             walkerSo.FindProperty("visual").objectReferenceValue = visual;
             walkerSo.FindProperty("startDirection").intValue = -1;
             walkerSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // His attacks (the user, 2026-12-02): mindless, "randomly hostile", so he picks one at random and now and
+            // then swings at nothing. Timings are his clips' ticks at 12 fps (tools/art/husk.json): change both together.
+            const float tick = 1f / 12f;
+            const float chase = 1.45f; // his walk played 1.5x (18 fps): there's no run art yet, so he chases at a hurried shamble
+            var attacker = root.AddComponent<MeleeAttacker>();
+            attacker.Configure(chase,
+                new MeleeAttacker.Attack
+                {
+                    // The running grab: mid-chase he throws both arms out and pitches forward after them.
+                    name = "seize", minReach = 2.2f, maxReach = 3.6f, onlyWhileChasing = true,
+                    windupSeconds = 5 * tick, activeSeconds = 6 * tick, recoverySeconds = 6 * tick,
+                    windupMoveSpeed = chase, activeMoveSpeed = 4f, // 2 units of lunge, cut short where the grab lands
+                    damage = 2, hitOffset = new Vector2(1f, 1.2f), hitSize = new Vector2(1.2f, 0.9f),
+                },
+                new MeleeAttacker.Attack
+                {
+                    // The backhand: arm drawn back, one swing across at chest height.
+                    name = "slash", minReach = 0f, maxReach = 1.3f,
+                    windupSeconds = 6 * tick, activeSeconds = 3 * tick, recoverySeconds = 5 * tick,
+                    damage = 1, hitOffset = new Vector2(0.8f, 1.25f), hitSize = new Vector2(1.2f, 0.9f),
+                },
+                new MeleeAttacker.Attack
+                {
+                    // The stumble: he trips forward, an arm flung out in a wild arc, and is slow to right himself. His
+                    // body lurches 0.6 units forward in it, so not from point-blank (he'd fall into her): from a step off.
+                    name = "swipe", minReach = 0.7f, maxReach = 1.6f,
+                    windupSeconds = 5 * tick, activeSeconds = 3 * tick, recoverySeconds = 8 * tick,
+                    damage = 1, hitOffset = new Vector2(0.9f, 1.2f), hitSize = new Vector2(1.4f, 1f),
+                });
+            attacker.SetRestSeconds(0.6f, 1.4f);
+            attacker.AimlessChancePerSecond = 0.08f; // a swing at nothing every 12 s or so
+            var attackerSo = new SerializedObject(attacker);
+            // He stands 1.2 units from her centre (her near edge 0.8 away): in reach of both close attacks, so standing
+            // still in front of him she gets either at random.
+            attackerSo.FindProperty("stopDistance").floatValue = 1.2f;
+            attackerSo.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<WalkerAnimator>().Configure(animator);
 
             var contact = root.AddComponent<ContactDamage>();
@@ -1669,6 +1736,9 @@ namespace ShatteredAge.EditorTools
             contactSo.ApplyModifiedPropertiesWithoutUndo();
 
             root.AddComponent<HitFlash>();
+            // Porcelain: hits jolt his sprite and break shards off him; he shatters when he dies (the user, 2026-12-02).
+            root.AddComponent<HitShake>().Configure(sprite.transform);
+            root.AddComponent<ShardBurst>().Configure(AddHuskShards(root.transform));
             root.AddComponent<CurrencyReward>().Amount = 10;
             root.AddComponent<PersistentId>();
             root.AddComponent<StayDefeatedUntilRest>();
@@ -1676,6 +1746,84 @@ namespace ShatteredAge.EditorTools
             SandboxBuilder.EnsureFolder(Path.GetDirectoryName(HuskPrefabPath));
             PrefabUtility.SaveAsPrefabAsset(root, HuskPrefabPath);
             Object.DestroyImmediate(root);
+        }
+
+        /// <summary>
+        /// The Husk's shards: a particle system (emission off; <see cref="ShardBurst"/> emits) drawing pieces of
+        /// porcelain cut from his own art (tools/art/husk_shards.py, a 4x2 sheet), lit like sprites, falling,
+        /// bouncing off the ground and fading. A child of his root, not of the mirrored visual.
+        /// </summary>
+        static ParticleSystem AddHuskShards(Transform parent)
+        {
+            var go = new GameObject("Shards");
+            go.transform.SetParent(parent, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.duration = 1f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.3f, 1.9f);
+            main.startSpeed = 0f; // ShardBurst gives each its velocity
+            main.startSize = new ParticleSystem.MinMaxCurve(0.26f, 0.46f); // 1.1 to 2 times his own scale (0.23 a cell)
+            main.gravityModifier = 2.2f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 150;
+
+            var emission = ps.emission;
+            emission.enabled = false;
+            var shape = ps.shape;
+            shape.enabled = false;
+
+            var fade = ps.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+
+            var collision = ps.collision;
+            collision.enabled = true;
+            collision.type = ParticleSystemCollisionType.World;
+            collision.mode = ParticleSystemCollisionMode.Collision2D;
+            collision.collidesWith = LayerMask.GetMask("Ground", "OneWayPlatform");
+            collision.bounce = 0.3f;
+            collision.dampen = 0.45f;
+            collision.radiusScale = 0.4f;
+            collision.quality = ParticleSystemCollisionQuality.High;
+
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = 4;
+            sheet.numTilesY = 2;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f); // each keeps its piece
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 7.99f); // a random piece of the 8
+            sheet.cycleCount = 1;
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sharedMaterial = EnsureHuskShardMaterial();
+            renderer.sortingLayerName = "Effects";
+            return ps;
+        }
+
+        /// <summary>The shards' material: the sprites' 2D lit shader, so the room's lights tint them as they do him.</summary>
+        static Material EnsureHuskShardMaterial()
+        {
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(HuskShardSheetPath);
+            if (texture == null) Debug.LogError("Missing " + HuskShardSheetPath + ": run tools/art/husk_shards.py");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(HuskShardMaterialPath);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default"));
+                AssetDatabase.CreateAsset(material, HuskShardMaterialPath);
+            }
+            material.mainTexture = texture;
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         /// <summary>The player's swing also hits shots (EnemyHitbox), so it can destroy them.</summary>
