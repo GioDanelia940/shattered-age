@@ -846,6 +846,8 @@ def prepare_job_frame(im, clip, cfg, ccfg, key=None):
         im = erase_near_black(im, clip["erase_near_black"])
     if clip.get("keep_main_body"):
         im = keep_main_body(im)
+    if "loose_bits" in clip:  # {"big": n, "near": n}: specks away from her and her smears (see drop_loose_bits)
+        im = drop_loose_bits(im, **clip["loose_bits"])
     if "erase_thin_columns" in clip:
         im = erase_thin_columns(im, clip["erase_thin_columns"])  # before the effects pass, so loose bits come apart
     if clip.get("drop_effects", cfg.get("drop_effects", False)):

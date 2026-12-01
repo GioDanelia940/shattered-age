@@ -14,7 +14,7 @@ namespace ShatteredAge.Player
         LungeThrust,
     }
 
-    /// <summary>One hit of a weapon's ground combo, or one of its ground moves (up, crouch) (docs/design/weapons.md).</summary>
+    /// <summary>One hit of a weapon's ground or air combo, or one of its own moves (up, crouch, down) (docs/design/weapons.md).</summary>
     [System.Serializable]
     public sealed class ComboHit
     {
@@ -75,6 +75,15 @@ namespace ShatteredAge.Player
         [Tooltip("A combo hit's lunge stops when an enemy's body is this close in front of her, units, so she " +
                  "doesn't run into or through it.")]
         [Min(0f)] public float lungeStopGap = 0.3f;
+
+        [Header("Air combo (forward attack in the air)")]
+        [Tooltip("The hits of the forward attack in the air, in order, chained like the ground combo; empty = the single " +
+                 "swing (the fields below).")]
+        public ComboHit[] airCombo = new ComboHit[0];
+        [Tooltip("While an air combo's hits swing, she falls no faster than this, units/s (her normal fall reaches the " +
+                 "movement settings' max fall speed). One slowed air combo per time in the air; landing, a wall or a " +
+                 "down-attack bounce renews it. 0 = no slowdown.")]
+        [Min(0f)] public float airComboFallSpeed = 2f;
 
         [Header("Ground moves (their own timing, hit area and damage)")]
         [Tooltip("Up + Attack on the ground (the sword: a fan over her head). In the air, Up + Attack is the single " +

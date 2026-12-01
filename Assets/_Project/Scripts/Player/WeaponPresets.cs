@@ -18,7 +18,7 @@ namespace ShatteredAge.Player
         /// Version 9 (2026-11-30): the finisher steps further in and reaches further. Version 10 (2026-11-30): the crouch
         /// attack 20% faster.
         /// </summary>
-        public const int CurrentVersion = 14;
+        public const int CurrentVersion = 15;
 
         /// <summary>A new weapon definition with <paramref name="id"/>'s starting numbers (the caller owns it).</summary>
         public static WeaponDefinition Create(WeaponId id, LayerMask targets, LayerMask bounceOff)
@@ -40,6 +40,7 @@ namespace ShatteredAge.Player
             weapon.posture = 1f;
             weapon.heavyPosture = 3f;
             weapon.combo = new ComboHit[0];
+            weapon.airCombo = new ComboHit[0];
             switch (id)
             {
                 case WeaponId.Greatsword:
@@ -80,8 +81,10 @@ namespace ShatteredAge.Player
                     Charged(weapon, ChargedAttackKind.HeavySwing, seconds: 0.6f, damage: 3, reach: SwordHeavyReach, height: SwordHeavyHeight,
                         startup: 0.08f, active: 0.12f, recovery: 0.3f, travel: 0f);
                     weapon.combo = SwordCombo();
+                    weapon.airCombo = SwordAirCombo();
                     break;
             }
+            weapon.airComboFallSpeed = SwordAirComboFallSpeed;
             GroundMoves(weapon);
         }
 
@@ -163,6 +166,24 @@ namespace ShatteredAge.Player
         };
 
         /// <summary>
+        /// The sword's two-hit air combo (the user, 2026-12-02: two slashes, her fall slowed while she does them; take E of
+        /// the examples, tools/art/hero.json). Hit 1: she draws from her left hip into a crescent from over her shoulder
+        /// to the front; the box is the crescent's bulk, over her head and in front (0.5 behind to 1.7 in front, 1.15 to 2
+        /// up). Hit 2: the blade loops back over her head and down in a wide sweep in front; its crescent goes all round
+        /// her (1 behind to 1.7 in front, 0.3 to 2 up). Each hit is out while its crescent is drawn (sword_air_combo1 and 2).
+        /// </summary>
+        public static ComboHit[] SwordAirCombo() => new[]
+        {
+            new ComboHit { name = "crescent from over her shoulder", damage = 1, posture = 1f,
+                startup = 0.08f, active = 0.12f, recovery = 0.2f, offset = new Vector2(0.6f, 1.575f), size = new Vector2(2.2f, 0.85f) },
+            new ComboHit { name = "looping sweep", damage = 1, posture = 1f,
+                startup = 0.08f, active = 0.16f, recovery = 0.24f, offset = new Vector2(0.3f, 1.15f), size = new Vector2(2.7f, 1.7f) },
+        };
+
+        /// <summary>How fast she falls at most while the air combo swings, units/s (her normal fall reaches 24): nearly a hang.</summary>
+        public const float SwordAirComboFallSpeed = 2f;
+
+        /// <summary>
         /// Brings an asset made from an older version up to <see cref="CurrentVersion"/>, once, and leaves later tuning
         /// alone. Returns true if it changed anything.
         /// </summary>
@@ -186,6 +207,12 @@ namespace ShatteredAge.Player
             // v7: the ground moves; v10: the crouch attack faster; v12: the up attack drawn facing the camera; v13: the air
             // down move, the sword's own slash; v14: the crouch attack a reverse-grip sweep
             if (weapon.presetVersion < 14) GroundMoves(weapon);
+            if (weapon.presetVersion < 15)
+            {
+                // v15: the sword's air combo (the other weapons keep their single air swing)
+                weapon.airCombo = weapon.id == WeaponId.Sword ? SwordAirCombo() : new ComboHit[0];
+                weapon.airComboFallSpeed = SwordAirComboFallSpeed;
+            }
             if (weapon.presetVersion < 13 && weapon.id == WeaponId.Sword)
             {
                 weapon.downHitBounces = true;

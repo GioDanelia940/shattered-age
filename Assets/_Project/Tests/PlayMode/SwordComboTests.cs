@@ -151,7 +151,7 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
-        public IEnumerator InTheAir_TheForwardAttackIsOneSwing_AndSheKeepsHerMomentum()
+        public IEnumerator InTheAir_TheForwardAttackIsTheAirCombo_AndSheKeepsHerMomentum()
         {
             yield return PlayerWith(WeaponId.Sword);
             player.Controller.MoveInput = Vector2.right;
@@ -163,7 +163,8 @@ namespace ShatteredAge.Tests
             player.Combat.PressAttack();
             yield return WaitUntil(() => player.Combat.IsAttacking, 0.2f, "an air swing");
             yield return WaitSeconds(0.1f);
-            Assert.That(player.Combat.ComboStep, Is.Zero, "not a combo hit");
+            Assert.That(player.Combat.IsAirCombo, Is.True, "the air combo, not the ground one");
+            Assert.That(player.Combat.ComboStep, Is.EqualTo(1), "its first hit");
             Assert.That(player.Controller.Velocity.x, Is.GreaterThan(world.Movement.maxRunSpeed * 0.8f), "momentum kept");
         }
 

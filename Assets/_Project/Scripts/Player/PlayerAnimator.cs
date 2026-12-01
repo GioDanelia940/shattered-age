@@ -11,7 +11,8 @@ namespace ShatteredAge.Player
     /// missing state falls back to a close one (wall_slide to fall, run_start and sprint to run, and so on).
     ///
     /// Attacks play the equipped weapon's clips: its <see cref="WeaponDefinition.animationPrefix"/> plus _combo1,
-    /// _combo2, _combo3 (the ground combo's hits), _forward (a single forward swing, in the air), _up, _down, _crouch
+    /// _combo2, _combo3 (the ground combo's hits), _air_combo1, _air_combo2 (the air combo's), _forward (a single
+    /// forward swing, in the air), _up, _down, _crouch
     /// (the crouch attack), _heavy (a charged release) or _charge (holding a charge), such as sword_combo1. A missing combo clip shows _forward; a
     /// weapon without its own clips shows the sword's. Each new swing restarts its clip. A clip drawn facing the camera
     /// (the up attack) has a _left variant (sword_up_left) played when she faces left, so the mirrored visual still shows
@@ -29,7 +30,7 @@ namespace ShatteredAge.Player
         public enum State
         {
             Idle, RunStart, Run, JumpRise, Fall, Land, Dash, Hurt, Death, Heal, WallSlide, Sprint, Walk, Crouch, LookUp, Slide, Crawl,
-            AttackForward, AttackUp, AttackDown, AttackHeavy, Charge, Combo1, Combo2, Combo3, AttackCrouch,
+            AttackForward, AttackUp, AttackDown, AttackHeavy, Charge, Combo1, Combo2, Combo3, AttackCrouch, AirCombo1, AirCombo2,
             GuardRaise, Guard, Block, Parry, GuardBreak, GuardWalk, GuardWalkBack,
         }
 
@@ -37,7 +38,7 @@ namespace ShatteredAge.Player
         {
             "idle", "run_start", "run", "jump_rise", "fall", "land", "dash", "hurt", "death", "heal", "wall_slide", "sprint", "walk",
             "crouch", "look_up", "slide", "crawl",
-            "forward", "up", "down", "heavy", "charge", "combo1", "combo2", "combo3", "crouch",
+            "forward", "up", "down", "heavy", "charge", "combo1", "combo2", "combo3", "crouch", "air_combo1", "air_combo2",
             "guard_raise", "guard", "block", "parry", "guard_break", "guard_walk", "guard_walk_back",
         };
 
@@ -204,7 +205,7 @@ namespace ShatteredAge.Player
         }
 
         static bool IsAttack(State state) =>
-            state >= State.AttackForward && state <= State.AttackCrouch && state != State.Charge;
+            state >= State.AttackForward && state <= State.AirCombo2 && state != State.Charge;
 
         State Choose()
         {
@@ -221,7 +222,9 @@ namespace ShatteredAge.Player
             if (combat != null && combat.IsAttacking)
             {
                 if (combat.IsHeavy) return State.AttackHeavy;
-                if (combat.ComboStep > 0) return (State)((int)State.Combo1 + Mathf.Min(combat.ComboStep, 3) - 1);
+                if (combat.ComboStep > 0)
+                    return combat.IsAirCombo ? (State)((int)State.AirCombo1 + Mathf.Min(combat.ComboStep, 2) - 1)
+                                             : (State)((int)State.Combo1 + Mathf.Min(combat.ComboStep, 3) - 1);
                 return combat.CurrentDirection switch
                 {
                     AttackDirection.Up => State.AttackUp,
@@ -368,6 +371,8 @@ namespace ShatteredAge.Player
             State.Combo2 => State.AttackForward,
             State.Combo3 => State.AttackForward,
             State.AttackCrouch => State.AttackForward,
+            State.AirCombo1 => State.AttackForward,
+            State.AirCombo2 => State.AttackForward,
             State.GuardRaise => State.Guard,
             State.Block => State.Guard,
             State.Parry => State.Guard,

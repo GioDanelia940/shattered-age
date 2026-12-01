@@ -106,6 +106,12 @@ namespace ShatteredAge.Player
         /// <summary>Scales the top run speed while charging an attack. Multiplies with <see cref="SpeedMultiplier"/>.</summary>
         public float AttackSpeedMultiplier { get; set; } = 1f;
 
+        /// <summary>
+        /// Above 0, she falls no faster than this, units/s (an air combo slowing her fall; set each step by the attack).
+        /// Falling under it she still speeds up with gravity; rising isn't affected. 0 = her normal fall.
+        /// </summary>
+        public float FallSpeedLimit { get; set; }
+
         /// <summary>Scales the top run speed while sprinting (set by PlayerSprint). Multiplies with the others.</summary>
         public float SprintMultiplier { get; set; } = 1f;
 
@@ -292,6 +298,12 @@ namespace ShatteredAge.Player
 
             bool hanging = IsOnWall && wallStickTimer > 0f;
             float gravity = hanging ? 0f : settings.Gravity * (v.y < 0f ? settings.fallGravityMultiplier : 1f);
+            if (FallSpeedLimit > 0f && v.y <= 0f && !IsGrounded && !hanging)
+            {
+                // A slowed fall: this step's gravity by hand, so the physics step can't carry her past the limit.
+                v.y = Mathf.Max(v.y - gravity * dt, -FallSpeedLimit);
+                gravity = 0f;
+            }
             body.gravityScale = gravity / Mathf.Max(0.0001f, Mathf.Abs(Physics2D.gravity.y));
             body.linearVelocity = v + carriedVelocity;
         }
