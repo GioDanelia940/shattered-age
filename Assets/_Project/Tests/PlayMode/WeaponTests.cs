@@ -137,6 +137,41 @@ namespace ShatteredAge.Tests
             Assert.That(far.Current, Is.EqualTo(far.Max - 1), "the spear can");
         }
 
+        /// <summary>A bounce counts as a fresh jump from the ground (the user, 2026-12-02).</summary>
+        [UnityTest]
+        public IEnumerator Sword_DownSlashBounce_GivesBackTheDoubleJump_TheAirDash_AndTheAirCombo()
+        {
+            world.PlayerAbilities.AddRange(new[] { AbilityId.DoubleJump, AbilityId.Dash });
+            world.CreateGround(-20f, 30f);
+            player = world.CreatePlayer(new Vector2(0f, 14f));
+            WeaponDefinition sword = world.Weapons[WeaponId.Sword];
+            player.Weapons.Configure(new[] { sword });
+            yield return new WaitForFixedUpdate();
+
+            // Use up every air move: the dash, the double jump and the air combo.
+            player.Dash.PressDash();
+            yield return WaitUntil(() => player.Dash.AirDashesLeft == 0 && !player.Dash.IsDashing, 0.5f, "setup: the air dash");
+            player.Controller.JumpHeld = true;
+            player.Controller.PressJump();
+            yield return WaitUntil(() => player.Controller.AirJumpsLeft == 0, 0.2f, "setup: the double jump");
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => player.Combat.AirComboUsed, 0.2f, "setup: the air combo");
+            yield return WaitUntil(() => !player.Combat.IsAttacking, sword.airCombo[0].Duration + 0.3f, "setup: its hit ends");
+            yield return WaitSeconds(sword.comboGraceSeconds + 0.05f);
+
+            // Then a timed down slash onto a target under her bounces her.
+            world.CreateTarget(new Vector2(player.Feet.x, 1.5f)); // its top is at 2
+            player.Controller.MoveInput = Vector2.down;
+            float startup = sword.airDown.startup;
+            yield return WaitUntil(() => player.Feet.y + player.Controller.Velocity.y * startup < 2.6f, 4f, "never fell close to the target");
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => player.Controller.Velocity.y > 0f, 0.4f, "the slash should bounce her off the target");
+
+            Assert.That(player.Controller.AirJumpsLeft, Is.EqualTo(world.Movement.airJumps), "the double jump is back");
+            Assert.That(player.Dash.AirDashesLeft, Is.EqualTo(world.Dash.airDashes), "the air dash is back");
+            Assert.That(player.Combat.AirComboUsed, Is.False, "the air combo is back");
+        }
+
         [UnityTest]
         public IEnumerator Spear_DownThrustOnSpikes_BouncesThePlayerUp_Unhurt()
         {

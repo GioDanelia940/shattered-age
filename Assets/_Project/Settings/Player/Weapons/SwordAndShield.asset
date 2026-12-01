@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Sword
   description: A three-hit combo with weight, a blade made for parrying (a wider perfect-block window), and a slash under her feet that bounces off what it hits.
   animationPrefix: sword
-  presetVersion: 15
+  presetVersion: 19
   combo:
   - name: lunging chop
     damage: 1
@@ -77,6 +77,9 @@ MonoBehaviour:
     step: 0
     lungeFrom: 0.4
     drawnFacingCamera: 0
+  airComboMomentum: 0.02
+  airComboExitMomentum: 0.9
+  airComboFallShare: 0.01
   groundUp:
     name: fan over her head
     damage: 1

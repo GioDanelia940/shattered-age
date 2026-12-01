@@ -4,3 +4,6 @@
 - [Art plan: one style (D19)](project-art-plan-pixel-then-redraw.md) — ChatGPT stills, PixelLab animates them (a bit pixelated, accepted); no redraw/second style; PixelLab's own drawings legacy
 - [Attack animation method](feedback-attack-animation-method.md) — PixMiniMax chain (fluid body, cloak, hair) is the recipe; NEVER the skeleton tool again; no pinned ends
 - [Flat floors](feedback-flat-floors.md) — floors are straight side-view surfaces, never perspective/3D (not a beat 'em up)
+- [Live-check guard](feedback-live-check-guard.md) — evals that change the player check Application.isPlaying; an interrupted run once killed her input
+- [Test cadence](feedback-test-cadence.md) — no full test suite for small tweaks; only now and then or when a feature is added
+- [Art pipeline .meta race](feedback-art-pipeline-meta-race.md) — after build_character_frames.py, check for deleted .meta files and restore them from git before rebuilding

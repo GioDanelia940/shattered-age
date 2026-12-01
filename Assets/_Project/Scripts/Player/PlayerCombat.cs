@@ -14,9 +14,12 @@ namespace ShatteredAge.Player
     /// attack. Each swing hits each target at most once. On the ground the forward attack is the weapon's combo
     /// (<see cref="WeaponDefinition.combo"/>): a press during a hit, or within <c>comboGraceSeconds</c> after it,
     /// chains to the next (<see cref="ComboStep"/>). In the air the forward attack is the weapon's air combo
-    /// (<see cref="WeaponDefinition.airCombo"/>, <see cref="IsAirCombo"/>), chained the same way: it cuts her jump short
-    /// and holds her still in the air while its hits swing (<see cref="IsSuspending"/>), and she gets one per time in the
-    /// air (landing or a wall gives it back; until then Attack in the air does nothing, <see cref="AirComboUsed"/>).
+    /// (<see cref="WeaponDefinition.airCombo"/>, <see cref="IsAirCombo"/>), chained the same way: it cuts her jump short,
+    /// and while its hits swing she nearly hangs, drifting and sinking slowly (<see cref="IsHoldingInAir"/>,
+    /// <see cref="WeaponDefinition.airComboMomentum"/>, <see cref="WeaponDefinition.airComboFallShare"/>); when it ends
+    /// she carries on at most of the sideways speed she had (<see cref="WeaponDefinition.airComboExitMomentum"/>). She gets one
+    /// per time in the air (landing, a wall or a down-attack bounce gives it back; until then Attack in the air does
+    /// nothing, <see cref="AirComboUsed"/>).
     /// The up and crouch attacks on the ground are the weapon's ground
     /// moves (<see cref="WeaponDefinition.groundUp"/>, <see cref="WeaponDefinition.crouch"/>), each with its own
     /// timing, hit area and damage; the other swings use the weapon's single-swing numbers.
@@ -84,10 +87,10 @@ namespace ShatteredAge.Player
         /// <summary>The combo being swung is the air combo (<see cref="ComboStep"/> counts its hits).</summary>
         public bool IsAirCombo { get; private set; }
 
-        /// <summary>An air combo hit is swinging and holding her still in the air (knockback ends it for that combo).</summary>
-        public bool IsSuspending => suspendChain && IsAirCombo && phase != Phase.Idle;
+        /// <summary>An air combo hit is swinging and holding her in the air (knockback ends it for that combo).</summary>
+        public bool IsHoldingInAir => holdChain && IsAirCombo && phase != Phase.Idle;
 
-        /// <summary>She has used her air combo since she last touched the ground or a wall: Attack in the air does nothing.</summary>
+        /// <summary>She has used her air combo since she last touched the ground or a wall, or bounced: Attack in the air does nothing.</summary>
         public bool AirComboUsed => airComboUsed;
 
         /// <summary>The swing is in its recovery, which a dash may cut short.</summary>
@@ -118,7 +121,9 @@ namespace ShatteredAge.Player
         bool comboQueued;     // Attack was pressed during a combo hit: the next hit follows it
         bool comboInAir;      // the last combo hit was the air combo's (switching between them starts over)
         bool airComboUsed;    // her air combo has started since she last touched the ground or a wall
-        bool suspendChain;    // the air combo being swung holds her in the air (until knockback)
+        bool holdChain;       // the air combo being swung holds her in the air (until knockback)
+        bool momentumTaken;   // this air combo has noted her sideways speed (at hit 1, not again for hit 2)
+        float airStartSpeedX; // her sideways speed when this air combo started
 
         /// <summary>Request an attack. Starts now if possible, or within the attack buffer window.</summary>
         public void PressAttack()
@@ -160,12 +165,12 @@ namespace ShatteredAge.Player
             comboGraceTimer = 0f;
             comboQueued = false;
             IsAirCombo = false;
-            suspendChain = false;
+            holdChain = false;
             rooted = false;
             if (controller != null)
             {
                 controller.FacingLocked = false;
-                controller.Suspended = false;
+                controller.EndAirHold();
             }
             StopCharging();
             if (slashVisual != null) slashVisual.enabled = false;
@@ -208,8 +213,16 @@ namespace ShatteredAge.Player
             if (!IsCharging) controller.AttackSpeedMultiplier = phase != Phase.Idle && !IsHeavy && !rooted ? settings.swingMoveMultiplier : 1f;
             controller.FacingLocked = phase != Phase.Idle;
             if (rooted && phase != Phase.Idle) HoldInPlace();
-            if (IsSuspending && controller.IsControlLocked) suspendChain = false; // knocked back: she falls from there
-            controller.Suspended = IsSuspending && !controller.IsGrounded;
+            if (IsHoldingInAir && controller.IsControlLocked) holdChain = false; // knocked back: she falls from there
+            bool hold = IsHoldingInAir && !controller.IsGrounded;
+            if (hold && !controller.IsAirHeld)
+            {
+                // Her speed is noted once per combo, at hit 1; a hit 2 after a pause works from the same speed.
+                if (!momentumTaken) airStartSpeedX = controller.Velocity.x;
+                momentumTaken = true;
+                controller.BeginAirHold(airStartSpeedX * settings.airComboMomentum, settings.airComboFallShare);
+            }
+            else if (!hold && controller.IsAirHeld) controller.EndAirHold(airStartSpeedX * settings.airComboExitMomentum);
             UpdateVisual();
         }
 
@@ -305,7 +318,7 @@ namespace ShatteredAge.Player
             ComboStep = 0;
             nextComboIndex = 0;
             IsAirCombo = false;
-            suspendChain = false;
+            holdChain = false;
             rooted = settings.rootWhileSwinging && controller.IsGrounded && !settings.ChargedAttackTravels;
             hitThisSwing.Clear();
             bouncedThisSwing = false;
@@ -339,7 +352,7 @@ namespace ShatteredAge.Player
         /// The forward attack plays the weapon's combo on the ground and its air combo in the air (a queued press
         /// continues it); anything else ends it. The up and crouch attacks on the ground and the down attack use the
         /// weapon's own moves; the rest, the single swing. An air combo's first hit uses up her air combo until she
-        /// lands or touches a wall, and its hits hold her still in the air.
+        /// lands or touches a wall, and its hits nearly hold her still in the air.
         /// </summary>
         void PickMove()
         {
@@ -351,7 +364,7 @@ namespace ShatteredAge.Player
                 ComboStep = 0;
                 nextComboIndex = 0;
                 IsAirCombo = false;
-                suspendChain = false;
+                holdChain = false;
                 move = CurrentDirection == AttackDirection.Crouch ? settings.crouch
                      : CurrentDirection == AttackDirection.Up && grounded ? settings.groundUp
                      : CurrentDirection == AttackDirection.Down ? settings.airDown
@@ -366,10 +379,11 @@ namespace ShatteredAge.Player
             ComboStep = index + 1;
             nextComboIndex = (index + 1) % chain.Length;
             IsAirCombo = !grounded;
-            if (!IsAirCombo) suspendChain = false;
+            if (!IsAirCombo) holdChain = false;
             else if (index == 0)
             {
-                suspendChain = true;
+                holdChain = true;
+                momentumTaken = false;
                 airComboUsed = true;
             }
         }
@@ -499,6 +513,7 @@ namespace ShatteredAge.Player
             filter.SetLayerMask(settings.bounceLayers);
             if (Physics2D.OverlapBox(body.position + offset, size, 0f, filter, overlaps) == 0) return;
             bouncedThisSwing = true;
+            airComboUsed = false; // a bounce counts as a fresh jump (the user, 2026-12-02)
             controller.Bounce(settings.bounceHeight);
             Bounced?.Invoke();
         }

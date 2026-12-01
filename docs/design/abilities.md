@@ -24,12 +24,12 @@ Already built from that family: the down attack in the air, the spear's bouncing
 
 - **Input:** Dash (Left Shift; right trigger on a gamepad). Jump is on K or Space.
 - **Numbers:**
-  - 5 units in 0.18 s (about 28 units/s), with gravity off during the burst;
-  - 0.4 s cooldown;
-  - one dash per jump in the air, refilled on landing (and on touching a wall once wall jump exists).
-- **Opens:** gaps of 7–9 units, too wide for a jump alone (about 6); long runs of floor spikes.
+  - 4 units in 0.225 s (about 18 units/s), with gravity off during the burst (the user, 2026-12-02: first 20% shorter and 20% slower, 4 units at 22 units/s, then 20% slower again, "way too overpowered"; it was 5 units at 28 units/s);
+  - 0.8 s cooldown from the end of a dash, so at most about one a second (the user, 2026-12-02: "we shouldn't be able to spam so often"; it was 0.4 s);
+  - one dash per jump in the air, refilled on landing, on touching a wall, and by a down-attack bounce (a fresh jump, the user, 2026-12-02).
+- **Opens:** gaps of 6–8 units, too wide for a jump alone (a running jump carries about 4.8); long runs of floor spikes.
 - **Combat use:** repositioning and escaping. The dash is a dodge (user's choice): the player is invulnerable for its first 0.15 s, so they can dash through attacks and enemies. Hazards still hurt: spikes ignore every invulnerability window and always send the player back to safe ground.
-- **Combos:** a jump plus a dash at the top carries about 9.4 units, so gaps up to 8 are comfortable.
+- **Combos:** a running jump plus a dash at the top carries about 8.8 units (the dash holds her height while it runs), so the dash room's 7-unit pit is comfortable and its 8-unit one is tight.
 - **Taught in:** the dash room. Its first gap is too wide to jump, with safe ground below.
 - **Feedback:** a short afterimage trail (placeholder) and a whoosh later.
 
@@ -60,6 +60,8 @@ Already built from that family: the down attack in the air, the spear's bouncing
 - **Tests:** `PlayerLookTests`.
 
 ## Sprint: running turns into a faster sprint
+
+**Off since 2026-12-02** (the user: "deactivate sprint all together, we might archive that feature"): the builder takes `PlayerSprint` off the player, so running never turns into a sprint. Its code, settings and tests stay until the user decides whether to archive it.
 
 *Built 2026-11-29* (`PlayerSprint`, tuned in `Settings/Player/PlayerSprintSettings.asset`), from the user's spec. No room or pickup yet: the user wants only her on the plain stage for now. Unlock it with the debug menu.
 
@@ -104,7 +106,7 @@ Already built from that family: the down attack in the air, the spear's bouncing
 
 - **Input:** Jump again in the air.
 - **Numbers:**
-  - One extra jump per time in the air, refilled on landing and on touching a wall.
+  - One extra jump per time in the air, refilled on landing, on touching a wall, and by a down-attack bounce (it counts as a fresh jump from the ground, the user, 2026-12-02).
   - Releasing early cuts it short, like the normal jump.
   - Full jump height, about 3 units (user's choice), for about 6 units of total reach.
 - **Opens:** ledges of about 3.5–5.5 units (out of reach today) and higher routes in old rooms. It overlaps wall jump a little; wall jump still owns tall shafts.

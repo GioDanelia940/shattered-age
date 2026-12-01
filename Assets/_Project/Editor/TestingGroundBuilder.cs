@@ -136,7 +136,8 @@ namespace ShatteredAge.EditorTools
             RoomTransitionChannel channel = EnsureChannel();
             AddMissingPlayerRoomParts(channel, EnsureRestedChannel(), EnsureHealingSettings(), EnsureDashSettings(), EnsureSlamSettings(),
                 EnsureGuardSettings(), shared.Square);
-            AddMissingPlayerSprint(EnsureSprintSettings());
+            EnsureSprintSettings(); // kept for when sprint comes back or is archived
+            RemovePlayerSprint();
             AddMissingPlayerLook();
             AddMissingPlayerSlide(EnsureSlideSettings());
             AddMissingPlayerRanged(EnsureRangedSettings(), EnsurePlayerShotPrefab(shared.Square));
@@ -1065,15 +1066,18 @@ namespace ShatteredAge.EditorTools
             }
         }
 
-        /// <summary>Adds the sprint to the Player prefab if missing; without a GameSession (the sandbox) she has it.</summary>
-        static void AddMissingPlayerSprint(PlayerSprintSettings settings)
+        /// <summary>
+        /// Sprint is off (the user, 2026-12-02: "deactivate sprint all together, we might archive that feature"): takes
+        /// PlayerSprint off the Player prefab, so running never turns into a sprint. Its code, settings and tests stay
+        /// until the user decides whether to archive it.
+        /// </summary>
+        static void RemovePlayerSprint()
         {
             GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
             try
             {
-                if (!root.TryGetComponent(out PlayerSprint sprint)) sprint = root.AddComponent<PlayerSprint>();
-                if (sprint.Settings == null) sprint.Settings = settings;
-                if (root.TryGetComponent(out PlayerAbilities abilities)) abilities.SetWithoutSession(AbilityId.Sprint, true);
+                if (root.TryGetComponent(out PlayerSprint sprint)) UnityEngine.Object.DestroyImmediate(sprint, true);
+                if (root.TryGetComponent(out PlayerAbilities abilities)) abilities.SetWithoutSession(AbilityId.Sprint, false);
                 PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
             }
             finally

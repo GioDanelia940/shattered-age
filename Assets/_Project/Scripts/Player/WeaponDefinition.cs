@@ -78,9 +78,17 @@ namespace ShatteredAge.Player
 
         [Header("Air combo (forward attack in the air)")]
         [Tooltip("The hits of the forward attack in the air, in order, chained like the ground combo; empty = the single " +
-                 "swing (the fields below). While its hits swing she hangs still in the air, and it's once per time in " +
-                 "the air: landing or a wall gives it back.")]
+                 "swing (the fields below). Its first hit cuts her jump; it's once per time in the air: landing or a " +
+                 "wall gives it back.")]
         public ComboHit[] airCombo = new ComboHit[0];
+        [Tooltip("While the air combo swings she drifts sideways at this share of the speed she had when it started, " +
+                 "0 to 1 (0.02: nearly still).")]
+        [Range(0f, 1f)] public float airComboMomentum = 0.02f;
+        [Tooltip("When the air combo ends she carries on sideways at this share of the speed she had when it started, " +
+                 "0 to 1 (0.9), so she doesn't drop straight down and a jump with it at the top still finishes.")]
+        [Range(0f, 1f)] public float airComboExitMomentum = 0.9f;
+        [Tooltip("While the air combo swings she falls no faster than this share of her top fall speed, 0 to 1 (0.01).")]
+        [Range(0f, 1f)] public float airComboFallShare = 0.01f;
 
         [Header("Ground moves (their own timing, hit area and damage)")]
         [Tooltip("Up + Attack on the ground (the sword: a fan over her head). In the air, Up + Attack is the single " +

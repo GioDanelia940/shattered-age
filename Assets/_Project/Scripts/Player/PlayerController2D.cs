@@ -27,6 +27,11 @@ namespace ShatteredAge.Player
         public event Action Landed;
         public event Action WallJumped;
         public event Action AirJumped;
+        /// <summary>
+        /// A bounce sent her up (<see cref="Bounce"/>). It counts as a fresh jump from the ground: her air jumps are back,
+        /// and other air moves listen to this to come back too (the air dash; the attack gives back its own air combo).
+        /// </summary>
+        public event Action Bounced;
 
         public PlayerMovementSettings Settings
         {
@@ -107,11 +112,43 @@ namespace ShatteredAge.Player
         public float AttackSpeedMultiplier { get; set; } = 1f;
 
         /// <summary>
-        /// While true in the air (set each step by the attack: the air combo), she hangs where she is: no gravity, no
-        /// movement, and her jump's rise is cut, so when it ends she falls from rest. Knockback still moves her. A jump
-        /// pressed meanwhile is dropped (air jumps need a fresh press).
+        /// The air combo's hold (<see cref="BeginAirHold"/>): in the air she drifts sideways at a set speed and sinks
+        /// slowly, her jump's rise cut. Knockback still moves her. Off on the ground.
         /// </summary>
-        public bool Suspended { get; set; }
+        public bool IsAirHeld { get; private set; }
+
+        float airHeldSpeedX;
+        float airHeldFallSpeed;
+
+        /// <summary>
+        /// Starts the air hold: from now she moves sideways at <paramref name="sidewaysSpeed"/> (move input ignored), her
+        /// jump stops rising, and she falls no faster than <paramref name="fallShare"/> of her top fall speed. A jump
+        /// pressed meanwhile is dropped (air jumps need a fresh press). Ends with <see cref="EndAirHold(float)"/>.
+        /// </summary>
+        public void BeginAirHold(float sidewaysSpeed, float fallShare)
+        {
+            IsAirHeld = true;
+            airHeldSpeedX = sidewaysSpeed;
+            airHeldFallSpeed = settings != null ? settings.maxFallSpeed * fallShare : 0f;
+            jumpRising = false;
+        }
+
+        /// <summary>
+        /// Ends the air hold and, if she's still in the air under her own control (not landed, knocked back or in a dash),
+        /// sends her on sideways at <paramref name="exitSidewaysSpeed"/>; from there she moves and falls normally.
+        /// </summary>
+        public void EndAirHold(float exitSidewaysSpeed)
+        {
+            if (!IsAirHeld) return;
+            IsAirHeld = false;
+            if (IsGrounded || controlLockTimer > 0f || IsOverridden) return;
+            Vector2 v = body.linearVelocity;
+            v.x = exitSidewaysSpeed;
+            body.linearVelocity = v;
+        }
+
+        /// <summary>Ends the air hold and leaves her speed as it is (the attack was cut off).</summary>
+        public void EndAirHold() => IsAirHeld = false;
 
         /// <summary>Scales the top run speed while sprinting (set by PlayerSprint). Multiplies with the others.</summary>
         public float SprintMultiplier { get; set; } = 1f;
@@ -219,7 +256,8 @@ namespace ShatteredAge.Player
 
         /// <summary>
         /// Sends the player straight up to about <paramref name="height"/> units, keeping their sideways speed (a
-        /// bouncing down attack). Releasing Jump doesn't cut it short, and air jumps aren't refilled.
+        /// bouncing down attack). Releasing Jump doesn't cut it short. It counts as a fresh jump from the ground (the user,
+        /// 2026-12-02): the air jumps are refilled, and <see cref="Bounced"/> lets the other air moves refill.
         /// </summary>
         public void Bounce(float height)
         {
@@ -229,6 +267,8 @@ namespace ShatteredAge.Player
             body.linearVelocity = v;
             IsGrounded = false;
             jumpRising = false;
+            AirJumpsLeft = settings.airJumps;
+            Bounced?.Invoke();
         }
 
         /// <summary>Sets horizontal speed only (e.g. pushed back by your own attack) and briefly ignores move input.</summary>
@@ -280,15 +320,20 @@ namespace ShatteredAge.Player
                 return;
             }
 
-            if (Suspended && !IsGrounded && controlLockTimer <= 0f)
+            if (IsAirHeld && !IsGrounded && controlLockTimer <= 0f)
             {
+                // The air hold: her share of sideways speed, and a slow sink (gravity by hand, so the physics step can't
+                // carry her past it); the jump's rise is cut.
                 carriedVelocity = Vector2.zero;
-                UpdateGrounded(Vector2.zero, dt);
+                v.y = Mathf.Min(v.y, 0f);
+                UpdateGrounded(v, dt);
                 jumpRising = false;
                 jumpPressedSinceLastStep = false;
                 jumpBufferTimer -= dt;
+                v.y = Mathf.Max(v.y - settings.Gravity * settings.fallGravityMultiplier * dt, -airHeldFallSpeed);
+                v.x = airHeldSpeedX;
                 body.gravityScale = 0f;
-                body.linearVelocity = Vector2.zero;
+                body.linearVelocity = v;
                 return;
             }
 

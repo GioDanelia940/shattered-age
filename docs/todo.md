@@ -13,8 +13,11 @@ open, it says so. Move an item to its design doc when it's built.
    - New clip: the slash drawn below her feet. Today's `sword_down` swings at chest height while its hit area is below
      her (docs/design/weapons.md).
 2. ~~**Two-hit air combo**~~ Built 2026-12-02 (`weapons.md`, Air 1 and 2): two slashes from take E. The combo cuts
-   her jump and she hangs still while it swings; one per jump (landing or a wall gives it back). **Open: whether a
-   double jump or a down-slash bounce should also give it back (now they don't).**
+   her jump; she nearly hangs while it swings (2% of her speed, 1% of her fall speed), then carries on at 90% of her speed;
+   one per jump
+   (landing, a wall or a down-slash bounce gives it back; a bounce counts as a fresh jump and also gives back the
+   double jump and the air dash, the user, 2026-12-02). **Open: whether a double jump should also give it back (now
+   it doesn't).**
 3. **Air block: a short, tight parry instead of a held block.**
    - Now: she can jump while guarding, and the guard stays up in the air (`PlayerGuard` doesn't check the ground).
    - Jumping while guarding: either not allowed at all, or allowed but it drops the guard, which she raises again by
@@ -23,9 +26,10 @@ open, it says so. Move an item to its design doc when it's built.
    - In the air, Parry is a few frames of parry, not a held block: a perfect-block window that's much tighter to nail
      than on the ground (the ground window is 0.15 s, plus 0.05 for the sword). Needs a short clip (a quick air
      deflection) and a cooldown so it can't be mashed. Numbers to set with the user.
-4. **Dash: shorter and slower.** Now 5 units in 0.18 s (about 28 units/s; `Settings/Player/PlayerDashSettings.asset`).
-   A starting point to try: about 3 units in 0.25 s (12 units/s). Check the dash clip's length and the dash rooms' gaps
-   (docs/design/testing-ground.md), which were sized for the long dash.
+4. ~~**Dash: shorter and slower.**~~ Done 2026-12-02 (the user: 20% shorter and 20% slower, then 20% slower again and
+   a longer cooldown): 4 units at about 18 units/s (0.225 s), 0.8 s cooldown (`abilities.md`). The dash room's pits (7 and 8 units) stay: a running jump plus a dash
+   carries about 8.8.
+5. **Sprint is off** (the user, 2026-12-02: "we might archive that feature"). **Open: archive it or bring it back.**
 
 ## Balance later
 

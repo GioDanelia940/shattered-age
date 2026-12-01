@@ -7,14 +7,14 @@ namespace ShatteredAge.Player
     public sealed class PlayerDashSettings : ScriptableObject
     {
         [Tooltip("Units covered by one dash.")]
-        [Min(0.1f)] public float distance = 5f;
+        [Min(0.1f)] public float distance = 4f;
         [Tooltip("Seconds a dash lasts. Gravity is off meanwhile.")]
-        [Min(0.02f)] public float duration = 0.18f;
+        [Min(0.02f)] public float duration = 0.225f;
         [Tooltip("Seconds after a dash ends before the next one can start.")]
-        [Min(0f)] public float cooldown = 0.4f;
+        [Min(0f)] public float cooldown = 0.8f;
         [Tooltip("Seconds of invulnerability from the dash's start, so it works as a dodge. Hazards ignore it.")]
         [Min(0f)] public float invulnerableSeconds = 0.15f;
-        [Tooltip("Dashes allowed per time in the air; refilled on landing.")]
+        [Tooltip("Dashes allowed per time in the air; refilled on landing, on a wall and by a down-attack bounce.")]
         [Min(0)] public int airDashes = 1;
         [Tooltip("Seconds a dash press is remembered while a dash can't start yet.")]
         [Min(0f)] public float bufferSeconds = 0.1f;

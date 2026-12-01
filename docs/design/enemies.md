@@ -2,6 +2,17 @@
 
 The roster, in the format of the `metroidvania-design` skill. Health is counted in hits (the player's swing deals 1). Enemies give currency on death (`CurrencyReward`) and stay dead until a rest (`StayDefeatedUntilRest`). Every attack is telegraphed with a windup.
 
+## The Burnished Husk: the first basic enemy (art in progress, 2026-12-02)
+
+The first enemy with final art (the user): "Once human, now a hollow vessel. A fragmented form that moves with the rigid grace of a doll." Many visual variants, not one model.
+
+- **Design references** (`story/concept/`): `burnished-husk-turnaround.png` (the turnaround, head variants, the key poses Idle, Notice, Hunch, Advance, Lunge/Attack, and his size against Ren), `burnished-husk-sheet.png`, `burnished-variations-1.png` and `-2.png` (the variants).
+- **The drawing he's animated from:** `burnished-husk-base-ren-style.png`, redrawn by ChatGPT in Ren's style (the first, realistic one, `burnished-husk-base.png`, was far more detailed than her and looked like another game). Cut out along its background vignette, 222 px tall on the 256 canvas: `tools/art/keys/husk/base-256.png`. Animated by PixelLab's animator, as Ren is.
+- **Colour** (the user): warm cream porcelain, not white and without the red tint PixelLab's frames came out with; brown-grey rags; the dark red sash kept. Applied by recolouring his frames (the light tones to a cream hue, the rags and darks to brown). Areas and their lights tint him a little, as they do Ren.
+- **Height** (the user: "it was human, not giant"): 5% taller than Ren, 2.1 units to her 2, so he imports at about 105 px per unit (not the sheet's 2.15 m against her 1.74).
+- **Idle:** three takes (a head tilt, a stiff sway, a broken-doll twitch); the twitch is the working pick.
+- **Next:** the walk/advance takes, then the hunch into the lunge; then his behaviour (to agree with the user) and the code.
+
 ## Crawler: a walker (built)
 
 - Patrols and turns at walls and ledges. Contact damage 1. Knocked back and stunned briefly when hit.

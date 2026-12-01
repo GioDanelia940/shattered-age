@@ -133,7 +133,7 @@ namespace ShatteredAge.Tests
             Assert.That(player.Sprint.IsSprinting, Is.False, "nothing held");
 
             player.Abilities.SetWithoutSession(AbilityId.Sprint, false);
-            yield return WaitSeconds(0.5f);
+            yield return WaitSeconds(player.Dash.Settings.cooldown + 0.1f); // the dash's cooldown
             player.Controller.MoveInput = Vector2.right;
             player.Dash.PressDash();
             yield return WaitUntil(() => player.Dash.IsDashing, 0.6f, "the second dash should start");

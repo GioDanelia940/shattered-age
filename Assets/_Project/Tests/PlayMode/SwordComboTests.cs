@@ -151,7 +151,7 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
-        public IEnumerator InTheAir_TheForwardAttackIsTheAirCombo_AndItStopsHerInTheAir()
+        public IEnumerator InTheAir_TheForwardAttackIsTheAirCombo_AndSheNearlyHangs()
         {
             yield return PlayerWith(WeaponId.Sword);
             player.Controller.MoveInput = Vector2.right;
@@ -165,7 +165,9 @@ namespace ShatteredAge.Tests
             yield return WaitSeconds(0.1f);
             Assert.That(player.Combat.IsAirCombo, Is.True, "the air combo, not the ground one");
             Assert.That(player.Combat.ComboStep, Is.EqualTo(1), "its first hit");
-            Assert.That(player.Controller.Velocity.magnitude, Is.LessThan(0.01f), "her run and jump stop: she hangs in the air");
+            Assert.That(player.Controller.Velocity.x, Is.EqualTo(world.Movement.maxRunSpeed * Sword.airComboMomentum).Within(0.05f),
+                "her run all but stops while it swings");
+            Assert.That(player.Controller.Velocity.y, Is.LessThanOrEqualTo(0f), "her jump stops rising");
         }
 
         [UnityTest]

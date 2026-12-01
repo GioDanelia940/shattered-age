@@ -48,7 +48,7 @@ namespace ShatteredAge.Player
             if (settings != null) bufferTimer = settings.bufferSeconds;
         }
 
-        /// <summary>Gives back the air dashes (landing does this; touching a wall will too).</summary>
+        /// <summary>Gives back the air dashes (landing, touching a wall and a down-attack bounce do this).</summary>
         public void RefillAirDashes()
         {
             if (settings != null) AirDashesLeft = settings.airDashes;
@@ -68,11 +68,13 @@ namespace ShatteredAge.Player
         void OnEnable()
         {
             if (health != null) health.Damaged += OnDamaged;
+            controller.Bounced += RefillAirDashes; // a bounce counts as a fresh jump
         }
 
         void OnDisable()
         {
             if (health != null) health.Damaged -= OnDamaged;
+            controller.Bounced -= RefillAirDashes;
             pressed = false;
             bufferTimer = 0f;
             if (IsDashing) Stop(controller.Velocity);
