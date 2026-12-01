@@ -167,6 +167,26 @@ namespace ShatteredAge.EditorTools
             return settings;
         }
 
+        /// <summary>
+        /// Her hurtbox (D22; the user, 2026-12-02: from her chest to her back, not her cape): her movement capsule goes on
+        /// PlayerBody, and a narrow capsule child on Player, 0.38 by 1.85 units (measured on her idle, walk and run
+        /// frames at 111 px per unit: her chest and back are about 0.17 units either side of her feet), is what can be hit.
+        /// Does nothing if she already has one.
+        /// </summary>
+        internal static bool AddPlayerHurtbox(GameObject root)
+        {
+            if (root.TryGetComponent(out PlayerHurtbox _)) return false;
+            root.layer = LayerMask.NameToLayer("PlayerBody");
+            var go = new GameObject("Hurtbox") { layer = LayerMask.NameToLayer("Player") };
+            go.transform.SetParent(root.transform, false);
+            var capsule = go.AddComponent<CapsuleCollider2D>();
+            capsule.direction = CapsuleDirection2D.Vertical;
+            capsule.size = new Vector2(0.38f, 1.85f);
+            capsule.offset = new Vector2(0f, 0.925f);
+            root.AddComponent<PlayerHurtbox>().Configure(capsule);
+            return true;
+        }
+
         static GameObject EnsurePlayerPrefab(Sprite capsule, Sprite square, PhysicsMaterial2D noFriction,
             PlayerMovementSettings movement, InputActionAsset actions)
         {
@@ -174,7 +194,7 @@ namespace ShatteredAge.EditorTools
             if (existing != null) return existing;
             EnsureFolder(Path.GetDirectoryName(PlayerPrefabPath));
 
-            var root = new GameObject("Player") { tag = "Player", layer = LayerMask.NameToLayer("Player") };
+            var root = new GameObject("Player") { tag = "Player", layer = LayerMask.NameToLayer("PlayerBody") };
 
             var body = root.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Dynamic;
@@ -217,6 +237,7 @@ namespace ShatteredAge.EditorTools
             var readerSo = new SerializedObject(reader);
             readerSo.FindProperty("actions").objectReferenceValue = actions;
             readerSo.ApplyModifiedPropertiesWithoutUndo();
+            AddPlayerHurtbox(root);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             Object.DestroyImmediate(root);

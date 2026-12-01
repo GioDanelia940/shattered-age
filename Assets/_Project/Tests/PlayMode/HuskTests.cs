@@ -282,6 +282,25 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
+        public IEnumerator Attack_ReportsItsHitBox_OnlyWhileItsOut()
+        {
+            world.CreateGround(-20f, 20f);
+            yield return world.CreatePlayerOnGround(1.5f, _ => { });
+            MeleeAttacker fighter = CreateFighter(new Vector2(0f, 0.02f), 0f, Swing());
+            var boxes = new System.Collections.Generic.List<Rect>();
+
+            yield return WaitUntil(() => fighter.CurrentPhase == MeleeAttacker.Phase.Windup, 0.5f, "she's in reach");
+            fighter.GetActiveHitboxes(boxes);
+            Assert.That(boxes, Is.Empty, "nothing during the windup");
+            yield return WaitUntil(() => fighter.CurrentPhase == MeleeAttacker.Phase.Active, 1f, "the swing should come out");
+            fighter.GetActiveHitboxes(boxes);
+            Assert.That(boxes.Count, Is.EqualTo(1));
+            Vector2 feet = fighter.GetComponent<Rigidbody2D>().position;
+            Assert.That(boxes[0].center.x - feet.x, Is.EqualTo(0.9f).Within(0.01f), "its hit box, in front of him");
+            Assert.That(boxes[0].size, Is.EqualTo(new Vector2(1.6f, 1.4f)));
+        }
+
+        [UnityTest]
         public IEnumerator RunningAttack_IsUsedWhileChasing_CarriesHimForward_AndHurtsFromAfar()
         {
             world.CreateGround(-20f, 20f);

@@ -291,6 +291,51 @@ D1–D5, D10 and D11 record how the code already works (as of 2026-11-21). D6–
 
 ---
 
+## D22. Hurtboxes apart from movement bodies
+**Status:** Accepted 2026-12-02 (the user: Ren's "hitbox is too wide, her cape and most of her front shouldn't have hitbox, it should be from her chest to her back only")
+
+**Context:** Ren had one capsule, 0.8 wide, for both walls and floors and for being hit, so her cape and the air in front of her could be hit. Narrowing it would have changed how she meets walls (her wall slide is drawn against the capsule's edge) and ledges.
+
+**Decision:**
+- **Two colliders.** Her movement capsule stays as it was, on a new layer, **PlayerBody**, which collides with the world. A narrow capsule on a child, on **Player**, from her chest to her back and her feet to her head, is her hurtbox; `PlayerHurtbox` drops it with her body while she slides.
+- **Every query on the Player layer finds only the hurtbox:** damage (enemies' attacks, contact, shots, spikes), enemies' senses, exits, pickups, doors. "Player" collides with nothing solid.
+- **The same for the Husk:** his body on a new layer, **EnemyBody**; his hurtbox, a box round his torso on a child of his visual (it turns with him), on **Enemy**, which Ren's attacks find; his contact damage is that box. The placeholder enemies keep one collider on Enemy.
+- **One-way floors' effectors use the layer matrix** (`useColliderMask = false`): their own mask, everything, also held up her hurtbox after her body dropped through.
+- `PhysicsLayerSetup` adds the two layers (15, 16) and holds the rules.
+
+**Consequences:** her movement and level-design numbers don't change. Anything new that looks for the player through physics finds her hurtbox; anything about where her body is (standing on something) should use PlayerBody. A new enemy with real art gets the same split.
+
+---
+
+## D23. Attacks hit with areas cut from their frames
+**Status:** Accepted 2026-12-02 (the user: "most attacks shouldn't have hitbox outside its last pixel, getting hit even something not touching you or hitting something despite not touching is bad")
+
+**Context:** each attack had one box for its whole hit window, the size of everything its clip drew in that window. The slash moves from frame to frame, so on most frames the box covered air (the chop's first hit frame still has the sword behind her, but its box hit in front).
+
+**Decision:**
+- **The art pipeline cuts the hit areas** (`tools/art/hit_shapes.py <manifest>`, settings in the manifest's `hit_shapes`): for each attack clip, for each 1/fps tick, small boxes covering what that frame draws of the attack, written to `<Name>.hitshapes.json` beside the clips. Ren's attack is the light pixels (blade and slash) away from her middle; the Husk's, what reaches in front of him above his knees.
+- **During a swing's hit window, the boxes of the tick on screen are what it hits** (`PlayerCombat`, `MeleeAttacker`; `HitShapeSet` in Combat reads the file). A tick that draws none of the attack hits nothing. The clip is the one the animator plays (Ren's: the weapon's prefix and the state, such as `sword_combo1`; the Husk's: the attack's name). Without the file, or for a clip it lacks, the move's box, as before.
+- **Hit windows still come from the moves' timings,** placed on the frames that strike (the chop and the single air swing moved to their slash frames, sword preset v20).
+- The hitbox overlay draws the same boxes.
+
+**Consequences:** re-cut after changing a character's frames (rerun the script after `build_character_frames.py`). A new attack clip needs adding to its manifest's `hit_shapes`. The boxes are as fine as the cells (0.08 units). A move's box (`offset`, `size`) remains its fallback and what the placeholder weapons use.
+
+---
+
+## D24. A hurtbox shape per animation
+**Status:** Accepted 2026-12-02 (the user: "give me different animation capsules, for example, we crouch yet we still have full hitbox, we run and capsule is way behind")
+
+**Context:** D22 gave Ren one narrow capsule. It stayed upright and centred whatever she did: full height while she crouched, behind her as she leaned into a run. Hurtboxes cut from every frame were tried and dropped: a body that changes shape every frame (hair, arms, a lunge) makes being hit feel random, worst during her own attacks.
+
+**Decision:**
+- **One shape per clip.** `tools/art/hurtboxes.py <manifest>` measures where the body is in each clip's frames (feet, head, the torso between: the silhouette with the smear and thin parts taken out, her face marking her head) and writes the typical capsule per clip (`<Name>.hurtboxes.json`: centre x, bottom, width, height, units from the feet, as drawn). The manifest's `hurtboxes` holds the settings and `overrides` for clips the measuring gets wrong (her guard poses, where her hands on the hilt look like a face).
+- **`ClipHurtbox` (Combat)** reads the clip of the sprite on screen (frames are `<clip>_<n>`) and sets the hurtbox to its shape, mirrored to the way the sprite faces; the same shape for all of a clip's frames. A clip without one leaves the hurtbox as built (Ren's then drops with her body while sliding, `PlayerHurtbox`).
+- **The Husk's hurtbox is a trigger:** its shape moves with his animation and his layer meets the ground. Ren's queries that look for enemies' bodies (her lunge's stop, the slam) include triggers.
+
+**Consequences:** re-measure after a character's frames change (rerun the script). A new clip needs no work beyond that; one the measuring gets wrong needs an override. Supersedes D22's single shape, not its split between body and hurtbox.
+
+---
+
 ## Template
 ```
 ## D<n>. <Decision in one line>

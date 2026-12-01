@@ -16,7 +16,7 @@ namespace ShatteredAge.Enemies
     /// </summary>
     [RequireComponent(typeof(PatrolWalker), typeof(Senses), typeof(Health))]
     [DisallowMultipleComponent]
-    public sealed class MeleeAttacker : MonoBehaviour, IParryable
+    public sealed class MeleeAttacker : MonoBehaviour, IParryable, IHitboxSource
     {
         public enum Phase { None, Windup, Active, Recovery }
 
@@ -67,6 +67,9 @@ namespace ShatteredAge.Enemies
         [SerializeField] Vector2 restSeconds = new Vector2(0.6f, 1.4f);
         [Tooltip("Chance per second of swinging at nothing (a random attack that isn't a running one), chasing or not.")]
         [SerializeField, Min(0f)] float aimlessChancePerSecond = 0.08f;
+        [Tooltip("Hit areas cut from its attack clips' frames (<Name>.hitshapes.json, tools/art/hit_shapes.py; D23), by attack " +
+                 "name. While an attack's hit is out it hits with the boxes of the frame on screen; without them, its hit box.")]
+        [SerializeField] TextAsset hitShapes;
 
         /// <summary>The attack playing now, or null.</summary>
         public Attack CurrentAttack { get; private set; }
@@ -95,6 +98,9 @@ namespace ShatteredAge.Enemies
         float restTimer;
         int direction = 1;
         bool connected;
+        float attackElapsed; // seconds since this attack began (its clip started with it)
+        HitShapeSet shapes;
+        readonly List<Rect> areas = new List<Rect>(16);
         readonly HashSet<Health> hitThisAttack = new HashSet<Health>();
         readonly List<Attack> candidates = new List<Attack>();
 
@@ -103,6 +109,17 @@ namespace ShatteredAge.Enemies
         {
             chaseSpeed = Mathf.Max(0f, chase);
             attacks = moves ?? Array.Empty<Attack>();
+        }
+
+        /// <summary>Hit areas cut from its clips (see the field's tooltip); null for the attacks' boxes.</summary>
+        public TextAsset HitShapes
+        {
+            get => hitShapes;
+            set
+            {
+                hitShapes = value;
+                shapes = null;
+            }
         }
 
         /// <summary>Seconds between attacks, at random between <paramref name="min"/> and <paramref name="max"/>.</summary>
@@ -217,6 +234,7 @@ namespace ShatteredAge.Enemies
             AttackCount++;
             direction = walker.Direction;
             connected = false;
+            attackElapsed = 0f;
             hitThisAttack.Clear();
             Enter(Phase.Windup, attack.windupSeconds);
         }
@@ -224,6 +242,7 @@ namespace ShatteredAge.Enemies
         void StepAttack(float dt)
         {
             phaseTimer -= dt;
+            attackElapsed += dt;
             bool timeUp = phaseTimer <= dt * 0.5f; // under half a step left counts as done (float rounding)
             switch (CurrentPhase)
             {
@@ -271,16 +290,41 @@ namespace ShatteredAge.Enemies
             body.linearVelocity = v;
         }
 
+        /// <summary>Where this attack hits now: the boxes cut from the frame of its clip on screen, or its hit box.</summary>
+        void GetHitAreas(List<Rect> into)
+        {
+            if (hitShapes != null) shapes ??= HitShapeSet.Parse(hitShapes);
+            HitShapeClip clip = shapes?.Find(CurrentAttack.name);
+            if (clip != null)
+            {
+                clip.AddRects(attackElapsed, body.position, direction < 0, into);
+                return;
+            }
+            into.Add(Hitboxes.Around(body.position + new Vector2(CurrentAttack.hitOffset.x * direction, CurrentAttack.hitOffset.y),
+                CurrentAttack.hitSize));
+        }
+
         void DealHits()
         {
-            Vector2 centre = body.position + new Vector2(CurrentAttack.hitOffset.x * direction, CurrentAttack.hitOffset.y);
-            Collider2D hit = Physics2D.OverlapBox(centre, CurrentAttack.hitSize, 0f, senses.PlayerLayers);
-            Health victim = hit != null ? CombatQueries.FindHealth(hit) : null;
-            if (victim == null || hitThisAttack.Contains(victim)) return;
-            // A hit they dodged (invulnerable) doesn't count: the swing goes on, and can still catch them.
-            if (victim.TakeHit(new DamageInfo(CurrentAttack.damage, body.position, gameObject)) == HitOutcome.Ignored) return;
-            hitThisAttack.Add(victim);
-            connected = true;
+            areas.Clear();
+            GetHitAreas(areas);
+            foreach (Rect area in areas)
+            {
+                Collider2D hit = Physics2D.OverlapBox(area.center, area.size, 0f, senses.PlayerLayers);
+                Health victim = hit != null ? CombatQueries.FindHealth(hit) : null;
+                if (victim == null || hitThisAttack.Contains(victim)) continue;
+                // A hit they dodged (invulnerable) doesn't count: the swing goes on, and can still catch them.
+                if (victim.TakeHit(new DamageInfo(CurrentAttack.damage, body.position, gameObject)) == HitOutcome.Ignored) continue;
+                hitThisAttack.Add(victim);
+                connected = true;
+            }
+        }
+
+        /// <summary>Its attack's hit areas while the hit is out (the hitbox overlay).</summary>
+        public void GetActiveHitboxes(List<Rect> boxes)
+        {
+            if (CurrentAttack == null || CurrentPhase != Phase.Active) return;
+            GetHitAreas(boxes);
         }
 
         /// <summary>Parried: the attack stops (the walker's stun holds it still).</summary>
@@ -290,9 +334,9 @@ namespace ShatteredAge.Enemies
         {
             if (CurrentAttack == null || CurrentPhase != Phase.Active) return;
             Gizmos.color = Color.red;
-            Vector3 feet = transform.position;
-            Gizmos.DrawWireCube(feet + new Vector3(CurrentAttack.hitOffset.x * direction, CurrentAttack.hitOffset.y),
-                CurrentAttack.hitSize);
+            areas.Clear();
+            GetHitAreas(areas);
+            foreach (Rect area in areas) Gizmos.DrawWireCube(area.center, area.size);
         }
     }
 }

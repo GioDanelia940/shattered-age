@@ -32,13 +32,17 @@ namespace ShatteredAge.Player
     /// </summary>
     [RequireComponent(typeof(PlayerController2D))]
     [DisallowMultipleComponent]
-    public sealed class PlayerCombat : MonoBehaviour
+    public sealed class PlayerCombat : MonoBehaviour, IHitboxSource
     {
         [SerializeField] WeaponDefinition settings;
         [Tooltip("Optional placeholder drawn over the hitbox while it is active (a 1x1-unit sprite).")]
         [SerializeField] SpriteRenderer slashVisual;
         [Tooltip("Optional placeholder shown while charging; it brightens when the charge is full.")]
         [SerializeField] SpriteRenderer chargeVisual;
+        [Tooltip("Hit areas cut from her attack clips' frames (Hero.hitshapes.json, tools/art/hit_shapes.py; D23). While a " +
+                 "swing's hit is out, it hits with the boxes of the frame on screen (the clip the animator plays: the weapon's " +
+                 "prefix and combo1, air_combo1, up, heavy...). Without them, or for a clip they don't have, the move's box.")]
+        [SerializeField] TextAsset hitShapes;
 
         public event Action<AttackDirection> AttackStarted;
         public event Action<Health> HitLanded;
@@ -103,7 +107,9 @@ namespace ShatteredAge.Player
         Health ownHealth;
         readonly List<Collider2D> overlaps = new List<Collider2D>(8);
         CapsuleCollider2D bodyCollider;
-        float hitElapsed; // seconds since this swing began
+        float hitElapsed; // seconds since this swing began (its clip started with it)
+        HitShapeSet shapes;
+        readonly List<Rect> areas = new List<Rect>(16);
         readonly HashSet<Health> hitThisSwing = new HashSet<Health>();
         Phase phase;
         float phaseTimer;
@@ -124,6 +130,17 @@ namespace ShatteredAge.Player
         bool holdChain;       // the air combo being swung holds her in the air (until knockback)
         bool momentumTaken;   // this air combo has noted her sideways speed (at hit 1, not again for hit 2)
         float airStartSpeedX; // her sideways speed when this air combo started
+
+        /// <summary>Hit areas cut from her clips (see the field's tooltip); null for the moves' boxes.</summary>
+        public TextAsset HitShapes
+        {
+            get => hitShapes;
+            set
+            {
+                hitShapes = value;
+                shapes = null;
+            }
+        }
 
         /// <summary>Request an attack. Starts now if possible, or within the attack buffer window.</summary>
         public void PressAttack()
@@ -261,7 +278,8 @@ namespace ShatteredAge.Player
             Bounds bounds = bodyCollider.bounds;
             var centre = new Vector2(bounds.center.x + swingFacing * (bounds.extents.x + settings.lungeStopGap * 0.5f),
                                      bounds.center.y);
-            var filter = new ContactFilter2D { useTriggers = false }; // bodies, not shots
+            // anything with health counts (shots have none): an enemy's hurtbox may be a trigger (the Husk's, D24)
+            var filter = new ContactFilter2D { useTriggers = true };
             filter.SetLayerMask(settings.targetLayers);
             int count = Physics2D.OverlapBox(centre, new Vector2(settings.lungeStopGap, bounds.size.y * 0.8f), 0f, filter, overlaps);
             for (int i = 0; i < count; i++)
@@ -313,6 +331,7 @@ namespace ShatteredAge.Player
             swingFacing = controller.FacingDirection;
             CurrentDirection = AttackDirection.Forward;
             IsHeavy = true;
+            hitElapsed = 0f;
             comboHit = null;
             move = null;
             ComboStep = 0;
@@ -466,52 +485,108 @@ namespace ShatteredAge.Player
             if (move == null || !move.drawnFacingCamera) offset.x *= swingFacing;
         }
 
+        /// <summary>Her swing's hit areas while its hit is out (the hitbox overlay).</summary>
+        public void GetActiveHitboxes(List<Rect> boxes)
+        {
+            if (phase != Phase.Active || settings == null) return;
+            GetHitAreas(boxes);
+        }
+
+        /// <summary>
+        /// Where this swing hits now: the boxes cut from the frame of its clip on screen, or, without them, the move's box.
+        /// </summary>
+        void GetHitAreas(List<Rect> into)
+        {
+            HitShapeClip clip = ShapeClip();
+            if (clip != null)
+            {
+                // A move drawn facing the camera looks the same whichever way she faces (its _left clip is drawn
+                // mirrored), so its areas stay put; the others mirror with her.
+                bool mirror = swingFacing < 0 && (move == null || !move.drawnFacingCamera);
+                clip.AddRects(hitElapsed, body.position, mirror, into);
+                return;
+            }
+            GetHitbox(out Vector2 offset, out Vector2 size);
+            into.Add(Hitboxes.Around(body.position + offset, size));
+        }
+
+        /// <summary>The cut-out areas of the clip this swing plays (named as the animator names it), or null.</summary>
+        HitShapeClip ShapeClip()
+        {
+            if (hitShapes == null || settings == null || string.IsNullOrEmpty(settings.animationPrefix)) return null;
+            shapes ??= HitShapeSet.Parse(hitShapes);
+            if (shapes == null) return null;
+            string state;
+            if (IsHeavy) state = "heavy";
+            else if (comboHit != null) state = (IsAirCombo ? "air_combo" : "combo") + ComboStep;
+            else state = CurrentDirection switch
+            {
+                AttackDirection.Up => "up",
+                AttackDirection.Down => "down",
+                AttackDirection.Crouch => "crouch",
+                _ => "forward",
+            };
+            return shapes.Find(settings.animationPrefix + "_" + state);
+        }
+
         void DealHits()
         {
-            GetHitbox(out Vector2 offset, out Vector2 size);
             var filter = new ContactFilter2D { useTriggers = true }; // projectiles are triggers on EnemyHitbox
             filter.SetLayerMask(settings.targetLayers);
-            int count = Physics2D.OverlapBox(body.position + offset, size, 0f, filter, overlaps);
-
-            for (int i = 0; i < count; i++)
+            areas.Clear();
+            GetHitAreas(areas);
+            foreach (Rect area in areas)
             {
-                Health target = CombatQueries.FindHealth(overlaps[i]);
-                if (target == null || target == ownHealth || !hitThisSwing.Add(target)) continue;
-                int damage = IsHeavy ? settings.heavyDamage : move != null ? move.damage : settings.damage;
-                HitTags tags = IsHeavy || settings.allHitsHeavy ? HitTags.Heavy : HitTags.None;
-                if (CurrentDirection == AttackDirection.Down) tags |= HitTags.FromAbove;
-                HitOutcome outcome = target.TakeHit(new DamageInfo(damage, body.position, gameObject, false, tags));
-                if (outcome == HitOutcome.Blocked)
-                {
-                    HitBlocked?.Invoke(target);
-                    if (CurrentDirection == AttackDirection.Forward && settings.blockedHitRecoil > 0f)
-                    {
-                        rooted = false; // armour throws her back: the one push back that stays (docs/design/combat.md)
-                        controller.ApplyRecoil(-swingFacing * settings.blockedHitRecoil, settings.recoilSeconds * 1.5f);
-                    }
-                    continue;
-                }
-                if (outcome != HitOutcome.Landed && outcome != HitOutcome.Chipped) continue;
-
-                HitLanded?.Invoke(target);
-                if (target.TryGetComponent(out Posture posture))
-                    posture.Add(IsHeavy ? settings.heavyPosture : move != null ? move.posture : settings.posture, gameObject);
-                if (CurrentDirection == AttackDirection.Forward && settings.forwardHitRecoil > 0f && !travelling)
-                    controller.ApplyRecoil(-swingFacing * settings.forwardHitRecoil, settings.recoilSeconds);
+                int count = Physics2D.OverlapBox(area.center, area.size, 0f, filter, overlaps);
+                for (int i = 0; i < count; i++) Strike(overlaps[i]);
             }
 
-            if (CurrentDirection == AttackDirection.Down && settings.downHitBounces && !bouncedThisSwing) TryBounce(offset, size);
+            if (CurrentDirection == AttackDirection.Down && settings.downHitBounces && !bouncedThisSwing) TryBounce();
+        }
+
+        void Strike(Collider2D hit)
+        {
+            Health target = CombatQueries.FindHealth(hit);
+            if (target == null || target == ownHealth || !hitThisSwing.Add(target)) return;
+            int damage = IsHeavy ? settings.heavyDamage : move != null ? move.damage : settings.damage;
+            HitTags tags = IsHeavy || settings.allHitsHeavy ? HitTags.Heavy : HitTags.None;
+            if (CurrentDirection == AttackDirection.Down) tags |= HitTags.FromAbove;
+            HitOutcome outcome = target.TakeHit(new DamageInfo(damage, body.position, gameObject, false, tags));
+            if (outcome == HitOutcome.Blocked)
+            {
+                HitBlocked?.Invoke(target);
+                if (CurrentDirection == AttackDirection.Forward && settings.blockedHitRecoil > 0f)
+                {
+                    rooted = false; // armour throws her back: the one push back that stays (docs/design/combat.md)
+                    controller.ApplyRecoil(-swingFacing * settings.blockedHitRecoil, settings.recoilSeconds * 1.5f);
+                }
+                return;
+            }
+            if (outcome != HitOutcome.Landed && outcome != HitOutcome.Chipped) return;
+
+            HitLanded?.Invoke(target);
+            if (target.TryGetComponent(out Posture posture))
+                posture.Add(IsHeavy ? settings.heavyPosture : move != null ? move.posture : settings.posture, gameObject);
+            if (CurrentDirection == AttackDirection.Forward && settings.forwardHitRecoil > 0f && !travelling)
+                controller.ApplyRecoil(-swingFacing * settings.forwardHitRecoil, settings.recoilSeconds);
         }
 
         /// <summary>
         /// A down attack touching an enemy, a shot or spikes bounces the player up (the spear's thrust, the sword's slash),
-        /// once per swing and only while its hit is out, so a bounce takes timing.
+        /// once per swing and only while its hit is out, so a bounce takes timing. Uses the areas DealHits just gathered.
         /// </summary>
-        void TryBounce(Vector2 offset, Vector2 size)
+        void TryBounce()
         {
             var filter = new ContactFilter2D { useTriggers = true }; // shots and spikes are triggers
             filter.SetLayerMask(settings.bounceLayers);
-            if (Physics2D.OverlapBox(body.position + offset, size, 0f, filter, overlaps) == 0) return;
+            bool touching = false;
+            foreach (Rect area in areas)
+                if (Physics2D.OverlapBox(area.center, area.size, 0f, filter, overlaps) > 0)
+                {
+                    touching = true;
+                    break;
+                }
+            if (!touching) return;
             bouncedThisSwing = true;
             airComboUsed = false; // a bounce counts as a fresh jump (the user, 2026-12-02)
             controller.Bounce(settings.bounceHeight);

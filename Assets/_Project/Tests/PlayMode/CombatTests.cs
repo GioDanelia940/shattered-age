@@ -121,7 +121,7 @@ namespace ShatteredAge.Tests
             TestPlayer player = CreatePlayer(new Vector2(0f, 0.02f));
             yield return WaitUntilGrounded(player.Controller);
 
-            CreateWalker(new Vector2(0.9f, 0.02f)); // overlaps the player's right side
+            CreateWalker(new Vector2(0.7f, 0.02f)); // its 1.2-wide body overlaps the right edge of her hurtbox (0.19)
             yield return new WaitForFixedUpdate();
             yield return new WaitForFixedUpdate();
 

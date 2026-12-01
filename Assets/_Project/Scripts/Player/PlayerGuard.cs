@@ -5,7 +5,8 @@ using UnityEngine;
 namespace ShatteredAge.Player
 {
     /// <summary>
-    /// Block and perfect block (docs/design/combat.md). Holding Parry (<see cref="ParryHeld"/>) blocks hits from the
+    /// Block and perfect block (docs/design/combat.md; the perfect block is off unless the settings'
+    /// <see cref="PlayerGuardSettings.perfectBlock"/> is on, since 2026-12-02). Holding Parry (<see cref="ParryHeld"/>) blocks hits from the
     /// front: damage is reduced, the player is pushed back, moves at reduced speed (keeping her facing, so moving away
     /// steps back), and can't attack. Pressing Parry
     /// (<see cref="PressParry"/>) just before a front hit blocks it perfectly: no damage, the attacker's
@@ -111,7 +112,7 @@ namespace ShatteredAge.Player
 
             WeaponDefinition weapon = combat != null ? combat.Weapon : null;
             float window = settings.parryWindow + (weapon != null ? weapon.parryWindowBonus : 0f);
-            if (Time.time - lastPressTime <= window)
+            if (settings.perfectBlock && Time.time - lastPressTime <= window)
             {
                 lastPressTime = float.NegativeInfinity; // one press, one perfect block
                 BreakAttackersPosture(hit.Source);

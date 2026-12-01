@@ -15,15 +15,23 @@ namespace ShatteredAge.EditorTools
     {
         static readonly string[] BuiltIn = { "Default", "TransparentFX", "Ignore Raycast", "Water", "UI" };
 
+        // Layers this file adds to Tags and Layers if they're missing (D22: bodies apart from hurtboxes).
+        static readonly (string name, int index)[] Added = { ("PlayerBody", 15), ("EnemyBody", 16) };
+
         // Each of our layers and what it collides with. Must agree both ways (checked below).
         static readonly (string layer, string[] collidesWith)[] Rules =
         {
-            ("Ground",         BuiltIn.Concat(new[] { "Ground", "OneWayPlatform", "Player", "Enemy" }).ToArray()),
-            ("OneWayPlatform", BuiltIn.Concat(new[] { "Ground", "OneWayPlatform", "Player", "Enemy" }).ToArray()),
-            // The player passes through enemies; contact damage is a query, not a collision.
-            ("Player",         new[] { "Default", "Ground", "OneWayPlatform", "EnemyHitbox", "Hazard", "Interactable", "RoomBounds" }),
-            // Enemies pass through each other and the player.
+            ("Ground",         BuiltIn.Concat(new[] { "Ground", "OneWayPlatform", "PlayerBody", "Enemy", "EnemyBody" }).ToArray()),
+            ("OneWayPlatform", BuiltIn.Concat(new[] { "Ground", "OneWayPlatform", "PlayerBody", "Enemy", "EnemyBody" }).ToArray()),
+            // D22: the player's body (her movement capsule) collides with the world; "Player" is her hurtbox, which only
+            // queries find (damage, senses, exits, pickups), so it collides with nothing solid. The player passes
+            // through enemies; contact damage is a query, not a collision.
+            ("PlayerBody",     new[] { "Default", "Ground", "OneWayPlatform" }),
+            ("Player",         new[] { "EnemyHitbox", "Hazard", "Interactable", "RoomBounds" }),
+            // Enemies pass through each other and the player. An enemy with a separate hurtbox (the Husk) has its body
+            // on EnemyBody and its hurtbox on Enemy; the placeholders are one collider on Enemy.
             ("Enemy",          new[] { "Default", "Ground", "OneWayPlatform", "PlayerHitbox" }),
+            ("EnemyBody",      new[] { "Default", "Ground", "OneWayPlatform" }),
             ("PlayerHitbox",   new[] { "Enemy" }),
             ("EnemyHitbox",    new[] { "Player" }),
             ("Hazard",         new[] { "Player" }),
@@ -34,6 +42,7 @@ namespace ShatteredAge.EditorTools
         [MenuItem("Tools/Shattered Age/Apply Physics Layer Rules")]
         public static void Apply()
         {
+            foreach (var (name, index) in Added) EnsureLayer(name, index);
             var allowed = new Dictionary<int, HashSet<int>>();
             foreach (var (layer, others) in Rules)
                 allowed[Layer(layer)] = new HashSet<int>(others.Select(Layer));
@@ -52,6 +61,19 @@ namespace ShatteredAge.EditorTools
                 EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
             Debug.Log($"[PhysicsLayerSetup] Applied collision rules for {allowed.Count} layers.");
+        }
+
+        /// <summary>Names user layer <paramref name="index"/> if no layer has <paramref name="name"/> yet.</summary>
+        static void EnsureLayer(string name, int index)
+        {
+            if (LayerMask.NameToLayer(name) >= 0) return;
+            var tagManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            SerializedProperty slot = tagManager.FindProperty("layers").GetArrayElementAtIndex(index);
+            if (!string.IsNullOrEmpty(slot.stringValue))
+                throw new InvalidOperationException($"Layer {index} is '{slot.stringValue}', not free for '{name}'.");
+            slot.stringValue = name;
+            tagManager.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log($"[PhysicsLayerSetup] Added layer {index} '{name}'.");
         }
 
         static int Layer(string name)

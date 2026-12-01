@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ShatteredAge.Combat;
 using UnityEngine;
 
@@ -17,7 +18,7 @@ namespace ShatteredAge.Enemies
     /// </summary>
     [RequireComponent(typeof(Health), typeof(Rigidbody2D))]
     [DisallowMultipleComponent]
-    public sealed class TrainingDummy : MonoBehaviour, IParryable
+    public sealed class TrainingDummy : MonoBehaviour, IParryable, IHitboxSource
     {
         public enum Mode { Idle, Strike, Shoot, Guard }
 
@@ -218,6 +219,13 @@ namespace ShatteredAge.Enemies
                     if (timeUp) Enter(StrikePhase.Waiting, restSeconds);
                     break;
             }
+        }
+
+        /// <summary>Its strike's box while the strike is out (the hitbox overlay).</summary>
+        public void GetActiveHitboxes(List<Rect> boxes)
+        {
+            if (CurrentStrikePhase != StrikePhase.Active) return;
+            boxes.Add(Hitboxes.Around(body.position + new Vector2(strikeOffset.x * facing, strikeOffset.y), strikeSize));
         }
 
         void Strike()

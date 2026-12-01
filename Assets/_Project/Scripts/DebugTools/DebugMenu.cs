@@ -9,8 +9,9 @@ using UnityEngine.SceneManagement;
 namespace ShatteredAge.DebugTools
 {
     /// <summary>
-    /// Development-only menu drawn with IMGUI: jump to any room, refill health, toggle invincibility.
-    /// Click "Debug" at the top right. Switched off in release builds (D12).
+    /// Development-only menu drawn with IMGUI: jump to any room, refill health, toggle invincibility, show hitboxes and
+    /// enemies' senses (its <see cref="HitboxOverlay"/>, on the same object). Click "Debug" at the top right. Switched
+    /// off in release builds (D12).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DebugMenu : MonoBehaviour
@@ -21,6 +22,7 @@ namespace ShatteredAge.DebugTools
         [SerializeField] string roomsFolder = "/Scenes/Rooms/";
 
         readonly List<string> rooms = new List<string>();
+        HitboxOverlay overlay;
         bool open;
         Vector2 scroll;
 
@@ -31,6 +33,7 @@ namespace ShatteredAge.DebugTools
                 enabled = false;
                 return;
             }
+            TryGetComponent(out overlay);
             for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
             {
                 string path = SceneUtility.GetScenePathByBuildIndex(i);
@@ -50,6 +53,11 @@ namespace ShatteredAge.DebugTools
         void DrawMenu()
         {
             GUILayout.BeginVertical(GUI.skin.box);
+            if (overlay != null)
+            {
+                overlay.ShowHitboxes = GUILayout.Toggle(overlay.ShowHitboxes, " Show hitboxes");
+                overlay.ShowSenses = GUILayout.Toggle(overlay.ShowSenses, " Show enemy senses");
+            }
             if (playerHealth != null)
             {
                 if (GUILayout.Button("Refill health") && !playerHealth.IsDead) playerHealth.ResetToFull();

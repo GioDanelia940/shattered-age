@@ -4,6 +4,21 @@ Specs for the combat moves chosen for the testing ground: parry, charged attack 
 
 Already built: a directional melee attack (forward; up; down in the air) dealing 1 damage, 0.3 s in total. Since 2026-11-27 the attack and the charged attack depend on the equipped weapon (`weapons.md`); the numbers here are the sword and shield's.
 
+## Where things are hit, and where attacks hit (the user, 2026-12-02)
+
+The rule: no hit where nothing is drawn. "Getting hit [by] something not touching you or hitting something despite not touching is bad."
+
+- **Ren's hurtbox** is her body from her chest to her back and her feet to her head (0.38 by 1.85 units), not her cape or the air in front of her. Her movement capsule, which meets walls and floors, is unchanged (D22).
+- **The Husk's hurtbox** is his torso, legs and head (0.46 by 1.95), not the rags trailing behind him. Touching that box is what his contact damage needs.
+- **Attacks hit only where their frame draws them** (D23): the boxes cut from the frame on screen, a blade and its slash for Ren, an arm thrown forward for the Husk. A frame that draws none of the attack hits nothing. The combo's first hit and the single air swing start their hits on their slash frames, so the sword drawn behind her before the slash doesn't hit.
+- **Her hurtbox takes a shape per animation** (D24; the user, 2026-12-02: crouching still had her full height, and her
+  capsule trailed behind her run): one capsule per clip where her body is in it, the same for every frame of the clip so
+  it never flickers: lower when she crouches or slides (so a high swing passes over her), forward as she leans into a
+  run or a dash, up off the ground while her legs are tucked in a jump. The Husk's too: forward as he walks hunched and
+  lunges, back as he flinches. Per-frame hurtboxes were tried and dropped (the user: she'd be hit during attacks by a
+  body that changes every frame); fixed player hurtboxes, changing only with the state, are what action games use.
+- See them in the game: the debug menu's "Show hitboxes".
+
 ## The 2026-11-29 changes (the user's)
 
 - **Rooted while swinging.** On the ground she can't walk or turn during a hit's wind-up, hit and recovery; the only movement is each hit's own step. In the air she keeps her momentum. The twin daggers keep their trait, attacking at full speed.
@@ -23,6 +38,11 @@ Already built: a directional melee attack (forward; up; down in the air) dealing
 Starting values: enemy posture 2 (Crawler, Shooter, Flyer), 3 (Charger), 6 (Armoured); a perfect block deals 3 posture, a normal hit 1, the finisher, charged hits and the slam 2 to 3. Her guard meter holds 5.
 
 ## Parry: deflect an attack at the last moment
+
+**Off since 2026-12-02** (the user: "we need to think about parry and if we even need it"; docs/todo.md): the perfect
+block is switched off (`PlayerGuardSettings.perfectBlock`); holding Parry still blocks, and a well-timed press is an
+ordinary block. The idea on the table: an unlockable perfect guard followed by an attack. The parry clip draws another
+character and needs redrawing if it comes back. What follows is the parry as it was built.
 
 *Built 2026-11-26* (`PlayerGuard`, tuned in `Settings/Player/PlayerGuardSettings.asset`). Parry is on L, or the left trigger on a gamepad. Notes:
 - **Her guard is drawn** (the user's pick, 2026-11-30): a high cross-armed guard, her forearms crossed above her forehead (right hand by the crossguard, left on the pommel) and the sword across above her head, nearly level, pointing at the enemy. Not a guard with the blade held out and down toward the enemy, which reads as a plunge attack. Holding Parry draws the sword and raises it (about 0.23 s; the block itself starts at once), then holds it, breathing. A hit on her guard plays the block (she gives under it and braces), a perfect block a sharp deflecting cut forward with a slash, and a broken guard throws her arms open, staggering back with the sword flung up. Clips `sword_guard_raise`, `sword_guard`, `sword_block`, `sword_parry`, `sword_guard_break` in `tools/art/hero.json`. Moving while blocking walks her in guard (2026-12-01): careful steps with the guard held. She keeps facing the way she raised it, so moving away steps her back instead of turning her (`keepFacingWhileBlocking` in the guard settings, on by default; Claude's call, for the user to confirm). The steps play at 34 fps so her feet stay planted at the blocking speed, half her run (3.6 units/s); a slower guard speed would make them calmer.

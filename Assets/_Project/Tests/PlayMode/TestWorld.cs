@@ -46,6 +46,8 @@ namespace ShatteredAge.Tests
     {
         public readonly int GroundLayer;
         public readonly int PlayerLayer;
+        /// <summary>The player's movement capsule's layer (D22); <see cref="PlayerLayer"/> is her hurtbox's.</summary>
+        public readonly int PlayerBodyLayer;
         public readonly int EnemyLayer;
         public readonly int InteractableLayer;
         public readonly int HazardLayer;
@@ -77,6 +79,7 @@ namespace ShatteredAge.Tests
         {
             GroundLayer = LayerMask.NameToLayer("Ground");
             PlayerLayer = LayerMask.NameToLayer("Player");
+            PlayerBodyLayer = LayerMask.NameToLayer("PlayerBody");
             EnemyLayer = LayerMask.NameToLayer("Enemy");
             InteractableLayer = LayerMask.NameToLayer("Interactable");
             HazardLayer = LayerMask.NameToLayer("Hazard");
@@ -97,6 +100,7 @@ namespace ShatteredAge.Tests
             Slam = Track(ScriptableObject.CreateInstance<PlayerDownSlamSettings>());
             Slam.targetLayers = (1 << EnemyLayer) | (1 << GroundLayer);
             Guard = Track(ScriptableObject.CreateInstance<PlayerGuardSettings>());
+            Guard.perfectBlock = true; // off in the game for now (docs/todo.md); the parry tests keep it covered
             Ranged = Track(ScriptableObject.CreateInstance<PlayerRangedSettings>());
             Ranged.targetLayers = 1 << EnemyLayer;
             Ranged.blockingLayers = 1 << GroundLayer;
@@ -154,16 +158,22 @@ namespace ShatteredAge.Tests
         /// </summary>
         public TestPlayer CreatePlayer(Vector2 feet, EventChannel rested = null)
         {
-            var go = Track(new GameObject("TestPlayer") { layer = PlayerLayer });
+            var go = Track(new GameObject("TestPlayer") { layer = PlayerBodyLayer });
             go.SetActive(false); // so Awake runs after everything is assigned
             go.transform.position = feet;
             var collider = go.AddComponent<CapsuleCollider2D>();
             collider.size = new Vector2(0.8f, 1.9f);
             collider.offset = new Vector2(0f, 0.95f);
+            // her hurtbox (D22), as the Player prefab's: what the Player layer's queries find
+            var hurtbox = new GameObject("Hurtbox") { layer = PlayerLayer }.AddComponent<CapsuleCollider2D>();
+            hurtbox.transform.SetParent(go.transform, false);
+            hurtbox.size = new Vector2(0.38f, 1.85f);
+            hurtbox.offset = new Vector2(0f, 0.925f);
             var health = go.AddComponent<Health>();
             health.Configure(5, 1f);
             var controller = go.AddComponent<PlayerController2D>();
             controller.Settings = Movement;
+            go.AddComponent<PlayerHurtbox>().Configure(hurtbox);
             var combat = go.AddComponent<PlayerCombat>();
             combat.Weapon = Attack;
             var damageResponse = go.AddComponent<PlayerDamageResponse>();
@@ -368,6 +378,9 @@ namespace ShatteredAge.Tests
             var effector = go.AddComponent<PlatformEffector2D>();
             effector.useOneWay = true;
             effector.surfaceArc = 160f;
+            // The layer matrix decides who it holds up (D22): its own mask, if used, would hold up her hurtbox too, and that
+            // would keep her on it after her body drops through.
+            effector.useColliderMask = false;
             effector.useSideFriction = false;
             effector.useSideBounce = false;
             return go;

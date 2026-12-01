@@ -129,6 +129,23 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
+        public IEnumerator WithPerfectBlocksOff_ATimelyPress_IsJustABlock()
+        {
+            world.Guard.perfectBlock = false; // as in the game for now (docs/todo.md)
+            yield return PlayerFacingRight();
+            var walker = world.CreateWalker(new Vector2(1.5f, 0.02f));
+            yield return WaitSeconds(0.05f);
+
+            player.Guard.ParryHeld = true;
+            player.Guard.PressParry();
+            yield return WaitSeconds(world.Guard.parryWindow * 0.5f);
+            HitOutcome outcome = player.Health.TakeHit(HitFrom(1.5f, source: walker.gameObject));
+
+            Assert.That(outcome, Is.EqualTo(HitOutcome.Blocked), "no parry: the guard blocks it");
+            Assert.That(walker.IsStunned, Is.False, "the attacker isn't staggered");
+        }
+
+        [UnityTest]
         public IEnumerator APressTooEarly_IsJustABlock()
         {
             yield return PlayerFacingRight();

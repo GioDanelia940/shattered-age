@@ -16,9 +16,10 @@ namespace ShatteredAge.Player
         /// Version 6 (2026-11-30): the new combo (chop, rising slash, spin). Version 7 (2026-11-30): the ground moves
         /// (up and crouch attacks with their own numbers). Version 8 (2026-11-30): combo hits 1 and 2 20% faster.
         /// Version 9 (2026-11-30): the finisher steps further in and reaches further. Version 10 (2026-11-30): the crouch
-        /// attack 20% faster.
+        /// attack 20% faster. Version 20 (2026-12-02): hits cut from the frames (D23), so the combo's first hit and the
+        /// single air swing start their hits on their slash frames, not while the sword is still drawn behind her.
         /// </summary>
-        public const int CurrentVersion = 19;
+        public const int CurrentVersion = 20;
 
         /// <summary>A new weapon definition with <paramref name="id"/>'s starting numbers (the caller owns it).</summary>
         public static WeaponDefinition Create(WeaponId id, LayerMask targets, LayerMask bounceOff)
@@ -77,7 +78,9 @@ namespace ShatteredAge.Player
                     break;
 
                 default: // the sword: the base attack. Forward here is the single swing in the air; on the ground it's the combo.
-                    Attack(weapon, damage: 1, startup: 0.05f, active: 0.1f, recovery: 0.17f,
+                    // the single air swing's hit starts with its slash (sword_forward's third frame, 0.1 s): before
+                    // that, its sword is drawn pointing back
+                    Attack(weapon, damage: 1, startup: 0.1f, active: 0.1f, recovery: 0.12f,
                         forward: SwordAirForward,
                         up: (new Vector2(0.4f, 2.2f), new Vector2(2.4f, 2f)),
                         down: (new Vector2(0f, -0.55f), new Vector2(1.6f, 1.4f)));
@@ -155,9 +158,9 @@ namespace ShatteredAge.Player
         public static ComboHit[] SwordCombo() => new[]
         {
             // hits 1 and 2 were 0.80 s each; the user made them 20% faster (2026-11-30), so 0.64 s. Hit areas: what each
-            // clip draws during the hit (2026-12-01). Hit 1's hit starts with its slash (0.24 s), not while the sword is
-            // still raised behind her; the slash reaches 1.6 in front.
-            new ComboHit { name = "lunging chop", damage = 1, posture = 1f, startup = 0.24f, active = 0.13f, recovery = 0.27f,
+            // clip draws during the hit (2026-12-01). Hit 1's hit starts with its slash (tick 10 at 37.5 fps, 0.267 s),
+            // not while the sword is still raised behind her (tick 9); the slash reaches 1.6 in front.
+            new ComboHit { name = "lunging chop", damage = 1, posture = 1f, startup = 0.2667f, active = 0.1033f, recovery = 0.27f,
                 offset = new Vector2(0.95f, 1.25f), size = new Vector2(1.3f, 2.5f), step = 0.9f },
             new ComboHit { name = "rising slash", damage = 1, posture = 1f, startup = 0.128f, active = 0.16f, recovery = 0.352f,
                 offset = new Vector2(0.8f, 1.3f), size = new Vector2(1.6f, 2.6f), step = 0.7f },
@@ -244,6 +247,14 @@ namespace ShatteredAge.Player
                 weapon.forwardSize = SwordAirForward.size;
                 weapon.heavyReachMultiplier = SwordHeavyReach;
                 weapon.heavyHeightMultiplier = SwordHeavyHeight;
+            }
+            if (weapon.presetVersion < 20 && weapon.id == WeaponId.Sword)
+            {
+                // v20: the combo's first hit and the single air swing start their hits on their slash frames (D23)
+                weapon.combo = SwordCombo();
+                weapon.startup = 0.1f;
+                weapon.active = 0.1f;
+                weapon.recovery = 0.12f;
             }
             weapon.presetVersion = CurrentVersion;
             return true;

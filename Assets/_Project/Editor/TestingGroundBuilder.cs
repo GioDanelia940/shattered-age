@@ -54,6 +54,10 @@ namespace ShatteredAge.EditorTools
         const string HuskManifestPath = HuskArtFolder + "/Husk.clips.json";
         const string HuskIdleFramePath = HuskArtFolder + "/HandDrawn/Cream/idle/idle_00.png";
         const string HuskControllerPath = HuskArtFolder + "/Animations/Husk.controller";
+        const string HuskHitShapesPath = HuskArtFolder + "/Husk.hitshapes.json";
+        const string HeroHitShapesPath = CharactersFolder + "/Hero/Hero.hitshapes.json";
+        const string HeroHurtboxesPath = CharactersFolder + "/Hero/Hero.hurtboxes.json";
+        const string HuskHurtboxesPath = HuskArtFolder + "/Husk.hurtboxes.json";
         const string HuskShardSheetPath = HuskArtFolder + "/HandDrawn/Cream/shards/shards.png";
         const string HuskShardMaterialPath = HuskArtFolder + "/HandDrawn/Cream/shards/HuskShards.mat";
         const string DialoguePath = Root + "/Settings/Events/Dialogue.asset";
@@ -152,6 +156,9 @@ namespace ShatteredAge.EditorTools
             RemovePlayerSprint();
             AddMissingPlayerLook();
             AddMissingPlayerNoise();
+            AddMissingPlayerHurtbox();
+            SetPlayerHitShapes();
+            SetPlayerClipHurtbox();
             AddMissingPlayerSlide(EnsureSlideSettings());
             AddMissingPlayerRanged(EnsureRangedSettings(), EnsurePlayerShotPrefab(shared.Square));
             EnsureAsset<EventChannel>(RestMenuRequestedPath);
@@ -828,6 +835,11 @@ namespace ShatteredAge.EditorTools
             menuSo.FindProperty("transitions").objectReferenceValue = channel;
             menuSo.FindProperty("playerHealth").objectReferenceValue = health;
             menuSo.ApplyModifiedPropertiesWithoutUndo();
+            // Hitboxes over the game view, switched on in the menu (the user, 2026-12-02)
+            menu.gameObject.AddComponent<HitboxOverlay>().Configure(
+                LayerMask.GetMask("Player", "PlayerHitbox", "Enemy", "EnemyHitbox", "Hazard"),
+                LayerMask.GetMask("Player", "PlayerHitbox"),
+                LayerMask.GetMask("EnemyHitbox", "Hazard"));
 
             EditorSceneManager.SaveScene(scene);
         }
@@ -1084,6 +1096,61 @@ namespace ShatteredAge.EditorTools
                 if (!root.TryGetComponent(out PlayerSlide slide)) slide = root.AddComponent<PlayerSlide>();
                 if (slide.Settings == null) slide.Settings = settings;
                 PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>Points her attacks at the hit areas cut from her clips (D23; tools/art/hit_shapes.py tools/art/hero.json).</summary>
+        static void SetPlayerHitShapes()
+        {
+            var shapes = AssetDatabase.LoadAssetAtPath<TextAsset>(HeroHitShapesPath);
+            if (shapes == null) Debug.LogWarning("No " + HeroHitShapesPath + ": her attacks use their boxes. Run tools/art/hit_shapes.py tools/art/hero.json");
+            GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
+            try
+            {
+                if (!root.TryGetComponent(out PlayerCombat combat) || combat.HitShapes == shapes) return;
+                combat.HitShapes = shapes;
+                PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>
+        /// Her hurtbox takes a shape per animation (D24; tools/art/hurtboxes.py tools/art/hero.json): lower when she
+        /// crouches, forward when she runs. The clip comes from her sprite (Visual/Sprite).
+        /// </summary>
+        static void SetPlayerClipHurtbox()
+        {
+            var shapes = AssetDatabase.LoadAssetAtPath<TextAsset>(HeroHurtboxesPath);
+            if (shapes == null) Debug.LogWarning("No " + HeroHurtboxesPath + ": her hurtbox keeps one shape. Run tools/art/hurtboxes.py tools/art/hero.json");
+            GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
+            try
+            {
+                Transform sprite = root.transform.Find("Visual/Sprite");
+                if (sprite == null || !root.TryGetComponent(out PlayerHurtbox hurtbox)) return;
+                if (!root.TryGetComponent(out ClipHurtbox clips)) clips = root.AddComponent<ClipHurtbox>();
+                clips.Configure(shapes, sprite.GetComponent<SpriteRenderer>(), hurtbox.Collider);
+                PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>Gives the Player prefab her narrow hurtbox, her movement capsule on PlayerBody (D22), if missing.</summary>
+        static void AddMissingPlayerHurtbox()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
+            try
+            {
+                if (SandboxBuilder.AddPlayerHurtbox(root)) PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
             }
             finally
             {
@@ -1629,11 +1696,12 @@ namespace ShatteredAge.EditorTools
         static void EnsureHuskPrefab(Sprite square)
         {
             var existing = AssetDatabase.LoadAssetAtPath<GameObject>(HuskPrefabPath);
-            // ShardBurst is his newest part (not Senses: MeleeAttacker requires that, so Unity adds it to an old prefab)
-            if (existing != null && existing.GetComponent<ShardBurst>() != null) return;
-            if (existing != null) AssetDatabase.DeleteAsset(HuskPrefabPath); // from before his shards and senses: build him again
+            // His hurtbox is his newest part (not Senses: MeleeAttacker requires that, so Unity adds it to an old prefab)
+            if (existing != null && existing.GetComponent<ClipHurtbox>() != null) return;
+            if (existing != null) AssetDatabase.DeleteAsset(HuskPrefabPath); // from before his shaped hurtbox: build him again
 
-            var root = new GameObject("Husk") { layer = LayerMask.NameToLayer("Enemy") };
+            // D22: his body (walls, floors) on EnemyBody; his hurtbox, below, on Enemy, which is what Ren's attacks find
+            var root = new GameObject("Husk") { layer = LayerMask.NameToLayer("EnemyBody") };
             var body = root.AddComponent<Rigidbody2D>();
             body.gravityScale = 4f;
             body.freezeRotation = true;
@@ -1669,6 +1737,17 @@ namespace ShatteredAge.EditorTools
                 sprite.transform.localPosition = new Vector3(0f, 0.95f, 0f);
                 sprite.transform.localScale = new Vector3(0.8f, 1.9f, 1f);
             }
+
+            // His hurtbox (the user, 2026-12-02: no hit where nothing is drawn): his torso, legs and head, not the rags
+            // trailing behind him; measured on his idle and walk frames at 105.2 px per unit (about 0.2 behind his
+            // feet to 0.27 in front, hunched forward as he walks). Under the visual, so it turns with him.
+            var hurtboxObject = new GameObject("Hurtbox") { layer = LayerMask.NameToLayer("Enemy") };
+            hurtboxObject.transform.SetParent(visual, false);
+            var hurtbox = hurtboxObject.AddComponent<BoxCollider2D>();
+            hurtbox.size = new Vector2(0.46f, 1.95f);
+            hurtbox.offset = new Vector2(0.04f, 0.975f);
+            // a trigger: its shape moves with his animation (D24) and his layer meets the ground; it mustn't push on walls
+            hurtbox.isTrigger = true;
 
             var walker = root.AddComponent<PatrolWalker>();
             walker.GroundLayers = LayerMask.GetMask("Ground", "OneWayPlatform");
@@ -1721,6 +1800,8 @@ namespace ShatteredAge.EditorTools
                     damage = 1, hitOffset = new Vector2(0.9f, 1.2f), hitSize = new Vector2(1.4f, 1f),
                 });
             attacker.SetRestSeconds(0.6f, 1.4f);
+            // his attacks hit with the areas cut from their frames (D23; tools/art/hit_shapes.py tools/art/husk.json)
+            attacker.HitShapes = AssetDatabase.LoadAssetAtPath<TextAsset>(HuskHitShapesPath);
             attacker.AimlessChancePerSecond = 0.08f; // a swing at nothing every 12 s or so
             var attackerSo = new SerializedObject(attacker);
             // He stands 1.2 units from her centre (her near edge 0.8 away): in reach of both close attacks, so standing
@@ -1732,8 +1813,11 @@ namespace ShatteredAge.EditorTools
             var contact = root.AddComponent<ContactDamage>();
             contact.TargetLayers = LayerMask.GetMask("Player");
             var contactSo = new SerializedObject(contact);
-            contactSo.FindProperty("area").objectReferenceValue = box;
+            contactSo.FindProperty("area").objectReferenceValue = hurtbox; // touching him, not the air round him, hurts
             contactSo.ApplyModifiedPropertiesWithoutUndo();
+            // D24: a shape per animation (tools/art/hurtboxes.py tools/art/husk.json): forward as he lunges, back as he flinches
+            if (animator != null)
+                root.AddComponent<ClipHurtbox>().Configure(AssetDatabase.LoadAssetAtPath<TextAsset>(HuskHurtboxesPath), sprite, hurtbox);
 
             root.AddComponent<HitFlash>();
             // Porcelain: hits jolt his sprite and break shards off him; he shatters when he dies (the user, 2026-12-02).
@@ -2235,6 +2319,9 @@ namespace ShatteredAge.EditorTools
                 var effector = go.AddComponent<PlatformEffector2D>();
                 effector.useOneWay = true;
                 effector.surfaceArc = 160f;
+                // The layer matrix decides who it holds up (D22): its own mask, if used, would hold up her hurtbox too, and that
+                // would keep her on it after her body drops through.
+                effector.useColliderMask = false;
                 effector.useSideFriction = false;
                 effector.useSideBounce = false;
                 if (art != null) TiledArt(name + "_Art", go.transform, art, xMin, xMax, top - SpriteHeight(art, 0.5f), top, "Midground", 2);

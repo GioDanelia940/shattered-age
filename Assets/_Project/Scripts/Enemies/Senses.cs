@@ -145,7 +145,21 @@ namespace ShatteredAge.Enemies
             }
         }
 
-        Vector2 Middle => body.position + middle;
+        /// <summary>Where it hears and feels from, world space.</summary>
+        public Vector2 Middle => body.position + middle;
+        public float HearingRange => hearingRange;
+        public float TouchRadius => touchRadius;
+
+        /// <summary>Its sight box now, world space (it turns with it).</summary>
+        public Rect SightBox
+        {
+            get
+            {
+                Vector2 feet = body.position;
+                float left = walker.Direction > 0 ? feet.x - sightBehind : feet.x - sightRange;
+                return new Rect(left, feet.y, sightRange + sightBehind, sightHeight);
+            }
+        }
 
         ContactFilter2D Filter()
         {

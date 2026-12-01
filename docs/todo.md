@@ -31,6 +31,17 @@ open, it says so. Move an item to its design doc when it's built.
    carries about 8.8.
 5. **Sprint is off** (the user, 2026-12-02: "we might archive that feature"). **Open: archive it or bring it back.**
 
+6. **Parry: do we need it?** (the user, 2026-12-02: "we need to think about parry and if we even need it ... remove it
+   for now, we might have unlockable skill with perfect guard + attack"). **Off for now**: the perfect block
+   (`PlayerGuardSettings.perfectBlock`, off; the tests keep it on, so the mechanic stays covered). Holding Parry (L)
+   still blocks; a well-timed press is an ordinary block, and a blocked shot breaks instead of flying back. The code
+   stays (`PlayerGuard`, the attackers' `IParryable`, the sword's wider window), ready for whatever comes back.
+   - **Idea: an unlockable skill**, a perfect guard followed by an attack: a counter. **Open: the user's call** (what
+     unlocks it, what the counter does, whether the plain perfect block comes back with it).
+   - **The parry clip is wrong** (`sword_parry`): it draws another character, short hair and a different face. Redraw
+     it, from her approved drawing, if parry or the counter comes back.
+   - Item 3 (the air parry) waits on this.
+
 ## Balance later
 
 - **The down slash is overpowered** (the user, 2026-12-02: "beyond overpowered", it feels broken so far; keep it for

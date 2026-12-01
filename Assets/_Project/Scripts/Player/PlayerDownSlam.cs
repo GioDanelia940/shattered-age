@@ -14,7 +14,7 @@ namespace ShatteredAge.Player
     /// </summary>
     [RequireComponent(typeof(PlayerController2D), typeof(PlayerAbilities))]
     [DisallowMultipleComponent]
-    public sealed class PlayerDownSlam : MonoBehaviour
+    public sealed class PlayerDownSlam : MonoBehaviour, IHitboxSource
     {
         [SerializeField] PlayerDownSlamSettings settings;
 
@@ -36,6 +36,9 @@ namespace ShatteredAge.Player
         Health health;
         PlayerCombat combat;
         readonly List<Collider2D> overlaps = new List<Collider2D>(8);
+        Rect lastImpact;
+        float lastImpactTime = float.NegativeInfinity;
+        const float ImpactShownSeconds = 0.2f; // the impact is one physics step: the overlay shows it a moment longer
         readonly HashSet<Health> hit = new HashSet<Health>();
         bool pressed;
         float bufferTimer;
@@ -135,9 +138,11 @@ namespace ShatteredAge.Player
             Vector2 feet = controller.transform.position;
             Vector2 size = settings.impactSize;
             Vector2 centre = feet + new Vector2(0f, size.y * 0.5f - 0.5f);
-            var filter = new ContactFilter2D { useTriggers = false };
+            var filter = new ContactFilter2D { useTriggers = true }; // an enemy's hurtbox may be a trigger (the Husk's, D24)
             filter.SetLayerMask(settings.targetLayers);
             int count = Physics2D.OverlapBox(centre, size, 0f, filter, overlaps);
+            lastImpact = Hitboxes.Around(centre, size);
+            lastImpactTime = Time.time;
 
             hit.Clear();
             for (int i = 0; i < count; i++)
@@ -149,6 +154,12 @@ namespace ShatteredAge.Player
                     posture.Add(settings.posture, gameObject);
             }
             return hit.Count;
+        }
+
+        /// <summary>Its impact's box, for a moment after it lands (the hitbox overlay).</summary>
+        public void GetActiveHitboxes(List<Rect> boxes)
+        {
+            if (Time.time - lastImpactTime <= ImpactShownSeconds) boxes.Add(lastImpact);
         }
 
         void Cancel()

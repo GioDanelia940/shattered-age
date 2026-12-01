@@ -7,6 +7,9 @@ namespace ShatteredAge.Player
     public sealed class PlayerGuardSettings : ScriptableObject
     {
         [Header("Perfect block (press Parry just before a hit)")]
+        [Tooltip("Perfect blocks (parries) at all. Off since 2026-12-02: the user is rethinking parry, maybe as an unlockable " +
+                 "perfect guard and attack (docs/todo.md). Off, a well-timed press is an ordinary block.")]
+        public bool perfectBlock;
         [Tooltip("A Parry press this many seconds or less before a hit blocks it perfectly.")]
         [Min(0f)] public float parryWindow = 0.15f;
         [Tooltip("Posture a perfect block deals to the attacker (Posture). Small enemies break in one.")]
