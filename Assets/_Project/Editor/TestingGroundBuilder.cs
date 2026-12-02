@@ -680,10 +680,11 @@ namespace ShatteredAge.EditorTools
         /// The hub city's Western Entrance (HUB_W01), from the user's blueprint (2026-12-02, docs/design/hub.md) at the
         /// game's scale (the blueprint's tile is half a unit), drawn by PixelLab in the style of its conversion of the
         /// blueprint (tools/art/w01_scenery.json). The colliders follow the art, measured in its pixels (48 per unit, pivots
-        /// at the bottom centre of each crop): from the left, the city gate on a terrace two thirds of a unit up; steps down
-        /// to the market floor; the market; jump-through stairs (40 degrees) up to a jump-through landing at 3.54 and a
-        /// solid flight on to the upper floor at 7.21 (to the Residences), while the floor carries on under them (to the
-        /// Central Plaza). Exits aren't wired yet: the walls are closed.
+        /// at the bottom centre of each crop): one level bridge from wall to wall (the blueprint's raised terrace is dropped:
+        /// two heights of the walkway made its arches jump); from the left, the city gate; the market; jump-through stairs
+        /// (40 degrees) up to a jump-through landing at 3.54 and a solid flight on to the upper floor at 7.19, the deck of a
+        /// viaduct (to the Residences), while the floor carries on under them (to the Central Plaza). Exits aren't wired
+        /// yet: the walls are closed.
         /// </summary>
         static void BuildWesternEntrance(RoomBuild r)
         {
@@ -696,34 +697,26 @@ namespace ShatteredAge.EditorTools
             r.Parallax("MidRuins", art + "MidRuins.png", 2f, new Vector2(0.82f, 0.6f), 5.5f, -90);
 
             // Heights and places, from the art (see tools/art/w01_scenery.json for each crop).
-            const float terrace = 32f / 48f;           // the steps drop 32 px
-            const float stepsTop = 25f;                // where the terrace ends and the steps go down
-            const float stepsFoot = stepsTop + 34f / 48f;
             const float stairsFoot = 41f;              // the lower flight's treads start here, 0.125 under the floor
             const float run = 210f / 48f, rise = 176f / 48f; // treads from (52, 256) to (262, 80)
             float stairsTopX = stairsFoot + run;
             float landing = rise - 0.125f;             // 3.54
             float landingEnd = stairsTopX + 248f / 48f; // the slab runs from x 50 to 298 of the landing's art
             float upperX = landingEnd + run;
-            float upper = landing + rise;              // 7.21
+            const float upper = 345f / 48f;            // 7.19: the viaduct's deck (row 40) over its piers' feet (row 385)
 
-            // The walkway: the terrace, then the floor on past the stairs to the right wall; the upper floor over it.
-            r.WalkwayArt("Walkway_Terrace", art + "Walkway.png", 0f, stepsTop + 0.5f, terrace);
-            r.WalkwayArt("Walkway_Floor", art + "Walkway.png", stepsTop + 0.5f, r.Width, 0f);
-            r.WalkwayArt("Walkway_Upper", art + "Walkway.png", upperX, r.Width, upper, earth: false);
-            r.Solid(null, "Terrace", 1f, stepsTop, 0f, terrace);
-            r.Slope("Steps_DownToMarket", stepsTop, terrace, stepsFoot, 0f, Color.clear, art: false); // the only way down: solid
-            r.Prop("Steps", art + "Steps.png", stepsTop + 6f / 48f, terrace - 59f / 48f, "Midground", PlayPlaneOrder + 1);
+            // One level bridge from wall to wall: the walkway's coping is the floor.
+            r.WalkwayArt("Walkway", art + "Walkway.png", 0f, r.Width, 0f);
 
-            // The gate and the terrace.
-            r.Spawn("from-outside", 3f, terrace, isDefault: true);
-            r.Prop("Gate", art + "Gate.png", 10.5f + 10f / 48f, terrace, "Midground", -6);
-            r.Prop("Balustrade_1", art + "Balustrade.png", 16.6f, terrace, "Midground", -4);
-            r.Prop("Balustrade_2", art + "Balustrade.png", 21.4f, terrace, "Midground", -4);
-            r.Prop("Crates_Terrace", art + "Crates2.png", 19f, terrace, "Midground", -3);
-            r.Prop("Lantern_Terrace", art + "Lantern.png", 24.3f, terrace, "Midground", -2);
-            r.NpcMarker("Npc_Terrace", 22.8f, terrace);
-            r.Prop("Bush_Gate", art + "Bush.png", 5.5f, terrace - 0.45f, "Foreground", 0);
+            // The gate.
+            r.Spawn("from-outside", 3f, isDefault: true);
+            r.Prop("Gate", art + "Gate.png", 10.5f + 10f / 48f, 0f, "Midground", -6);
+            r.Prop("Balustrade_1", art + "Balustrade.png", 16.6f, 0f, "Midground", -4);
+            r.Prop("Balustrade_2", art + "Balustrade.png", 21.4f, 0f, "Midground", -4);
+            r.Prop("Crates_Terrace", art + "Crates2.png", 19f, 0f, "Midground", -3);
+            r.Prop("Lantern_Terrace", art + "Lantern.png", 24.3f, 0f, "Midground", -2);
+            r.NpcMarker("Npc_Terrace", 22.8f, 0f);
+            r.Prop("Bush_Gate", art + "Bush.png", 5.5f, -0.45f, "Foreground", 0);
 
             // The market, under the tree.
             r.Prop("Tree", art + "Tree.png", 29f, 0f, "Midground", -8, scale: 2f);
@@ -731,7 +724,7 @@ namespace ShatteredAge.EditorTools
             r.Prop("Market", art + "Market.png", 36.5f, 0f, "Midground", -3);
             r.NpcMarker("Npc_Merchant", 38f, 0f);
 
-            // Up to the Residences; the floor carries on under the stairs to the Central Plaza.
+            // Up to the Residences; the floor carries on under the stairs and the viaduct to the Central Plaza.
             r.Prop("Arcade", art + "Arcade.png", 47.5f, 0f, "Midground", -9, scale: 1.4f);
             r.JumpThroughStairs("Stairs_Lower", stairsFoot + 0.125f * run / rise, 0f, stairsTopX, landing, Color.clear, art: false);
             r.Prop("Stairs", art + "Stairs.png", stairsFoot + 118.5f / 48f, -0.125f - 44f / 48f, "Midground", PlayPlaneOrder + 1);
@@ -739,10 +732,12 @@ namespace ShatteredAge.EditorTools
             r.Prop("Landing", art + "Landing.png", stairsTopX + 130f / 48f, landing - 174f / 48f, "Midground", PlayPlaneOrder);
             r.Slope("Stairs_Upper", landingEnd, landing, upperX, upper, Color.clear, art: false); // from the landing it's the only way on
             r.Prop("StairsUpper", art + "StairsUpper.png", landingEnd + 118.5f / 48f, landing - 44f / 48f, "Midground", PlayPlaneOrder + 1);
+            // The viaduct: its deck's left end (x 33 of its art) a little under the stairs' top, its piers on the floor.
+            float deckLeft = upperX - 0.1f;
+            r.Prop("Viaduct", art + "Viaduct.png", deckLeft + (198f - 6f) / 48f, 0f, "Midground", PlayPlaneOrder);
             r.Solid(null, "Upper_Floor", upperX, r.Width - 1f, upper - 0.5f, upper);
-            r.Prop("Banner_Upper", art + "Banner.png", 58.8f, upper - 0.3f - 199f / 48f, "Midground", -2);
-            r.Prop("Lantern_Upper", art + "Lantern.png", 57.2f, upper, "Midground", -2);
-            r.Prop("Lantern_Floor", art + "Lantern.png", 61.8f, 0f, "Midground", -2);
+            r.Prop("Banner_Viaduct", art + "Banner.png", deckLeft + (150f - 33f) / 48f, upper - 70f / 48f - 199f / 48f, "Midground", PlayPlaneOrder - 1);
+            r.Prop("Lantern_Upper", art + "Lantern.png", deckLeft + 4.4f, upper, "Midground", PlayPlaneOrder + 1); // on the deck, before its balustrade
             r.Prop("Crates_Floor", art + "Crates.png", 52.3f, 0f, "Midground", -3);
             r.Prop("Bush_Stairs", art + "Bush2.png", 47f, -0.5f, "Foreground", 0);
         }

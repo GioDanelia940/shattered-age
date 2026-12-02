@@ -10,65 +10,175 @@
     {
       "name": "Middle distance: ruined aqueducts and towers on cliffs, crimson trees (Pro 792x336, transparent sky; a parallax layer at twice its size)",
       "job": "16b1705e-adf8-466b-b8dd-727b4a663f89",
-      "crop": [0, 63, 792, 336],
-      "fade": {"to": [150, 146, 196], "amount": 0.35},
+      "crop": [
+        0,
+        63,
+        792,
+        336
+      ],
+      "fade": {
+        "to": [
+          150,
+          146,
+          196
+        ],
+        "amount": 0.35
+      },
       "out": "MidRuins.png"
     },
     {
-      "name": "Bridge walkway in side view (Pro 396x168): the coping's straight top edge is the floor, arches below; cut where its edge columns match (125 and 379), so it repeats without a seam",
-      "job": "e2be19aa-7d21-497c-8630-8258047d90b3",
-      "crop": [125, 84, 379, 168],
+      "name": "Bridge walkway in side view (Pro 396x168, seed 27): one straight coping course along the top (its lit edge on row 86 in all but a few columns), arches below; cut at columns 48 and 307, where the coping and the stones below match, so it repeats without a seam",
+      "job": "02af072d-39d5-42d1-bf3b-f78091f25f8c",
+      "crop": [
+        48,
+        86,
+        307,
+        168
+      ],
       "out": "Walkway.png"
     },
     {
       "name": "City gate (Pro 341x341): the paving under it cropped off (it stands on the walkway), a stray piece of a far arch inside the opening erased",
       "job": "2bb6ad55-53cc-4c2c-8b8f-53ee5e3512fe",
-      "crop": [20, 0, 330, 288],
-      "erase": [[113, 118, 179, 192]],
+      "crop": [
+        20,
+        0,
+        330,
+        288
+      ],
+      "erase": [
+        [
+          113,
+          118,
+          179,
+          192
+        ]
+      ],
       "out": "Gate.png"
     },
     {
       "name": "Stairs, lower flight (Pro 341x341): treads from (52, 256) to (262, 80), 40 degrees, 3.67 units up",
       "job": "e4c17217-807a-4766-98b2-4cbfeab7adf5",
-      "crop": [0, 0, 341, 300],
+      "crop": [
+        0,
+        0,
+        341,
+        300
+      ],
       "out": "Stairs.png"
     },
     {
       "name": "Stairs, upper flight: the same drawing cut down to a stringer under the treads, so it flies from the landing instead of standing on a pier in mid-air",
       "job": "e4c17217-807a-4766-98b2-4cbfeab7adf5",
-      "crop": [0, 0, 341, 300],
-      "erase_polygons": [[[40, 300], [268, 109], [341, 109], [341, 300]]],
+      "crop": [
+        0,
+        0,
+        341,
+        300
+      ],
+      "erase_polygons": [
+        [
+          [
+            40,
+            300
+          ],
+          [
+            268,
+            109
+          ],
+          [
+            341,
+            109
+          ],
+          [
+            341,
+            300
+          ]
+        ]
+      ],
       "out": "StairsUpper.png"
     },
     {
-      "name": "Stair landing on two piers (Pro 344x248): its walking surface is row 48 from x 50 to 298",
-      "job": "4dbad525-3819-4845-948a-86f4baf9fa15",
-      "crop": [30, 0, 330, 222],
-      "out": "Landing.png"
+      "name": "Viaduct under the upper floor (Pro 448x400): its deck surface is row 40 from x 33 to 413, its piers stand on row 385; the rubble inside its arches erased (the floor runs under them)",
+      "job": "91355f55-68fd-4797-93ba-a644d2c8b4e3",
+      "crop": [
+        27,
+        0,
+        423,
+        386
+      ],
+      "erase": [
+        [
+          75,
+          290,
+          176,
+          386
+        ],
+        [
+          223,
+          290,
+          331,
+          386
+        ]
+      ],
+      "out": "Viaduct.png"
     },
     {
-      "name": "Steps from the terrace down to the market (Pro 128x96, candidate 2): the upper level is row 19 to x 58, the lower row 51 from x 92; the light lines down its sides (x 7 and 120) cropped off",
-      "job": "29886be9-d6ca-4603-bb45-56f93b27afb1",
-      "index": 2,
-      "crop": [8, 19, 120, 78],
-      "out": "Steps.png"
+      "name": "Stair landing on two piers (Pro 344x248): its walking surface is row 48 from x 50 to 298; the rubble beside its piers erased, so it meets the stairs cleanly",
+      "job": "4dbad525-3819-4845-948a-86f4baf9fa15",
+      "crop": [
+        30,
+        0,
+        330,
+        222
+      ],
+      "out": "Landing.png",
+      "erase": [
+        [
+          0,
+          150,
+          60,
+          223
+        ],
+        [
+          222,
+          150,
+          300,
+          223
+        ]
+      ]
     },
     {
       "name": "Market stall with crimson canopies (Pro 458x256): its own strip of ground cropped off",
       "job": "b5dea992-9361-4793-a5a2-836ff076decf",
-      "crop": [14, 53, 442, 217],
+      "crop": [
+        14,
+        53,
+        442,
+        217
+      ],
       "out": "Market.png"
     },
     {
       "name": "Arcade building behind the market and stairs (Pro 688x384): its own strip of ground cropped off",
       "job": "e2470c67-56ad-4928-a24e-be10134c1806",
-      "crop": [104, 66, 584, 312],
+      "crop": [
+        104,
+        66,
+        584,
+        312
+      ],
       "out": "Arcade.png"
     },
     {
       "name": "Crimson tree (Pro 256x256): the leaf patch at its foot cropped off",
       "job": "f9b92e22-ff6f-4ff3-901a-2a25dec77ccc",
-      "crop": [0, 0, 256, 218],
+      "crop": [
+        0,
+        0,
+        256,
+        218
+      ],
       "trim": true,
       "out": "Tree.png"
     },
@@ -120,5 +230,5 @@
       "out": "Bush2.png"
     }
   ],
-  "unused": "Steps candidate 3 (darker stone than the walkway) and 0-1. Lantern candidates 0, 1, 3; bush 1, 3; crates 1, 2. The exact-size conversion of the right half (b8770544-7ede-4283-8972-1c79c378a302) kept the blueprint's grid and guide lines; the first conversion of the whole painting (3ecdede9-66f8-4894-9646-1ed2028d08be) came out 119x40 because the converter took the grid for the pixel size."
+  "unused": "The first walkway (e2be19aa-7d21-497c-8630-8258047d90b3): its coping stepped up and down by up to 7 px, so the floor line wandered; the seed-11 retry (4c9ac07f-ecac-4b0a-ba19-afe307425100) had no coping. The steps (29886be9-d6ca-4603-bb45-56f93b27afb1) and the terrace: dropped, the entrance is level (two heights of the walkway made its arches jump). Lantern candidates 0, 1, 3; bush 1, 3; crates 1, 2. The exact-size conversion of the right half (b8770544-7ede-4283-8972-1c79c378a302) kept the blueprint's grid and guide lines; the first conversion of the whole painting (3ecdede9-66f8-4894-9646-1ed2028d08be) came out 119x40 because the converter took the grid for the pixel size."
 }
