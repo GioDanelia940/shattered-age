@@ -706,17 +706,23 @@ namespace ShatteredAge.EditorTools
             const float upper = 345f / 48f;            // 7.19: the viaduct's deck (row 40) over its piers' feet (row 385)
 
             // One level bridge from wall to wall: the walkway's coping is the floor.
-            r.WalkwayArt("Walkway", art + "Walkway.png", 0f, r.Width, 0f);
+            // Front to back on the play plane: the walkway, the lower stairs, then the landing and the viaduct.
+            r.WalkwayArt("Walkway", art + "Walkway.png", 0f, r.Width, 0f, order: PlayPlaneOrder + 1);
 
             // The gate.
             r.Spawn("from-outside", 3f, isDefault: true);
-            r.Prop("Gate", art + "Gate.png", 10.5f + 10f / 48f, 0f, "Midground", -6);
+            // The gate stands in front of her (the user: "add pass-through arch instead of it being background"): she
+            // walks behind its pillars and shows through its opening.
+            r.Prop("Gate", art + "Gate.png", 10.5f + 10f / 48f, 0f, "Foreground", -1);
             r.Prop("Balustrade_1", art + "Balustrade.png", 16.6f, 0f, "Midground", -4);
             r.Prop("Balustrade_2", art + "Balustrade.png", 21.4f, 0f, "Midground", -4);
             r.Prop("Crates_Terrace", art + "Crates2.png", 19f, 0f, "Midground", -3);
             r.Prop("Lantern_Terrace", art + "Lantern.png", 24.3f, 0f, "Midground", -2);
             r.NpcMarker("Npc_Terrace", 22.8f, 0f);
-            r.Prop("Bush_Gate", art + "Bush.png", 5.5f, -0.45f, "Foreground", 0);
+            // Overgrowth on the walkway's edge, its vines hanging over the bridge (row 51 of its art is the edge).
+            const float vineDrop = (128f - 51f) / 48f;
+            r.Prop("Vines_Gate", art + "VineBush.png", 4.5f, -vineDrop, "Midground", PlayPlaneOrder + 2);
+            r.Prop("Vines_Tree", art + "VineBush3.png", 25.5f, -vineDrop, "Midground", PlayPlaneOrder + 2);
 
             // The market, under the tree.
             r.Prop("Tree", art + "Tree.png", 29f, 0f, "Midground", -8, scale: 2f);
@@ -727,19 +733,21 @@ namespace ShatteredAge.EditorTools
             // Up to the Residences; the floor carries on under the stairs and the viaduct to the Central Plaza.
             r.Prop("Arcade", art + "Arcade.png", 47.5f, 0f, "Midground", -9, scale: 1.4f);
             r.JumpThroughStairs("Stairs_Lower", stairsFoot + 0.125f * run / rise, 0f, stairsTopX, landing, Color.clear, art: false);
-            r.Prop("Stairs", art + "Stairs.png", stairsFoot + 118.5f / 48f, -0.125f - 44f / 48f, "Midground", PlayPlaneOrder + 1);
+            // The stairs, the landing and the viaduct stand behind the walkway's coping, so it runs on unbroken in front of
+            // their feet (drawn in front, the stairs' base covered it).
+            r.Prop("Stairs", art + "Stairs.png", stairsFoot + 118.5f / 48f, -0.125f - 44f / 48f, "Midground", PlayPlaneOrder);
             r.OneWayFloor("Stairs_Landing", r.Level, stairsTopX, landingEnd, landing, null);
-            r.Prop("Landing", art + "Landing.png", stairsTopX + 130f / 48f, landing - 174f / 48f, "Midground", PlayPlaneOrder);
+            r.Prop("Landing", art + "Landing.png", stairsTopX + 130f / 48f, landing - 174f / 48f, "Midground", PlayPlaneOrder - 1);
             r.Slope("Stairs_Upper", landingEnd, landing, upperX, upper, Color.clear, art: false); // from the landing it's the only way on
             r.Prop("StairsUpper", art + "StairsUpper.png", landingEnd + 118.5f / 48f, landing - 44f / 48f, "Midground", PlayPlaneOrder + 1);
             // The viaduct: its deck's left end (x 33 of its art) a little under the stairs' top, its piers on the floor.
             float deckLeft = upperX - 0.1f;
-            r.Prop("Viaduct", art + "Viaduct.png", deckLeft + (198f - 6f) / 48f, 0f, "Midground", PlayPlaneOrder);
+            r.Prop("Viaduct", art + "Viaduct.png", deckLeft + (198f - 6f) / 48f, 0f, "Midground", PlayPlaneOrder - 1);
             r.Solid(null, "Upper_Floor", upperX, r.Width - 1f, upper - 0.5f, upper);
-            r.Prop("Banner_Viaduct", art + "Banner.png", deckLeft + (150f - 33f) / 48f, upper - 70f / 48f - 199f / 48f, "Midground", PlayPlaneOrder - 1);
-            r.Prop("Lantern_Upper", art + "Lantern.png", deckLeft + 4.4f, upper, "Midground", PlayPlaneOrder + 1); // on the deck, before its balustrade
+            r.Prop("Banner_Viaduct", art + "Banner.png", deckLeft + (150f - 33f) / 48f, upper - 70f / 48f - 199f / 48f, "Midground", -1);
+            r.Prop("Lantern_Upper", art + "Lantern.png", deckLeft + 4.4f, upper, "Midground", PlayPlaneOrder); // on the deck, before its balustrade
             r.Prop("Crates_Floor", art + "Crates.png", 52.3f, 0f, "Midground", -3);
-            r.Prop("Bush_Stairs", art + "Bush2.png", 47f, -0.5f, "Foreground", 0);
+            r.Prop("Vines_Stairs", art + "VineBush2.png", 47.5f, -vineDrop, "Midground", PlayPlaneOrder + 2);
         }
 
         /// <summary>
@@ -2125,11 +2133,11 @@ namespace ShatteredAge.EditorTools
             /// <paramref name="xMax"/> with its top at <paramref name="top"/>, on the play plane; with <paramref name="earth"/>,
             /// a panel of its bottom colour fills the room below it. Art only: the colliders are separate.
             /// </summary>
-            public void WalkwayArt(string name, string path, float xMin, float xMax, float top, bool earth = true)
+            public void WalkwayArt(string name, string path, float xMin, float xMax, float top, bool earth = true, int order = PlayPlaneOrder)
             {
                 float bottom = top - SpriteHeight(path, 1.75f);
-                TiledArt(name, level, path, xMin, xMax, bottom, top, "Midground", PlayPlaneOrder);
-                if (earth) Panel(name + "_Earth", level, xMin, xMax, bottom - 12f, bottom, WalkwayEarth, "Midground", PlayPlaneOrder - 1);
+                TiledArt(name, level, path, xMin, xMax, bottom, top, "Midground", order);
+                if (earth) Panel(name + "_Earth", level, xMin, xMax, bottom - 12f, bottom, WalkwayEarth, "Midground", order - 1);
             }
 
             /// <summary>Where an NPC will stand: a placeholder figure, on the play plane's side of the haze.</summary>

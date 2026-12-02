@@ -24,3 +24,13 @@ The other way round too: before `unity recompile`, a rebuild or writing into `As
 **gate** the rest of the command (stop unless `playMode` is `stopped`), not just print it. On 2026-12-02 a printed
 "playing" was ignored and the recompile ran under the user's play session: 285 Input System errors ("Map index out of
 range in ProcessControlStateChange", a NullReferenceException from `InputActionState`) in 3 seconds.
+
+**`isPlaying` doesn't mean it's my session.** Later on 2026-12-02 it happened again, worse: the chain printed
+"playing", went on, `scene open` and `playmode start` failed, and the drive script (which passes its `isPlaying` guard
+in anyone's play session) took over the user's Ren mid-play: input off, invincible, walked to x 10. Restored by
+re-enabling `PlayerInputReader`, `Invincible = false`, `StopAllCoroutines()`.
+
+**How to apply:** a live check starts with its own gate as the first command, on its own:
+`[ "$(unity command editor status ... | python -c '...playMode')" = stopped ] || { echo "user is playing"; exit 1; }`.
+Only drive the player in a play session started in that same command chain, after that gate. If the gate fails, wait
+for play mode to stop with a background watcher; never fall through.
