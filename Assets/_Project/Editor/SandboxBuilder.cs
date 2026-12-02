@@ -24,6 +24,7 @@ namespace ShatteredAge.EditorTools
         const string Root = "Assets/_Project";
         internal const string SquareSpritePath = Root + "/Art/Placeholder/Square.png";
         const string CapsuleSpritePath = Root + "/Art/Placeholder/Capsule.png";
+        const string WedgeSpritePath = Root + "/Art/Placeholder/Wedge.png";
         const string NoFrictionPath = Root + "/Settings/Physics/NoFriction.physicsMaterial2D";
         const string MovementSettingsPath = Root + "/Settings/Player/PlayerMovementSettings.asset";
         const string InputActionsPath = Root + "/Input/GameControls.inputactions";
@@ -122,6 +123,21 @@ namespace ShatteredAge.EditorTools
                 importer.SaveAndReimport();
             }
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        /// <summary>
+        /// A white right triangle, low on the left and high on the right, 1 x 1 unit with its pivot at the bottom left:
+        /// a slope's placeholder art, scaled to the slope's run and rise.
+        /// </summary>
+        internal static Sprite EnsureWedgeSprite() =>
+            EnsureSprite(WedgeSpritePath, 128, 128, Vector2.zero, false, DrawWedge);
+
+        // Solid under the diagonal, with a darker band along it (the surface she walks on).
+        static Color32 DrawWedge(int x, int y, int w, int h)
+        {
+            if (y > x) return new Color32(0, 0, 0, 0);
+            byte v = x - y < 4 ? (byte)190 : (byte)255;
+            return new Color32(v, v, v, 255);
         }
 
         // White tile with a soft darker border, so tiled blocks show a 1-unit grid.

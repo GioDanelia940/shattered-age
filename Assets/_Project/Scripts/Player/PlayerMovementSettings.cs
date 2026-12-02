@@ -48,8 +48,10 @@ namespace ShatteredAge.Player
         [Tooltip("Layers the player can stand on.")]
         public LayerMask groundLayers;
         [Min(0.001f)] public float groundCheckDistance = 0.06f;
-        [Tooltip("Steepest surface (degrees) that still counts as ground.")]
+        [Tooltip("Steepest surface (degrees) that still counts as ground: she walks and stands on slopes up to this; steeper ones she slides down.")]
         [Range(0f, 89f)] public float maxGroundAngle = 50f;
+        [Tooltip("Units: while walking, she stays on ground that drops away by up to this (over a slope's crest, down a slope or a small step) instead of hopping off it. A bigger drop is a ledge: she falls.")]
+        [Min(0f)] public float groundSnapDistance = 0.35f;
 
         [Header("Jump-through floors")]
         [Tooltip("Layers of one-way floors (also in Ground Layers): jumped up through from below, dropped through with Down + Jump.")]

@@ -2,6 +2,16 @@
 
 Platforms, hazards and secrets: the pieces rooms are built from. The user decided the platform rules and the breakable-wall rule on 2026-11-27. Hazards and rest points are in `core-loop.md`.
 
+## Slopes and stairs (the user, 2026-12-02; built the same day)
+
+- The user: "we should be able to walk on slopes, what I meant is that every surface should be more or less 2d so her feet fits properly". Surfaces are side view (no depth to move into, not a beat 'em up), but they don't have to be level.
+- **Walkable up to 50 degrees.** Her speed runs along the slope, she stands still on it without sliding, and she doesn't hop off a crest or the top of a slope. Steeper surfaces aren't ground: she slides off them.
+- **Stairs** are drawn steps over one straight ramp collider, so she walks them like a slope.
+- **Small steps down** (up to 0.35 units) keep her on the ground; bigger drops are ledges.
+- **Her feet:** she stands upright with her standing pose; on a slope she stands on the surface at her centre, so on steep ones (45 degrees) the uphill boot dips in a little and the downhill one hangs a little. Slope poses could come later if it shows.
+- **Not yet:** one-way (jump-through) slopes, and enemies on slopes (they keep their own movement).
+- **Testing room:** `TestingGround_Slopes` (debug menu): a 20-degree hill, a 30-degree ramp to a ledge with 45-degree stairs down, a 60-degree slope too steep to stand on, and a peak.
+
 ## Jump-through floors (decided 2026-11-28 for the hub's buildings)
 
 - One-way platforms: you jump up through them from below and land on top. Down + Jump drops you through.

@@ -144,6 +144,31 @@ namespace ShatteredAge.Tests
         public GameObject CreateGround(float left, float right, float top = 0f) =>
             CreateBlock(new Vector2((left + right) * 0.5f, top - 0.5f), new Vector2(right - left, 1f));
 
+        /// <summary>
+        /// A solid slope on the Ground layer whose surface runs straight from <paramref name="from"/> to
+        /// <paramref name="to"/> (left to right), filled down to a unit below the lower end.
+        /// </summary>
+        public GameObject CreateSlope(Vector2 from, Vector2 to)
+        {
+            var go = Track(new GameObject("TestSlope") { layer = GroundLayer });
+            float bottom = Mathf.Min(from.y, to.y) - 1f;
+            go.AddComponent<PolygonCollider2D>().points = new[]
+            {
+                from, to, new Vector2(to.x, bottom), new Vector2(from.x, bottom),
+            };
+            return go;
+        }
+
+        /// <summary>A slope rising at <paramref name="degrees"/> from <paramref name="startX"/> on y = 0 over <paramref name="run"/> units, with flat ground before and after it. Returns its height.</summary>
+        public float CreateHill(float startX, float run, float degrees, float left = -20f, float right = 60f)
+        {
+            float height = run * Mathf.Tan(degrees * Mathf.Deg2Rad);
+            CreateGround(left, startX);
+            CreateSlope(new Vector2(startX, 0f), new Vector2(startX + run, height));
+            CreateGround(startX + run, right, height);
+            return height;
+        }
+
         // ---------- Actors ----------
 
         /// <summary>

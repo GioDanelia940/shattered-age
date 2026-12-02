@@ -85,6 +85,7 @@ These come from the tuned assets as of 2026-11-21; the run figures were updated 
 - **With double jump** (full height): about 6 units of total height, so ledges up to 5.5 are reachable.
 - **With wall jump:** any wall can be climbed. Two facing walls about 3 apart are fast (about 3 units per kick); a single wall is slower (over 7 units in 4 s). Sticking is automatic, so any vertical Ground surface the player touches in the air grabs them; leave a gap if a ledge face shouldn't.
 - **Ledges:** ≤ 2.5 high is comfortable (the sandbox staircase); about 3 needs an almost-full jump; above about 3 is unreachable without a new ability.
+- **Slopes:** up to 50 degrees are walked on (stairs are drawn over a straight ramp collider); her run speed is measured along the slope, so a 45-degree flight covers 0.71 of the usual ground per second. Steeper is a wall she slides off. Over a crest, down a slope or down a step of up to 0.35 she stays on the ground; a bigger drop is a ledge. Try them in `TestingGround_Slopes`.
 - **Short hop:** a quick tap gives roughly 0.8–1.3 units.
 - **Falling:** caps at 24 units/s after about 3.6 units of fall.
 - **Forgiveness:** coyote time 0.1 s and jump buffer 0.12 s.

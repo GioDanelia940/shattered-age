@@ -11,7 +11,9 @@ namespace ShatteredAge.Player
     /// (a short hang, then a slide down, no need to hold toward it; pressing away lets go), and Jump kicks off it.
     /// Zigzagging between two walls climbs fast; a single wall can be climbed by steering straight back after each
     /// kick, which is slower. Double jump: one more jump in the air. A jump press picks, in order: ground jump (or
-    /// coyote), wall jump, air jump. It does not read devices itself. Whatever drives it
+    /// coyote), wall jump, air jump. Slopes up to the settings' steepest ground angle are walked on: her speed runs
+    /// along the surface, she stands still on them without sliding, and she sticks to the ground over a slope's crest
+    /// or down a small step instead of hopping off it. It does not read devices itself. Whatever drives it
     /// (PlayerInputReader, tests, cutscenes) sets <see cref="MoveInput"/> and <see cref="JumpHeld"/> and calls
     /// <see cref="PressJump"/>.
     /// </summary>
@@ -59,6 +61,12 @@ namespace ShatteredAge.Player
         }
         public bool JumpHeld { get; set; }
         public bool IsGrounded { get; private set; }
+
+        /// <summary>The surface normal of the ground underfoot (straight up on flat ground and in the air).</summary>
+        public Vector2 GroundNormal { get; private set; } = Vector2.up;
+
+        /// <summary>Standing or moving on a slope (ground tilted more than about a degree).</summary>
+        public bool IsOnSlope => IsGrounded && GroundNormal.y < FlatGroundNormalY;
         public int FacingDirection { get; private set; } = 1;
         public Vector2 Velocity => body.linearVelocity;
 
@@ -83,6 +91,11 @@ namespace ShatteredAge.Player
         PlayerAbilities abilities;
         readonly List<RaycastHit2D> groundHits = new List<RaycastHit2D>(4);
         int groundHitCount;
+        Vector2 foundNormal = Vector2.up; // the closest ground's normal, from the last ground check
+        float foundDistance;              // and how far below the body it is
+        // She left the ground on purpose (a jump, bounce, knockback upward or drop-through): don't stick her back to it.
+        bool launched;
+        const float FlatGroundNormalY = 0.9998f; // about 1 degree: flatter than this is flat ground
         Vector2 carriedVelocity; // added to the body's velocity last step (see CarriedVelocity)
         readonly List<Collider2D> droppingThrough = new List<Collider2D>(2); // one-way floors being dropped through
         float dropTimer;
@@ -167,6 +180,7 @@ namespace ShatteredAge.Player
 
         Vector2 standingSize;
         Vector2 standingOffset;
+        Vector3 visualRest; // the visual's own position; lowered on slopes (see UpdateVisualOnSlope)
         readonly Collider2D[] standHits = new Collider2D[4];
 
         /// <summary>
@@ -249,6 +263,7 @@ namespace ShatteredAge.Player
         public void ApplyKnockback(Vector2 velocity, float controlLockSeconds)
         {
             body.linearVelocity = velocity + carriedVelocity; // relative to any moving ground
+            if (velocity.y > 0.01f) launched = true; // thrown up: not stuck back to the ground
             controlLockTimer = Mathf.Max(controlLockTimer, controlLockSeconds);
             jumpRising = false;
             jumpBufferTimer = 0f;
@@ -266,6 +281,7 @@ namespace ShatteredAge.Player
             v.y = Mathf.Sqrt(2f * settings.Gravity * Mathf.Max(0f, height));
             body.linearVelocity = v;
             IsGrounded = false;
+            launched = true;
             jumpRising = false;
             AirJumpsLeft = settings.airJumps;
             Bounced?.Invoke();
@@ -286,6 +302,7 @@ namespace ShatteredAge.Player
             bodyCollider = GetComponent<CapsuleCollider2D>();
             standingSize = bodyCollider.size;
             standingOffset = bodyCollider.offset;
+            if (visual != null) visualRest = visual.localPosition;
             TryGetComponent(out abilities);
 
             body.freezeRotation = true;
@@ -313,10 +330,12 @@ namespace ShatteredAge.Player
             if (IsOverridden)
             {
                 carriedVelocity = Vector2.zero;
-                UpdateGrounded(overrideVelocity, dt);
+                // A level override (a dash, a lunge) runs along the ground she's on, slopes too; others (the slam) don't.
+                bool level = overrideVelocity.y == 0f;
+                UpdateGrounded(overrideVelocity, dt, stickToGround: level);
                 jumpPressedSinceLastStep = false; // PressJump already started the buffer; it waits for the override to end
                 body.gravityScale = 0f;
-                body.linearVelocity = overrideVelocity;
+                body.linearVelocity = level && IsOnSlope ? AlongGround() * overrideVelocity.x : overrideVelocity;
                 return;
             }
 
@@ -326,7 +345,7 @@ namespace ShatteredAge.Player
                 // carry her past it); the jump's rise is cut.
                 carriedVelocity = Vector2.zero;
                 v.y = Mathf.Min(v.y, 0f);
-                UpdateGrounded(v, dt);
+                UpdateGrounded(v, dt, stickToGround: false);
                 jumpRising = false;
                 jumpPressedSinceLastStep = false;
                 jumpBufferTimer -= dt;
@@ -344,9 +363,24 @@ namespace ShatteredAge.Player
             v -= carried;
             carriedVelocity = Vector2.zero;
 
-            UpdateGrounded(v, dt);
+            UpdateGrounded(v, dt, stickToGround: true);
             UpdateWall(dt);
-            v.x = ComputeHorizontalVelocity(v.x, dt);
+            bool onSlope = IsOnSlope;
+            if (IsGrounded)
+            {
+                float away = Vector2.Dot(v, GroundNormal);
+                if (away > 0f) v -= GroundNormal * away; // stuck back to the ground: nothing carries her off it
+            }
+            if (onSlope)
+            {
+                // On a slope her speed runs along the surface, so she neither slides down it nor hops off it.
+                Vector2 along = AlongGround();
+                v = along * ComputeHorizontalVelocity(Vector2.Dot(v, along), dt);
+            }
+            else
+            {
+                v.x = ComputeHorizontalVelocity(v.x, dt);
+            }
             v = ComputeVerticalVelocity(v, dt);
 
             if (IsGrounded)
@@ -355,7 +389,8 @@ namespace ShatteredAge.Player
                 carriedVelocity = new Vector2(carried.x, 0f); // in the air, keep moving ground's sideways speed until landing
 
             bool hanging = IsOnWall && wallStickTimer > 0f;
-            float gravity = hanging ? 0f : settings.Gravity * (v.y < 0f ? settings.fallGravityMultiplier : 1f);
+            bool standingOnSlope = onSlope && IsGrounded; // no gravity there, or she'd slide down (a jump turns it back on)
+            float gravity = hanging || standingOnSlope ? 0f : settings.Gravity * (v.y < 0f ? settings.fallGravityMultiplier : 1f);
             body.gravityScale = gravity / Mathf.Max(0.0001f, Mathf.Abs(Physics2D.gravity.y));
             body.linearVelocity = v + carriedVelocity;
         }
@@ -372,14 +407,44 @@ namespace ShatteredAge.Player
             return Vector2.zero;
         }
 
-        void UpdateGrounded(Vector2 v, float dt)
+        /// <summary>
+        /// On a slope the body's rounded bottom touches the surface off-centre, so her feet would hang above it by
+        /// r(1/cos a - 1) (about 0.17 units at 45 degrees). The visual is lowered by that much, so she stands on the
+        /// surface at her centre: the uphill foot a little into it, the downhill one a little above.
+        /// </summary>
+        void UpdateVisualOnSlope()
+        {
+            if (visual == null) return;
+            float radius = bodyCollider.size.x * 0.5f;
+            float sink = IsOnSlope ? radius * (1f / Mathf.Max(0.1f, GroundNormal.y) - 1f) : 0f;
+            visual.localPosition = visualRest + Vector3.down * sink;
+        }
+
+        /// <summary>The ground's surface direction, pointing right (flat ground: right).</summary>
+        Vector2 AlongGround() => new Vector2(GroundNormal.y, -GroundNormal.x);
+
+        /// <summary>
+        /// Checks for ground underfoot. With <paramref name="stickToGround"/>, a player who was on the ground and didn't
+        /// leave it on purpose stays on it when it drops away by up to the snap distance (over a slope's crest, down a
+        /// slope, off a small step): she's moved down onto it instead of hopping into the air.
+        /// </summary>
+        void UpdateGrounded(Vector2 v, float dt, bool stickToGround)
         {
             bool wasGrounded = IsGrounded;
-            // Moving upward never counts as grounded; this stops a jump from "landing" on its first frame.
-            IsGrounded = v.y <= 0.01f && CheckGround();
+            // Moving away from the ground never counts as grounded; this stops a jump from "landing" on its first frame.
+            bool found = CheckGround(settings.groundCheckDistance);
+            IsGrounded = found && Vector2.Dot(v, foundNormal) <= 0.01f;
+            if (!IsGrounded && wasGrounded && stickToGround && !launched && CheckGround(settings.groundSnapDistance))
+            {
+                body.position += Vector2.down * foundDistance;
+                IsGrounded = true;
+            }
+            GroundNormal = IsGrounded ? foundNormal : Vector2.up;
+            UpdateVisualOnSlope();
 
             if (IsGrounded)
             {
+                launched = false;
                 coyoteTimer = settings.coyoteTime;
                 jumpRising = false;
                 AirJumpsLeft = settings.airJumps;
@@ -472,6 +537,7 @@ namespace ShatteredAge.Player
                 // Down + Jump on a one-way floor: drop through it instead of jumping.
                 v.y = Mathf.Min(v.y, -settings.dropThroughSpeed);
                 IsGrounded = false;
+                launched = true;
                 coyoteTimer = 0f;
                 jumpBufferTimer = 0f;
             }
@@ -479,6 +545,7 @@ namespace ShatteredAge.Player
             {
                 v.y = settings.JumpVelocity;
                 IsGrounded = false;
+                launched = true;
                 coyoteTimer = 0f;
                 jumpBufferTimer = 0f;
                 jumpRising = true;
@@ -552,12 +619,17 @@ namespace ShatteredAge.Player
             return false;
         }
 
-        bool CheckGround()
+        /// <summary>
+        /// Looks for ground (a surface no steeper than the steepest ground angle) within <paramref name="distance"/> below
+        /// the body. Keeps the hits for moving ground and dropping through, and the closest one's normal and distance
+        /// (on a tie, the flatter one).
+        /// </summary>
+        bool CheckGround(float distance)
         {
             var filter = new ContactFilter2D { useTriggers = false };
             filter.SetLayerMask(settings.groundLayers);
             filter.SetNormalAngle(90f - settings.maxGroundAngle, 90f + settings.maxGroundAngle);
-            int count = bodyCollider.Cast(Vector2.down, filter, groundHits, settings.groundCheckDistance);
+            int count = bodyCollider.Cast(Vector2.down, filter, groundHits, distance);
 
             // A one-way floor only counts when the feet are on top of it: not while rising or dropping through it.
             float feet = bodyCollider.bounds.min.y;
@@ -567,9 +639,18 @@ namespace ShatteredAge.Player
                 Collider2D floor = groundHits[i].collider;
                 if (IsOneWay(floor) && (droppingThrough.Contains(floor) || floor.bounds.max.y > feet + settings.groundCheckDistance))
                     continue;
-                groundHits[kept++] = groundHits[i];
+                RaycastHit2D hit = groundHits[i];
+                groundHits[kept++] = hit;
+                bool closer = kept == 1 || hit.distance < foundDistance - 0.001f;
+                bool tie = !closer && hit.distance <= foundDistance + 0.001f;
+                if (closer || (tie && hit.normal.y > foundNormal.y))
+                {
+                    foundDistance = hit.distance;
+                    foundNormal = hit.normal;
+                }
             }
             groundHitCount = kept;
+            if (kept == 0) foundNormal = Vector2.up;
             return kept > 0;
         }
 

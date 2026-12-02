@@ -103,6 +103,7 @@ namespace ShatteredAge.EditorTools
         public const string WallJumpRoom = "TestingGround_WallJump";
         public const string DoubleJumpRoom = "TestingGround_DoubleJump";
         public const string DownSlamRoom = "TestingGround_DownSlam";
+        public const string SlopesRoom = "TestingGround_Slopes";
 
         const float RoomHeight = 16f; // default: floor top at y = 0, ceiling from 15 to 16
 
@@ -120,6 +121,7 @@ namespace ShatteredAge.EditorTools
             WallJumpRoom => "Wall jump trial",
             DoubleJumpRoom => "Double jump trial",
             DownSlamRoom => "Down slam trial",
+            SlopesRoom => "Slopes",
             _ => room,
         };
         const float WingWidth = 40f;
@@ -198,6 +200,7 @@ namespace ShatteredAge.EditorTools
             scenes.Add(BuildRoom(WallJumpRoom, 34f, shared, channel, BuildWallJumpRoom, height: 30f));
             scenes.Add(BuildRoom(DoubleJumpRoom, 40f, shared, channel, BuildDoubleJumpRoom));
             scenes.Add(BuildRoom(DownSlamRoom, 36f, shared, channel, BuildDownSlamRoom));
+            scenes.Add(BuildRoom(SlopesRoom, 72f, shared, channel, BuildSlopesRoom));
             BuildCoreScene(shared.Player, channel); // last, so the editor ends with Core open, ready to play
 
             BuildList.PutFirst(scenes);
@@ -632,6 +635,38 @@ namespace ShatteredAge.EditorTools
             r.Block("Deck_Right", 29f, 35f, 4.5f, 5f, SandboxBuilder.GroundColor);
             r.Block("Chamber_StepUnderHole", 25f, 27f, 0f, 2.5f, SandboxBuilder.PlatformColor);
             r.Enemy("Crawler_Chamber", new Vector2(32f, 0.02f));
+        }
+
+        /// <summary>
+        /// Slopes (the user, 2026-12-02): a gentle 20-degree hill; a 30-degree ramp up to a ledge and stairs-steep
+        /// 45 degrees down from it; a 60-degree slope, too steep to stand on (jump onto its ledge from the right and walk
+        /// off: she slides down); and a 30-degree peak with no flat top. Reached through the debug menu.
+        /// </summary>
+        static void BuildSlopesRoom(RoomBuild r)
+        {
+            r.Shell(leftOpen: false, rightOpen: false);
+            r.Spawn("start", 4f, isDefault: true);
+            Color c = SandboxBuilder.PlatformColor;
+            float Rise(float run, float degrees) => run * Mathf.Tan(degrees * Mathf.Deg2Rad);
+
+            float hill = Rise(6f, 20f);
+            r.Slope("Hill20_Up", 8f, 0f, 14f, hill, c);
+            r.Block("Hill20_Top", 14f, 18f, 0f, hill, c);
+            r.Slope("Hill20_Down", 18f, hill, 24f, 0f, c);
+
+            float ramp = Rise(6f, 30f);
+            r.Slope("Ramp30_Up", 28f, 0f, 34f, ramp, c);
+            r.Block("Ramp30_Top", 34f, 40f, 0f, ramp, c);
+            r.Slope("Stairs45_Down", 40f, ramp, 40f + ramp, 0f, c);
+
+            const float steepTop = 2.5f; // a jump reaches it from the floor on the right
+            float steepRun = steepTop / Mathf.Tan(60f * Mathf.Deg2Rad);
+            r.Slope("TooSteep60", 50f, 0f, 50f + steepRun, steepTop, c);
+            r.Block("TooSteep60_Top", 50f + steepRun, 56f, 0f, steepTop, c);
+
+            float peak = Rise(4f, 30f);
+            r.Slope("Peak30_Up", 60f, 0f, 64f, peak, c);
+            r.Slope("Peak30_Down", 64f, peak, 68f, 0f, c);
         }
 
         /// <summary>
@@ -1981,6 +2016,32 @@ namespace ShatteredAge.EditorTools
 
             public void Block(string name, float xMin, float xMax, float yMin, float yMax, Color color) =>
                 SandboxBuilder.Block(level, name, xMin, xMax, yMin, yMax, ground, shared.Square, color);
+
+            /// <summary>
+            /// A slope whose surface runs straight from (<paramref name="x0"/>, <paramref name="y0"/>) to
+            /// (<paramref name="x1"/>, <paramref name="y1"/>), left to right, solid below it down to a unit under its
+            /// lower end (stand it on a floor or a block). Graybox art: a wedge.
+            /// </summary>
+            public void Slope(string name, float x0, float y0, float x1, float y1, Color color)
+            {
+                float low = Mathf.Min(y0, y1);
+                var go = new GameObject(name) { layer = ground };
+                go.transform.SetParent(level, false);
+                go.AddComponent<PolygonCollider2D>().points = new[]
+                {
+                    new Vector2(x0, y0), new Vector2(x1, y1), new Vector2(x1, low - 1f), new Vector2(x0, low - 1f),
+                };
+
+                var art = new GameObject("Art");
+                art.transform.SetParent(go.transform, false);
+                bool rising = y1 > y0;
+                art.transform.localPosition = new Vector3(rising ? x0 : x1, low, 0f);
+                art.transform.localScale = new Vector3(rising ? x1 - x0 : x0 - x1, Mathf.Abs(y1 - y0), 1f);
+                var sr = art.AddComponent<SpriteRenderer>();
+                sr.sprite = SandboxBuilder.EnsureWedgeSprite();
+                sr.color = color;
+                sr.sortingLayerName = "Midground";
+            }
 
             /// <summary>A solid block with no sprite, on the Ground layer: the art draws it.</summary>
             public void Solid(Transform parent, string name, float xMin, float xMax, float yMin, float yMax)
