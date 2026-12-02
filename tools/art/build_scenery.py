@@ -15,6 +15,11 @@ Every entry in the manifest's "sprites" list makes one PNG under the manifest's 
   4. "patches": [{"polygon": [[x, y], ...], "from": [dx, dy]}, ...] (after the crop) paint over a shape with the
      image's own pixels from (x + dx, y + dy), e.g. a post on a staircase painted out with the flight further down;
      they apply in order, each copying from the image as the ones before it left it;
+     "repeat": {"line": [m, b], "above", "below", "from_x", "template_x", "period": [dx, dy], "clean_vines"} rebuilds a
+     sloping band (from "above" px over the line y = m x + b to "below" px under it) for x from "from_x" to "template_x"
+     out of copies of one period of it starting at "template_x", stepped "period" apart (a staircase drawn with uneven
+     steps made regular); with "clean_vines", vine-green pixels in the copied period are first filled from two steps
+     over (half the period), so no clump repeats;
      "erase": rectangles [left, top, right, bottom] (after the crop) cleared to transparent; "erase_polygons": polygons
      [[x, y], ...] (after the crop) cleared too, e.g. to cut a staircase's arch down to the stringer under its treads;
   5. "mask_from": another entry's output: this image keeps only the pixels where that one is opaque, so an
@@ -250,6 +255,34 @@ def build(entry, out_dir, built):
                 for x in range(im.width):
                     if spx[x, y] and 0 <= x + dx < im.width and 0 <= y + dy < im.height:
                         px[x, y] = opx[x + dx, y + dy]
+    if "repeat" in entry:
+        rep = entry["repeat"]
+        m, b = rep["line"]
+        pdx, pdy = rep["period"]
+        start = rep["template_x"]
+        source_im = im.copy()
+        spx = source_im.load()
+
+        def band(x):
+            return range(max(0, int(m * x + b - rep["above"])), min(im.height, int(m * x + b + rep["below"])))
+
+        if rep.get("clean_vines"):
+            def vine(p):
+                return p[3] > 128 and p[1] >= p[0] - 8 and p[1] > p[2] + 12
+            hx, hy = pdx // 2, round(pdy * (pdx // 2) / pdx)
+            for x in range(start, start + pdx):
+                for y in band(x):
+                    if vine(spx[x, y]):
+                        for ox, oy in ((-hx, hy), (hx, -hy), (-2 * hx, 2 * hy), (2 * hx, -2 * hy)):
+                            if 0 <= x + ox < im.width and 0 <= y + oy < im.height and not vine(px[x + ox, y + oy]):
+                                spx[x, y] = px[x + ox, y + oy]
+                                break
+        for x in range(rep["from_x"], start):
+            k = -(-(start - x) // pdx)
+            for y in band(x):
+                sy = y - k * pdy
+                if 0 <= sy < im.height:
+                    px[x, y] = spx[x + k * pdx, sy]
     for left, top, right, bottom in entry.get("erase", []):
         for y in range(max(0, top), min(im.height, bottom)):
             for x in range(max(0, left), min(im.width, right)):
