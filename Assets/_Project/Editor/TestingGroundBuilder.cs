@@ -2040,7 +2040,8 @@ namespace ShatteredAge.EditorTools
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.sharedMaterial = EnsureSheetMaterial(sheetPath, Path.ChangeExtension(sheetPath, ".mat"));
             renderer.sortingLayerName = "Midground";
-            renderer.sortingOrder = -7; // in front of the tree, behind the haze and the walkway
+            // In front of the tree, the market and its props (the user: "it should be at front"), behind the walkway.
+            renderer.sortingOrder = -1;
             renderer.flip = new Vector3(0.5f, 0f, 0f);              // half of them mirrored
             ps.Play();
         }
