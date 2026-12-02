@@ -104,6 +104,8 @@ namespace ShatteredAge.EditorTools
         public const string DoubleJumpRoom = "TestingGround_DoubleJump";
         public const string DownSlamRoom = "TestingGround_DownSlam";
         public const string SlopesRoom = "TestingGround_Slopes";
+        /// <summary>The hub city's first room (HUB_W01), grayboxed from the user's blueprint (docs/design/hub.md).</summary>
+        public const string WesternEntrance = "HubCity_WesternEntrance";
 
         const float RoomHeight = 16f; // default: floor top at y = 0, ceiling from 15 to 16
 
@@ -122,6 +124,7 @@ namespace ShatteredAge.EditorTools
             DoubleJumpRoom => "Double jump trial",
             DownSlamRoom => "Down slam trial",
             SlopesRoom => "Slopes",
+            WesternEntrance => "Western Entrance",
             _ => room,
         };
         const float WingWidth = 40f;
@@ -201,6 +204,7 @@ namespace ShatteredAge.EditorTools
             scenes.Add(BuildRoom(DoubleJumpRoom, 40f, shared, channel, BuildDoubleJumpRoom));
             scenes.Add(BuildRoom(DownSlamRoom, 36f, shared, channel, BuildDownSlamRoom));
             scenes.Add(BuildRoom(SlopesRoom, 72f, shared, channel, BuildSlopesRoom));
+            scenes.Add(BuildRoom(WesternEntrance, 64f, shared, channel, BuildWesternEntrance, height: 18f));
             BuildCoreScene(shared.Player, channel); // last, so the editor ends with Core open, ready to play
 
             BuildList.PutFirst(scenes);
@@ -667,6 +671,47 @@ namespace ShatteredAge.EditorTools
             float peak = Rise(4f, 30f);
             r.Slope("Peak30_Up", 60f, 0f, 64f, peak, c);
             r.Slope("Peak30_Down", 64f, peak, 68f, 0f, c);
+        }
+
+        /// <summary>
+        /// The hub city's Western Entrance (HUB_W01), grayboxed from the user's blueprint (2026-12-02, docs/design/hub.md)
+        /// at the game's scale: the blueprint's tile is half a unit (Ren is 4 tiles), so the room is 64 x 18. From the left:
+        /// the city gate on a terrace a unit up; steps down to the market floor; the market under a canopy (jump-through,
+        /// optional in the blueprint); then jump-through stairs up to a landing and a solid flight to the upper floor (to the
+        /// Residences), while the floor carries on under them (to the Central Plaza): she keeps to the floor and jumps onto
+        /// the stairs to take them. Exits aren't wired yet: the walls are closed and the exits marked in red.
+        /// </summary>
+        static void BuildWesternEntrance(RoomBuild r)
+        {
+            r.Shell(leftOpen: false, rightOpen: false);
+            Color c = SandboxBuilder.PlatformColor;
+            var behind = new Color(0.16f, 0.17f, 0.22f);
+            var exit = new Color(0.85f, 0.32f, 0.3f, 0.55f);
+            var npc = new Color(0.85f, 0.4f, 0.72f);
+
+            // The terrace and the city gate.
+            const float terrace = 1f;
+            r.Block("Terrace", 1f, 25f, 0f, terrace, c);
+            r.Spawn("from-outside", 3f, terrace, isDefault: true);
+            r.Decor("Exit_FromOutside", 1f, 1.6f, terrace, terrace + 4f, exit);
+            r.Decor("Gate_PillarLeft", 6.7f, 8f, terrace, terrace + 7.8f, behind);
+            r.Decor("Gate_PillarRight", 12.4f, 14.4f, terrace, terrace + 7.8f, behind);
+            r.Decor("Gate_Arch", 8f, 12.4f, terrace + 6.2f, terrace + 7.8f, behind);
+            r.Decor("Npc_Terrace", 22.4f, 23.2f, terrace, terrace + 1.9f, npc);
+            r.Slope("Steps_DownToMarket", 25f, terrace, 26.2f, 0f, c); // the only way down: solid
+
+            // The market.
+            r.JumpThroughFloor("Market_Canopy", 33.9f, 42f, 4.5f, c);
+            r.Decor("Npc_Merchant", 37.6f, 38.4f, 0f, 1.9f, npc);
+
+            // Up to the Residences; the floor carries on under the stairs to the Central Plaza.
+            r.JumpThroughStairs("Stairs_Lower", 41f, 0f, 47.3f, 6.3f, c);
+            r.JumpThroughFloor("Stairs_Landing", 47.3f, 54.2f, 6.3f, c);
+            r.Decor("Landing_Column", 51.4f, 52.6f, 0f, 6.3f, behind);
+            r.Slope("Stairs_Upper", 54.2f, 6.3f, 57f, 8.6f, c); // from the landing it's the only way on: solid
+            r.Block("Upper_Floor", 57f, 63f, 8.1f, 8.6f, c);
+            r.Decor("Exit_ToResidences", 62.4f, 63f, 8.6f, 12.6f, exit);
+            r.Decor("Exit_ToCentralPlaza", 62.4f, 63f, 0f, 4f, exit);
         }
 
         /// <summary>
@@ -2041,6 +2086,48 @@ namespace ShatteredAge.EditorTools
                 sr.sprite = SandboxBuilder.EnsureWedgeSprite();
                 sr.color = color;
                 sr.sortingLayerName = "Midground";
+            }
+
+            /// <summary>
+            /// Jump-through stairs (OneWayPlatform layer): a one-way edge from (<paramref name="x0"/>, <paramref name="y0"/>)
+            /// to (<paramref name="x1"/>, <paramref name="y1"/>). For stairs whose foot a floor carries on past: she keeps
+            /// to the floor and jumps onto them (docs/design/world-elements.md). Where stairs are the only way, use a solid
+            /// <see cref="Slope"/>. Graybox art: a plank along the surface.
+            /// </summary>
+            public void JumpThroughStairs(string name, float x0, float y0, float x1, float y1, Color color)
+            {
+                var go = new GameObject(name) { layer = LayerMask.NameToLayer("OneWayPlatform") };
+                go.transform.SetParent(level, false);
+                var from = new Vector2(x0, y0);
+                var to = new Vector2(x1, y1);
+                var edge = go.AddComponent<EdgeCollider2D>();
+                edge.points = new[] { from, to };
+                edge.usedByEffector = true;
+                var effector = go.AddComponent<PlatformEffector2D>();
+                effector.useOneWay = true;
+                effector.surfaceArc = 160f;
+                effector.useColliderMask = false; // the layer matrix decides who it holds up (D22), as for jump-through floors
+                effector.useSideFriction = false;
+                effector.useSideBounce = false;
+
+                Vector2 along = to - from;
+                Vector2 normal = new Vector2(-along.y, along.x).normalized;
+                var plank = new GameObject("Art").AddComponent<SpriteRenderer>();
+                plank.transform.SetParent(go.transform, false);
+                plank.transform.position = (from + to) * 0.5f - normal * 0.2f;
+                plank.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg);
+                plank.sprite = shared.Square;
+                plank.drawMode = SpriteDrawMode.Tiled;
+                plank.size = new Vector2(along.magnitude, 0.4f);
+                plank.color = color;
+                plank.sortingLayerName = "Midground";
+            }
+
+            /// <summary>A jump-through floor with graybox art (a thin plank under its top).</summary>
+            public void JumpThroughFloor(string name, float xMin, float xMax, float top, Color color)
+            {
+                OneWayFloor(name, level, xMin, xMax, top, null);
+                Panel(name + "_Art", level, xMin, xMax, top - 0.4f, top, color, "Midground");
             }
 
             /// <summary>A solid block with no sprite, on the Ground layer: the art draws it.</summary>

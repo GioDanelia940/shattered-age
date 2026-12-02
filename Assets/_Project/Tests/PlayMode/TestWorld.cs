@@ -159,6 +159,25 @@ namespace ShatteredAge.Tests
             return go;
         }
 
+        /// <summary>
+        /// Jump-through stairs (OneWayPlatform layer, as the builder makes them): a one-way edge from <paramref name="from"/>
+        /// to <paramref name="to"/>. Walked past from a floor, jumped onto, walked up, dropped through.
+        /// </summary>
+        public GameObject CreateJumpThroughStairs(Vector2 from, Vector2 to)
+        {
+            var go = Track(new GameObject("TestStairs") { layer = OneWayLayer });
+            var edge = go.AddComponent<EdgeCollider2D>();
+            edge.points = new[] { from, to };
+            edge.usedByEffector = true;
+            var effector = go.AddComponent<PlatformEffector2D>();
+            effector.useOneWay = true;
+            effector.surfaceArc = 160f;
+            effector.useColliderMask = false;
+            effector.useSideFriction = false;
+            effector.useSideBounce = false;
+            return go;
+        }
+
         /// <summary>A slope rising at <paramref name="degrees"/> from <paramref name="startX"/> on y = 0 over <paramref name="run"/> units, with flat ground before and after it. Returns its height.</summary>
         public float CreateHill(float startX, float run, float degrees, float left = -20f, float right = 60f)
         {

@@ -7,9 +7,13 @@ Platforms, hazards and secrets: the pieces rooms are built from. The user decide
 - The user: "we should be able to walk on slopes, what I meant is that every surface should be more or less 2d so her feet fits properly". Surfaces are side view (no depth to move into, not a beat 'em up), but they don't have to be level.
 - **Walkable up to 50 degrees.** Her speed runs along the slope, she stands still on it without sliding, and she doesn't hop off a crest or the top of a slope. Steeper surfaces aren't ground: she slides off them.
 - **Stairs** are drawn steps over one straight ramp collider, so she walks them like a slope.
+- **Where stairs meet a floor, she keeps to the floor** (the user, 2026-12-02: "it should be basically rule to take flat surface if stairs meet, but if it's only stairs take stairs, in this case we will need to jump up for stairs"). So there are two kinds:
+  - **Jump-through stairs,** where a floor carries on past their foot: walking along the floor she passes the foot and goes under them; she jumps onto them to take them, walks up and down them, and drops through them with Down + Jump. Their landings are jump-through floors. At their top, walking off a landing onto them takes her down them; where the landing carries on, she stays on it.
+  - **Solid stairs,** where they're the only way on (no floor carries on past their foot): she just walks up them, as on any slope.
+  - Builders: `RoomBuild.JumpThroughStairs` and `RoomBuild.Slope`; tests: `StairsTests`, `SlopeTests`.
 - **Small steps down** (up to 0.35 units) keep her on the ground; bigger drops are ledges.
 - **Her feet:** she stands upright with her standing pose; on a slope she stands on the surface at her centre, so on steep ones (45 degrees) the uphill boot dips in a little and the downhill one hangs a little. Slope poses could come later if it shows.
-- **Not yet:** one-way (jump-through) slopes, and enemies on slopes (they keep their own movement).
+- **Not yet:** enemies on slopes and stairs (they keep their own movement).
 - **Testing room:** `TestingGround_Slopes` (debug menu): a 20-degree hill, a 30-degree ramp to a ledge with 45-degree stairs down, a 60-degree slope too steep to stand on, and a peak.
 
 ## Jump-through floors (decided 2026-11-28 for the hub's buildings)
