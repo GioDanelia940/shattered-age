@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &239031594
+--- !u!1 &195691955
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,9 +127,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 239031597}
-  - component: {fileID: 239031596}
-  - component: {fileID: 239031595}
+  - component: {fileID: 195691958}
+  - component: {fileID: 195691957}
+  - component: {fileID: 195691956}
   m_Layer: 0
   m_Name: DialogueBox
   m_TagString: Untagged
@@ -137,28 +137,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &239031595
+--- !u!114 &195691956
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 239031594}
+  m_GameObject: {fileID: 195691955}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 59b0b16993d767147a1e550b3092f001, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.DialogueBox
-  document: {fileID: 239031596}
+  document: {fileID: 195691957}
   dialogue: {fileID: 11400000, guid: 228709fff38a71a4c8e91976fb4783fd, type: 2}
   showSeconds: 4
---- !u!114 &239031596
+--- !u!114 &195691957
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 239031594}
+  m_GameObject: {fileID: 195691955}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
@@ -175,13 +175,13 @@ MonoBehaviour:
   m_PivotReferenceSize: 0
   m_Pivot: 0
   m_WorldSpaceCollider: {fileID: 0}
---- !u!4 &239031597
+--- !u!4 &195691958
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 239031594}
+  m_GameObject: {fileID: 195691955}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -190,7 +190,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &319101857
+--- !u!1 &220198309
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -198,42 +198,39 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 319101860}
-  - component: {fileID: 319101859}
-  - component: {fileID: 319101858}
+  - component: {fileID: 220198312}
+  - component: {fileID: 220198311}
+  - component: {fileID: 220198310}
   m_Layer: 0
-  m_Name: GameHud
+  m_Name: PauseMenu
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &319101858
+--- !u!114 &220198310
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 319101857}
+  m_GameObject: {fileID: 220198309}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 051646457b0f0954ea212d3854f1a6ca, type: 3}
+  m_Script: {fileID: 11500000, guid: 810ab6258756df247a0ecd27f3599d13, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.GameHud
-  document: {fileID: 319101859}
-  playerHealth: {fileID: 1859831714}
-  playerHealing: {fileID: 1859831721}
-  playerGuard: {fileID: 1859831720}
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.PauseMenu
+  document: {fileID: 220198311}
+  pauseRequested: {fileID: 11400000, guid: 90c018848116be74f8e73e7d7bc3faf8, type: 2}
   menuOpen: {fileID: 11400000, guid: 594743114841eb04aa7b1d9f1f8538a4, type: 2}
-  trailDelay: 0.4
-  trailSpeed: 1.2
---- !u!114 &319101859
+  quitToTitle: {fileID: 11400000, guid: a6748835a75ac1447bf5b1e8a19b1766, type: 2}
+--- !u!114 &220198311
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 319101857}
+  m_GameObject: {fileID: 220198309}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
@@ -241,8 +238,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: 8f38966031967fc4b90bbd745986d776, type: 2}
   m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 9197481963319205126, guid: 43eb4e775ce1f8b4eb6b3fc97ab99ac8, type: 3}
-  m_SortingOrder: -10
+  sourceAsset: {fileID: 9197481963319205126, guid: b8cf0dbcd698da342bb6960b5a82ab1c, type: 3}
+  m_SortingOrder: 10
   m_Position: 0
   m_WorldSpaceSizeMode: 1
   m_WorldSpaceWidth: 1920
@@ -250,13 +247,130 @@ MonoBehaviour:
   m_PivotReferenceSize: 0
   m_Pivot: 0
   m_WorldSpaceCollider: {fileID: 0}
---- !u!4 &319101860
+--- !u!4 &220198312
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 319101857}
+  m_GameObject: {fileID: 220198309}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &352005395
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 352005401}
+  - component: {fileID: 352005400}
+  - component: {fileID: 352005399}
+  - component: {fileID: 352005397}
+  - component: {fileID: 352005396}
+  - component: {fileID: 352005398}
+  m_Layer: 0
+  m_Name: Game
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &352005396
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 352005395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 915a0f0c7cc4e7e4c942f4b2d448536c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Core.RoomLoader
+  transitions: {fileID: 11400000, guid: d9daf2e172c5a0e46ae965b9e1d74ac9, type: 2}
+  player: {fileID: 2081110774}
+  playerCamera: {fileID: 1327795891}
+  confiner: {fileID: 1327795890}
+  fader: {fileID: 352005397}
+  fadeOutSeconds: 0.2
+  fadeInSeconds: 0.25
+--- !u!114 &352005397
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 352005395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb6677d9f9bf89e43af688fb663287e2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Core.ScreenFader
+  color: {r: 0, g: 0, b: 0, a: 1}
+--- !u!114 &352005398
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 352005395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa09bc8f6ceb656469b0241ff1490f2d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Core.GameFlow
+  session: {fileID: 352005400}
+  loader: {fileID: 352005396}
+  titleRequested: {fileID: 11400000, guid: 818b2027a155d954b979d81b0bba84f4, type: 2}
+  slotRequests: {fileID: 11400000, guid: 49a2d8d3655f5494fa8b85cde66cf2f5, type: 2}
+  quitToTitle: {fileID: 11400000, guid: a6748835a75ac1447bf5b1e8a19b1766, type: 2}
+--- !u!114 &352005399
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 352005395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8380cc7f46254b4438f1dd2b2741731a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Core.MenuPause
+  menuOpen: {fileID: 11400000, guid: 594743114841eb04aa7b1d9f1f8538a4, type: 2}
+--- !u!114 &352005400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 352005395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac72fdd8a47925b40a86b46888c52696, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Core.GameSession
+  defaultRespawn:
+    room: TestingGround_Combat
+    spawn: start
+  rested: {fileID: 11400000, guid: aeab10289a9377444830f4209491489c, type: 2}
+  weaponChosen: {fileID: 11400000, guid: 759a604921a844f4985f37387be6808a, type: 2}
+  startWithAllAbilities: 1
+  saveInterval: 2
+--- !u!4 &352005401
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 352005395}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -435,7 +549,7 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
   CustomBlends: {fileID: 0}
---- !u!1 &615432081
+--- !u!1 &1017963800
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -443,206 +557,39 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 615432086}
-  - component: {fileID: 615432083}
-  - component: {fileID: 615432085}
-  - component: {fileID: 615432082}
-  - component: {fileID: 615432084}
+  - component: {fileID: 1017963803}
+  - component: {fileID: 1017963802}
+  - component: {fileID: 1017963801}
   m_Layer: 0
-  m_Name: CM Player Camera
+  m_Name: TitleMenu
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &615432082
+--- !u!114 &1017963801
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 615432081}
+  m_GameObject: {fileID: 1017963800}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f453f694addf4275988fac205bc91968, type: 3}
+  m_Script: {fileID: 11500000, guid: 7c98367f896e1e64a989b9adabe36866, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineConfiner2D
-  BoundingShape2D: {fileID: 0}
-  Damping: 0.5
-  SlowingDistance: 5
-  OversizeWindow:
-    Enabled: 0
-    MaxWindowSize: 0
-    Padding: 0
-  m_LegacyMaxWindowSize: -2
---- !u!114 &615432083
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 615432081}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
-  Priority:
-    Enabled: 0
-    m_Value: 0
-  OutputChannel: 1
-  StandbyUpdate: 2
-  m_StreamingVersion: 0
-  m_LegacyPriority: 0
-  Target:
-    TrackingTarget: {fileID: 1859831715}
-    LookAtTarget: {fileID: 0}
-    CustomLookAtTarget: 0
-  Lens:
-    FieldOfView: 40
-    OrthographicSize: 5
-    NearClipPlane: 0.1
-    FarClipPlane: 5000
-    Dutch: 0
-    ModeOverride: 0
-    PhysicalProperties:
-      GateFit: 2
-      SensorSize: {x: 21.946, y: 16.002}
-      LensShift: {x: 0, y: 0}
-      FocusDistance: 10
-      Iso: 200
-      ShutterSpeed: 0.005
-      Aperture: 16
-      BladeCount: 5
-      Curvature: {x: 2, y: 11}
-      BarrelClipping: 0.25
-      Anamorphism: 0
-  BlendHint: 0
---- !u!114 &615432084
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 615432081}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e4a7c0281ae441d408498c79b80a8b58, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Core.CameraPan
-  source: {fileID: 1859831722}
-  confiner: {fileID: 615432082}
-  keepInView: 1
-  targetHeight: 2
---- !u!114 &615432085
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 615432081}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 886251e9a18ece04ea8e61686c173e1b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachinePositionComposer
-  CameraDistance: 10
-  DeadZoneDepth: 0
-  Composition:
-    ScreenPosition: {x: 0, y: 0}
-    DeadZone:
-      Enabled: 0
-      Size: {x: 0.2, y: 0.2}
-    HardLimits:
-      Enabled: 0
-      Size: {x: 0.8, y: 0.8}
-      Offset: {x: 0, y: 0}
-  CenterOnActivate: 1
-  TargetOffset: {x: 0, y: 1.5, z: 0}
-  Damping: {x: 0.5, y: 0.35, z: 0}
-  Lookahead:
-    Enabled: 0
-    Time: 0
-    Smoothing: 0
-    IgnoreY: 0
---- !u!4 &615432086
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 615432081}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5, z: -10}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &654086468
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 654086472}
-  - component: {fileID: 654086471}
-  - component: {fileID: 654086470}
-  - component: {fileID: 654086469}
-  m_Layer: 0
-  m_Name: RestMenu
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &654086469
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 654086468}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6360e4697fbdbbe4495d99393ce2386e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.MenuInputReader
-  actions: {fileID: 0}
-  actionMapName: UI
-  menus:
-  - {fileID: 1743230067}
-  - {fileID: 1547584010}
-  - {fileID: 654086470}
-  repeatDelay: 0.4
-  repeatInterval: 0.12
---- !u!114 &654086470
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 654086468}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7d39bd3b65acac94b96b98bb2482ca1e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.RestMenu
-  document: {fileID: 654086471}
-  openRequested: {fileID: 11400000, guid: 78f05b42b178a024b96f8f8b04649055, type: 2}
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.TitleMenu
+  document: {fileID: 1017963802}
+  titleRequested: {fileID: 11400000, guid: 818b2027a155d954b979d81b0bba84f4, type: 2}
   menuOpen: {fileID: 11400000, guid: 594743114841eb04aa7b1d9f1f8538a4, type: 2}
-  weaponChosen: {fileID: 11400000, guid: 759a604921a844f4985f37387be6808a, type: 2}
-  playerWeapons: {fileID: 1859831719}
---- !u!114 &654086471
+  slotRequests: {fileID: 11400000, guid: 49a2d8d3655f5494fa8b85cde66cf2f5, type: 2}
+--- !u!114 &1017963802
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 654086468}
+  m_GameObject: {fileID: 1017963800}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
@@ -650,8 +597,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: 8f38966031967fc4b90bbd745986d776, type: 2}
   m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 9197481963319205126, guid: 571f1dc896d0d0f44a159d5aa9cffc3d, type: 3}
-  m_SortingOrder: 0
+  sourceAsset: {fileID: 9197481963319205126, guid: 595611f6be9d79f4eb23492b5a31cca6, type: 3}
+  m_SortingOrder: 20
   m_Position: 0
   m_WorldSpaceSizeMode: 1
   m_WorldSpaceWidth: 1920
@@ -659,13 +606,13 @@ MonoBehaviour:
   m_PivotReferenceSize: 0
   m_Pivot: 0
   m_WorldSpaceCollider: {fileID: 0}
---- !u!4 &654086472
+--- !u!4 &1017963803
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 654086468}
+  m_GameObject: {fileID: 1017963800}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -674,7 +621,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1183287293
+--- !u!1 &1088794394
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -682,8 +629,78 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1183287295}
-  - component: {fileID: 1183287294}
+  - component: {fileID: 1088794397}
+  - component: {fileID: 1088794396}
+  - component: {fileID: 1088794395}
+  m_Layer: 0
+  m_Name: DebugMenu
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1088794395
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088794394}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abcda283835c2b44c82e767facd56b91, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.DebugTools.HitboxOverlay
+  bodyLayers:
+    serializedVersion: 2
+    m_Bits: 7936
+  playerLayers:
+    serializedVersion: 2
+    m_Bits: 1280
+  dangerLayers:
+    serializedVersion: 2
+    m_Bits: 6144
+  lineWidth: 2
+--- !u!114 &1088794396
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088794394}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9612e3da49fe61246924b07335120173, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.DebugTools.DebugMenu
+  transitions: {fileID: 11400000, guid: d9daf2e172c5a0e46ae965b9e1d74ac9, type: 2}
+  playerHealth: {fileID: 2081110772}
+  roomsFolder: /Scenes/Rooms/
+--- !u!4 &1088794397
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088794394}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1126403368
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1126403370}
+  - component: {fileID: 1126403369}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -691,14 +708,14 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!212 &1183287294
+--- !u!212 &1126403369
 SpriteRenderer:
   serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1183287293}
+  m_GameObject: {fileID: 1126403368}
   m_Enabled: 0
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -751,22 +768,22 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!4 &1183287295
+--- !u!4 &1126403370
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1183287293}
+  m_GameObject: {fileID: 1126403368}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0.38268346, w: 0.9238795}
   m_LocalPosition: {x: 0, y: 0.6, z: 0}
   m_LocalScale: {x: 0.55, y: 0.55, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1885013529}
+  m_Father: {fileID: 1708627412}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1370607156
+--- !u!1 &1327795889
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -774,8 +791,298 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1370607158}
-  - component: {fileID: 1370607157}
+  - component: {fileID: 1327795894}
+  - component: {fileID: 1327795891}
+  - component: {fileID: 1327795893}
+  - component: {fileID: 1327795890}
+  - component: {fileID: 1327795892}
+  m_Layer: 0
+  m_Name: CM Player Camera
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1327795890
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1327795889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f453f694addf4275988fac205bc91968, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineConfiner2D
+  BoundingShape2D: {fileID: 0}
+  Damping: 0.5
+  SlowingDistance: 5
+  OversizeWindow:
+    Enabled: 0
+    MaxWindowSize: 0
+    Padding: 0
+  m_LegacyMaxWindowSize: -2
+--- !u!114 &1327795891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1327795889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
+  Priority:
+    Enabled: 0
+    m_Value: 0
+  OutputChannel: 1
+  StandbyUpdate: 2
+  m_StreamingVersion: 0
+  m_LegacyPriority: 0
+  Target:
+    TrackingTarget: {fileID: 2081110773}
+    LookAtTarget: {fileID: 0}
+    CustomLookAtTarget: 0
+  Lens:
+    FieldOfView: 40
+    OrthographicSize: 5
+    NearClipPlane: 0.1
+    FarClipPlane: 5000
+    Dutch: 0
+    ModeOverride: 0
+    PhysicalProperties:
+      GateFit: 2
+      SensorSize: {x: 21.946, y: 16.002}
+      LensShift: {x: 0, y: 0}
+      FocusDistance: 10
+      Iso: 200
+      ShutterSpeed: 0.005
+      Aperture: 16
+      BladeCount: 5
+      Curvature: {x: 2, y: 11}
+      BarrelClipping: 0.25
+      Anamorphism: 0
+  BlendHint: 0
+--- !u!114 &1327795892
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1327795889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4a7c0281ae441d408498c79b80a8b58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Core.CameraPan
+  source: {fileID: 2081110780}
+  confiner: {fileID: 1327795890}
+  keepInView: 1
+  targetHeight: 2
+--- !u!114 &1327795893
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1327795889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 886251e9a18ece04ea8e61686c173e1b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachinePositionComposer
+  CameraDistance: 10
+  DeadZoneDepth: 0
+  Composition:
+    ScreenPosition: {x: 0, y: 0}
+    DeadZone:
+      Enabled: 0
+      Size: {x: 0.2, y: 0.2}
+    HardLimits:
+      Enabled: 0
+      Size: {x: 0.8, y: 0.8}
+      Offset: {x: 0, y: 0}
+  CenterOnActivate: 1
+  TargetOffset: {x: 0, y: 1.5, z: 0}
+  Damping: {x: 0.5, y: 0.35, z: 0}
+  Lookahead:
+    Enabled: 0
+    Time: 0
+    Smoothing: 0
+    IgnoreY: 0
+--- !u!4 &1327795894
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1327795889}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.5, z: -10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1384806417
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1384806421}
+  - component: {fileID: 1384806420}
+  - component: {fileID: 1384806419}
+  - component: {fileID: 1384806418}
+  m_Layer: 0
+  m_Name: RestMenu
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1384806418
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384806417}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6360e4697fbdbbe4495d99393ce2386e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.MenuInputReader
+  actions: {fileID: 0}
+  actionMapName: UI
+  menus:
+  - {fileID: 1017963801}
+  - {fileID: 220198310}
+  - {fileID: 1384806419}
+  repeatDelay: 0.4
+  repeatInterval: 0.12
+--- !u!114 &1384806419
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384806417}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d39bd3b65acac94b96b98bb2482ca1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.RestMenu
+  document: {fileID: 1384806420}
+  openRequested: {fileID: 11400000, guid: 78f05b42b178a024b96f8f8b04649055, type: 2}
+  menuOpen: {fileID: 11400000, guid: 594743114841eb04aa7b1d9f1f8538a4, type: 2}
+  weaponChosen: {fileID: 11400000, guid: 759a604921a844f4985f37387be6808a, type: 2}
+  playerWeapons: {fileID: 2081110777}
+--- !u!114 &1384806420
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384806417}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 8f38966031967fc4b90bbd745986d776, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 571f1dc896d0d0f44a159d5aa9cffc3d, type: 3}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!4 &1384806421
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384806417}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1708627410
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1708627412}
+  - component: {fileID: 1708627411}
+  m_Layer: 0
+  m_Name: CurrencyMarker
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1708627411
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1708627410}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ab7e4976cfe83a4d9fa4d5d05d1a517, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.World.CurrencyMarker
+  visual: {fileID: 1126403369}
+  size: {x: 1, y: 2}
+  playerLayers:
+    serializedVersion: 2
+    m_Bits: 256
+  roomLoader: {fileID: 352005396}
+--- !u!4 &1708627412
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1708627410}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1126403370}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1715162796
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1715162798}
+  - component: {fileID: 1715162797}
   m_Layer: 0
   m_Name: DebugHud
   m_TagString: Untagged
@@ -783,13 +1090,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1370607157
+--- !u!114 &1715162797
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1370607156}
+  m_GameObject: {fileID: 1715162796}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5b76cf48c428aad49a624c97fa22aca6, type: 3}
@@ -797,13 +1104,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.DebugHud
   showControls: 1
   menuOpen: {fileID: 11400000, guid: 594743114841eb04aa7b1d9f1f8538a4, type: 2}
---- !u!4 &1370607158
+--- !u!4 &1715162798
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1370607156}
+  m_GameObject: {fileID: 1715162796}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -812,7 +1119,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1547584009
+--- !u!1 &1717234461
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -820,39 +1127,41 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1547584012}
-  - component: {fileID: 1547584011}
-  - component: {fileID: 1547584010}
+  - component: {fileID: 1717234464}
+  - component: {fileID: 1717234463}
+  - component: {fileID: 1717234462}
   m_Layer: 0
-  m_Name: PauseMenu
+  m_Name: InteractPrompt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1547584010
+--- !u!114 &1717234462
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1547584009}
+  m_GameObject: {fileID: 1717234461}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 810ab6258756df247a0ecd27f3599d13, type: 3}
+  m_Script: {fileID: 11500000, guid: 6e6bfcee328388c4fa1e2f0cab1f8f3d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.PauseMenu
-  document: {fileID: 1547584011}
-  pauseRequested: {fileID: 11400000, guid: 90c018848116be74f8e73e7d7bc3faf8, type: 2}
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.InteractPrompt
+  document: {fileID: 1717234463}
+  interactor: {fileID: 2081110776}
+  input: {fileID: 2081110775}
   menuOpen: {fileID: 11400000, guid: 594743114841eb04aa7b1d9f1f8538a4, type: 2}
-  quitToTitle: {fileID: 11400000, guid: a6748835a75ac1447bf5b1e8a19b1766, type: 2}
---- !u!114 &1547584011
+  heightAbove: 0.3
+  fallbackKey: E
+--- !u!114 &1717234463
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1547584009}
+  m_GameObject: {fileID: 1717234461}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
@@ -860,8 +1169,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: 8f38966031967fc4b90bbd745986d776, type: 2}
   m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 9197481963319205126, guid: b8cf0dbcd698da342bb6960b5a82ab1c, type: 3}
-  m_SortingOrder: 10
+  sourceAsset: {fileID: 9197481963319205126, guid: 5d7fa396867d0f04e98b3be01ad8667b, type: 3}
+  m_SortingOrder: 0
   m_Position: 0
   m_WorldSpaceSizeMode: 1
   m_WorldSpaceWidth: 1920
@@ -869,13 +1178,13 @@ MonoBehaviour:
   m_PivotReferenceSize: 0
   m_Pivot: 0
   m_WorldSpaceCollider: {fileID: 0}
---- !u!4 &1547584012
+--- !u!4 &1717234464
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1547584009}
+  m_GameObject: {fileID: 1717234461}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -884,7 +1193,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1743230066
+--- !u!1 &1735456931
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -892,39 +1201,42 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1743230069}
-  - component: {fileID: 1743230068}
-  - component: {fileID: 1743230067}
+  - component: {fileID: 1735456934}
+  - component: {fileID: 1735456933}
+  - component: {fileID: 1735456932}
   m_Layer: 0
-  m_Name: TitleMenu
+  m_Name: GameHud
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1743230067
+--- !u!114 &1735456932
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1743230066}
+  m_GameObject: {fileID: 1735456931}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7c98367f896e1e64a989b9adabe36866, type: 3}
+  m_Script: {fileID: 11500000, guid: 051646457b0f0954ea212d3854f1a6ca, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.TitleMenu
-  document: {fileID: 1743230068}
-  titleRequested: {fileID: 11400000, guid: 818b2027a155d954b979d81b0bba84f4, type: 2}
+  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.GameHud
+  document: {fileID: 1735456933}
+  playerHealth: {fileID: 2081110772}
+  playerHealing: {fileID: 2081110779}
+  playerGuard: {fileID: 2081110778}
   menuOpen: {fileID: 11400000, guid: 594743114841eb04aa7b1d9f1f8538a4, type: 2}
-  slotRequests: {fileID: 11400000, guid: 49a2d8d3655f5494fa8b85cde66cf2f5, type: 2}
---- !u!114 &1743230068
+  trailDelay: 0.4
+  trailSpeed: 1.2
+--- !u!114 &1735456933
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1743230066}
+  m_GameObject: {fileID: 1735456931}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
@@ -932,8 +1244,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: 8f38966031967fc4b90bbd745986d776, type: 2}
   m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 9197481963319205126, guid: 595611f6be9d79f4eb23492b5a31cca6, type: 3}
-  m_SortingOrder: 20
+  sourceAsset: {fileID: 9197481963319205126, guid: 43eb4e775ce1f8b4eb6b3fc97ab99ac8, type: 3}
+  m_SortingOrder: -10
   m_Position: 0
   m_WorldSpaceSizeMode: 1
   m_WorldSpaceWidth: 1920
@@ -941,13 +1253,13 @@ MonoBehaviour:
   m_PivotReferenceSize: 0
   m_Pivot: 0
   m_WorldSpaceCollider: {fileID: 0}
---- !u!4 &1743230069
+--- !u!4 &1735456934
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1743230066}
+  m_GameObject: {fileID: 1735456931}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -956,7 +1268,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1859831713
+--- !u!1001 &2081110771
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -1013,10 +1325,10 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: a4bb182801e3e7f468798abd83c0b17b, type: 3}
---- !u!114 &1859831714 stripped
+--- !u!114 &2081110772 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8243217160234914456, guid: a4bb182801e3e7f468798abd83c0b17b, type: 3}
-  m_PrefabInstance: {fileID: 1859831713}
+  m_PrefabInstance: {fileID: 2081110771}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -1024,20 +1336,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 797faf1f78eac3e449927cb5ec115e73, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Combat.Health
---- !u!4 &1859831715 stripped
+--- !u!4 &2081110773 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7425071612254583233, guid: a4bb182801e3e7f468798abd83c0b17b, type: 3}
-  m_PrefabInstance: {fileID: 1859831713}
+  m_PrefabInstance: {fileID: 2081110771}
   m_PrefabAsset: {fileID: 0}
---- !u!50 &1859831716 stripped
+--- !u!50 &2081110774 stripped
 Rigidbody2D:
   m_CorrespondingSourceObject: {fileID: 3148763610929751638, guid: a4bb182801e3e7f468798abd83c0b17b, type: 3}
-  m_PrefabInstance: {fileID: 1859831713}
+  m_PrefabInstance: {fileID: 2081110771}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1859831717 stripped
+--- !u!114 &2081110775 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8706863162689266919, guid: a4bb182801e3e7f468798abd83c0b17b, type: 3}
-  m_PrefabInstance: {fileID: 1859831713}
+  m_PrefabInstance: {fileID: 2081110771}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -1045,10 +1357,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7adea6f7817baf646a8b893e20318b88, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerInputReader
---- !u!114 &1859831718 stripped
+--- !u!114 &2081110776 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 611806690373096057, guid: a4bb182801e3e7f468798abd83c0b17b, type: 3}
-  m_PrefabInstance: {fileID: 1859831713}
+  m_PrefabInstance: {fileID: 2081110771}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -1056,10 +1368,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be3e4ff507e4dd742935e790a105b67a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerInteractor
---- !u!114 &1859831719 stripped
+--- !u!114 &2081110777 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 3047555883398794653, guid: a4bb182801e3e7f468798abd83c0b17b, type: 3}
-  m_PrefabInstance: {fileID: 1859831713}
+  m_PrefabInstance: {fileID: 2081110771}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -1067,10 +1379,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c10c839f1ac5102419d2752335b5adbe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerWeapons
---- !u!114 &1859831720 stripped
+--- !u!114 &2081110778 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2042127808427314929, guid: a4bb182801e3e7f468798abd83c0b17b, type: 3}
-  m_PrefabInstance: {fileID: 1859831713}
+  m_PrefabInstance: {fileID: 2081110771}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -1078,10 +1390,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c802acbbd25022b48a9f775a2617f93f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerGuard
---- !u!114 &1859831721 stripped
+--- !u!114 &2081110779 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8648960245118383242, guid: a4bb182801e3e7f468798abd83c0b17b, type: 3}
-  m_PrefabInstance: {fileID: 1859831713}
+  m_PrefabInstance: {fileID: 2081110771}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -1089,10 +1401,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f0906e3d533f3a846b8c28b7c246fbac, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerHealing
---- !u!114 &1859831722 stripped
+--- !u!114 &2081110780 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5239168643186314151, guid: a4bb182801e3e7f468798abd83c0b17b, type: 3}
-  m_PrefabInstance: {fileID: 1859831713}
+  m_PrefabInstance: {fileID: 2081110771}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -1100,332 +1412,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c6a8b4f138e82fc4b8418d741d8f8a45, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Player.PlayerLook
---- !u!1 &1885013527
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1885013529}
-  - component: {fileID: 1885013528}
-  m_Layer: 0
-  m_Name: CurrencyMarker
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1885013528
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1885013527}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1ab7e4976cfe83a4d9fa4d5d05d1a517, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.World.CurrencyMarker
-  visual: {fileID: 1183287294}
-  size: {x: 1, y: 2}
-  playerLayers:
-    serializedVersion: 2
-    m_Bits: 256
-  roomLoader: {fileID: 2133975042}
---- !u!4 &1885013529
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1885013527}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1183287295}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2042702536
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2042702539}
-  - component: {fileID: 2042702538}
-  - component: {fileID: 2042702537}
-  m_Layer: 0
-  m_Name: DebugMenu
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &2042702537
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2042702536}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: abcda283835c2b44c82e767facd56b91, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.DebugTools.HitboxOverlay
-  bodyLayers:
-    serializedVersion: 2
-    m_Bits: 7936
-  playerLayers:
-    serializedVersion: 2
-    m_Bits: 1280
-  dangerLayers:
-    serializedVersion: 2
-    m_Bits: 6144
-  lineWidth: 2
---- !u!114 &2042702538
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2042702536}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9612e3da49fe61246924b07335120173, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.DebugTools.DebugMenu
-  transitions: {fileID: 11400000, guid: d9daf2e172c5a0e46ae965b9e1d74ac9, type: 2}
-  playerHealth: {fileID: 1859831714}
-  roomsFolder: /Scenes/Rooms/
---- !u!4 &2042702539
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2042702536}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2119739203
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2119739206}
-  - component: {fileID: 2119739205}
-  - component: {fileID: 2119739204}
-  m_Layer: 0
-  m_Name: InteractPrompt
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &2119739204
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2119739203}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6e6bfcee328388c4fa1e2f0cab1f8f3d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.UI.InteractPrompt
-  document: {fileID: 2119739205}
-  interactor: {fileID: 1859831718}
-  input: {fileID: 1859831717}
-  menuOpen: {fileID: 11400000, guid: 594743114841eb04aa7b1d9f1f8538a4, type: 2}
-  heightAbove: 0.3
-  fallbackKey: E
---- !u!114 &2119739205
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2119739203}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
-  m_PanelSettings: {fileID: 11400000, guid: 8f38966031967fc4b90bbd745986d776, type: 2}
-  m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 9197481963319205126, guid: 5d7fa396867d0f04e98b3be01ad8667b, type: 3}
-  m_SortingOrder: 0
-  m_Position: 0
-  m_WorldSpaceSizeMode: 1
-  m_WorldSpaceWidth: 1920
-  m_WorldSpaceHeight: 1080
-  m_PivotReferenceSize: 0
-  m_Pivot: 0
-  m_WorldSpaceCollider: {fileID: 0}
---- !u!4 &2119739206
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2119739203}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2133975041
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2133975047}
-  - component: {fileID: 2133975046}
-  - component: {fileID: 2133975045}
-  - component: {fileID: 2133975043}
-  - component: {fileID: 2133975042}
-  - component: {fileID: 2133975044}
-  m_Layer: 0
-  m_Name: Game
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &2133975042
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2133975041}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 915a0f0c7cc4e7e4c942f4b2d448536c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Core.RoomLoader
-  transitions: {fileID: 11400000, guid: d9daf2e172c5a0e46ae965b9e1d74ac9, type: 2}
-  player: {fileID: 1859831716}
-  playerCamera: {fileID: 615432083}
-  confiner: {fileID: 615432082}
-  fader: {fileID: 2133975043}
-  fadeOutSeconds: 0.2
-  fadeInSeconds: 0.25
---- !u!114 &2133975043
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2133975041}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eb6677d9f9bf89e43af688fb663287e2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Core.ScreenFader
-  color: {r: 0, g: 0, b: 0, a: 1}
---- !u!114 &2133975044
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2133975041}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fa09bc8f6ceb656469b0241ff1490f2d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Core.GameFlow
-  session: {fileID: 2133975046}
-  loader: {fileID: 2133975042}
-  titleRequested: {fileID: 11400000, guid: 818b2027a155d954b979d81b0bba84f4, type: 2}
-  slotRequests: {fileID: 11400000, guid: 49a2d8d3655f5494fa8b85cde66cf2f5, type: 2}
-  quitToTitle: {fileID: 11400000, guid: a6748835a75ac1447bf5b1e8a19b1766, type: 2}
---- !u!114 &2133975045
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2133975041}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8380cc7f46254b4438f1dd2b2741731a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Core.MenuPause
-  menuOpen: {fileID: 11400000, guid: 594743114841eb04aa7b1d9f1f8538a4, type: 2}
---- !u!114 &2133975046
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2133975041}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ac72fdd8a47925b40a86b46888c52696, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ShatteredAge::ShatteredAge.Core.GameSession
-  defaultRespawn:
-    room: TestingGround_Combat
-    spawn: start
-  rested: {fileID: 11400000, guid: aeab10289a9377444830f4209491489c, type: 2}
-  weaponChosen: {fileID: 11400000, guid: 759a604921a844f4985f37387be6808a, type: 2}
-  startWithAllAbilities: 1
-  saveInterval: 2
---- !u!4 &2133975047
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2133975041}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 519420032}
-  - {fileID: 1859831713}
-  - {fileID: 615432086}
-  - {fileID: 2133975047}
-  - {fileID: 1370607158}
-  - {fileID: 319101860}
-  - {fileID: 1743230069}
-  - {fileID: 1547584012}
-  - {fileID: 654086472}
-  - {fileID: 239031597}
-  - {fileID: 2119739206}
-  - {fileID: 1885013529}
-  - {fileID: 2042702539}
+  - {fileID: 2081110771}
+  - {fileID: 1327795894}
+  - {fileID: 352005401}
+  - {fileID: 1715162798}
+  - {fileID: 1735456934}
+  - {fileID: 1017963803}
+  - {fileID: 220198312}
+  - {fileID: 1384806421}
+  - {fileID: 195691958}
+  - {fileID: 1717234464}
+  - {fileID: 1708627412}
+  - {fileID: 1088794397}

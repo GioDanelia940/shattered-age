@@ -734,7 +734,15 @@ namespace ShatteredAge.EditorTools
             r.Prop("Vines_Tree", art + "VineBush3.png", 25.5f, -vineDrop, "Midground", PlayPlaneOrder + 2);
 
             // The market, under the tree.
-            r.Prop("Tree", art + "Tree.png", 29f, 0f, "Midground", -8, scale: 2f);
+            // The tree sways in the wind (the user: "can we animate tree?"; PixelLab take A, 8 frames looping).
+            SpriteRenderer tree = r.Prop("Tree", art + "TreeSway/Tree_00.png", 29f, 0f, "Midground", -8, scale: 2f);
+            if (tree != null)
+            {
+                var sway = new Sprite[8];
+                for (int i = 0; i < sway.Length; i++)
+                    sway[i] = AssetDatabase.LoadAssetAtPath<Sprite>($"{art}TreeSway/Tree_{i:00}.png");
+                tree.gameObject.AddComponent<SpriteLoop>().Configure(sway, 6f, startAtRandom: true);
+            }
             r.Prop("Lantern_Market", art + "Lantern.png", 31.2f, 0f, "Midground", -2);
             r.Prop("Market", art + "Market.png", 36.5f, 0f, "Midground", -3);
 
