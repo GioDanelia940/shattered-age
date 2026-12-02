@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="TitleMenu.uss" />
+    <ui:VisualElement name="titleMenu" class="title-menu title-menu--hidden">
+        <ui:VisualElement name="mainScreen" class="title-menu__screen">
+            <ui:Label name="gameTitle" class="title-menu__game-title" text="SHATTERED AGE" />
+            <ui:VisualElement class="title-menu__rule" />
+            <ui:VisualElement name="mainList" class="title-menu__list" />
+        </ui:VisualElement>
+        <ui:VisualElement name="slotsScreen" class="title-menu__screen title-menu__screen--hidden">
+            <ui:Label class="title-menu__heading" text="Choose a save" />
+            <ui:VisualElement name="slotList" class="title-menu__slots" />
+            <ui:Label class="title-menu__hint" text="W / S: choose   |   A / D: play or erase   |   Enter, Space or E: confirm   |   Esc: back" />
+        </ui:VisualElement>
+        <ui:VisualElement name="confirmScreen" class="title-menu__screen title-menu__screen--hidden">
+            <ui:Label class="title-menu__heading" text="Erase this save?" />
+            <ui:Label class="title-menu__subtext" text="Its whole journey is lost. This can't be undone." />
+            <ui:VisualElement name="confirmList" class="title-menu__confirm-list" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

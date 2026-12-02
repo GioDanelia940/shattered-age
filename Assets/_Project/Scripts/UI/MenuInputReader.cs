@@ -4,9 +4,10 @@ using UnityEngine.InputSystem;
 namespace ShatteredAge.UI
 {
     /// <summary>
-    /// The only code that reads the "UI" action map (D14), as PlayerInputReader is for Gameplay (D1). While the rest
-    /// menu is open it turns Navigate, Submit and Cancel into the menu's intent. Runs in Update on unscaled time,
-    /// because time stops while a menu is open.
+    /// The only code that reads the "UI" action map (D14), as PlayerInputReader is for Gameplay (D1). It turns Navigate,
+    /// Submit and Cancel into the intent of whichever of its <c>menus</c> is open (<see cref="IMenu"/>): the title, pause
+    /// and rest menus. A menu gets no input in the frame it opens, so the key that opened it (E, Esc) isn't also read as
+    /// its Submit or Cancel. Runs in Update on unscaled time, because time stops while a menu is open.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MenuInputReader : MonoBehaviour
@@ -14,7 +15,8 @@ namespace ShatteredAge.UI
         [Tooltip("Leave empty to use the project-wide actions (Project Settings > Input System Package).")]
         [SerializeField] InputActionAsset actions;
         [SerializeField] string actionMapName = "UI";
-        [SerializeField] RestMenu restMenu;
+        [Tooltip("The menus it drives (each implements IMenu); the first open one gets the input.")]
+        [SerializeField] MonoBehaviour[] menus = new MonoBehaviour[0];
         [Tooltip("Seconds a direction must be held before the selection starts repeating.")]
         [SerializeField, Min(0f)] float repeatDelay = 0.4f;
         [Tooltip("Seconds between repeats while a direction is held.")]
@@ -24,7 +26,8 @@ namespace ShatteredAge.UI
         InputAction navigate;
         InputAction submit;
         InputAction cancel;
-        int heldDirection;
+        IMenu current;
+        Vector2Int heldDirection;
         float nextRepeat;
 
         void Awake()
@@ -44,40 +47,52 @@ namespace ShatteredAge.UI
 
         void OnEnable() => map?.Enable();
 
+        IMenu OpenMenu()
+        {
+            foreach (MonoBehaviour behaviour in menus)
+                if (behaviour is IMenu menu && behaviour.isActiveAndEnabled && menu.IsOpen) return menu;
+            return null;
+        }
+
         void Update()
         {
-            if (restMenu == null || !restMenu.IsOpen)
+            IMenu open = OpenMenu();
+            if (open != current)
             {
-                heldDirection = 0;
+                current = open; // opened (or switched) this frame: wait for the next press
+                heldDirection = Vector2Int.zero;
                 return;
             }
+            if (open == null) return;
             if (cancel.WasPressedThisFrame())
             {
-                restMenu.Close();
+                open.Back();
                 return;
             }
             if (submit.WasPressedThisFrame())
             {
-                restMenu.Confirm();
+                open.Confirm();
                 return;
             }
 
-            float y = navigate.ReadValue<Vector2>().y;
-            int direction = y > 0.5f ? -1 : y < -0.5f ? 1 : 0; // up moves to the row above
-            if (direction == 0)
+            Vector2 v = navigate.ReadValue<Vector2>();
+            Vector2Int direction = Vector2Int.zero;
+            if (Mathf.Abs(v.x) > Mathf.Abs(v.y)) direction.x = v.x > 0.5f ? 1 : v.x < -0.5f ? -1 : 0;
+            else direction.y = v.y > 0.5f ? -1 : v.y < -0.5f ? 1 : 0; // up moves to the row above
+            if (direction == Vector2Int.zero)
             {
-                heldDirection = 0;
+                heldDirection = Vector2Int.zero;
             }
             else if (direction != heldDirection)
             {
                 heldDirection = direction;
                 nextRepeat = Time.unscaledTime + repeatDelay;
-                restMenu.MoveSelection(direction);
+                open.Navigate(direction.x, direction.y);
             }
             else if (Time.unscaledTime >= nextRepeat)
             {
                 nextRepeat = Time.unscaledTime + repeatInterval;
-                restMenu.MoveSelection(direction);
+                open.Navigate(direction.x, direction.y);
             }
         }
     }

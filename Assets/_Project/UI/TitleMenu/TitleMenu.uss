@@ -1,0 +1,147 @@
+/* The title menu (D25). A placeholder look: warm amber on near-black, like the rest menu. */
+
+.title-menu {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(12, 10, 12);
+}
+
+.title-menu--hidden {
+    display: none;
+}
+
+.title-menu__screen {
+    align-items: center;
+    width: 1000px;
+}
+
+.title-menu__screen--hidden {
+    display: none;
+}
+
+.title-menu__game-title {
+    font-size: 104px;
+    -unity-font-style: bold;
+    letter-spacing: 18px;
+    color: rgb(242, 230, 201);
+    -unity-text-align: middle-center;
+}
+
+.title-menu__rule {
+    width: 420px;
+    height: 2px;
+    margin: 18px 0 56px 0;
+    background-color: rgba(224, 182, 90, 0.6);
+}
+
+.title-menu__heading {
+    font-size: 52px;
+    -unity-font-style: bold;
+    color: rgb(242, 230, 201);
+    margin-bottom: 28px;
+}
+
+.title-menu__subtext {
+    font-size: 26px;
+    color: rgb(169, 160, 150);
+    margin-bottom: 36px;
+}
+
+.title-menu__hint {
+    font-size: 19px;
+    color: rgb(138, 130, 122);
+    margin-top: 24px;
+    -unity-text-align: middle-center;
+}
+
+.title-menu__list {
+    align-items: center;
+}
+
+.title-menu__confirm-list {
+    flex-direction: row;
+    justify-content: center;
+}
+
+.menu-item {
+    font-size: 38px;
+    color: rgb(169, 160, 150);
+    padding: 8px 36px;
+    margin: 6px 12px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 6px;
+    -unity-text-align: middle-center;
+}
+
+.menu-item--selected {
+    color: rgb(242, 230, 201);
+    border-color: rgb(224, 182, 90);
+    background-color: rgba(224, 182, 90, 0.14);
+}
+
+.title-menu__slots {
+    width: 1000px;
+}
+
+.slot-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 18px 26px;
+    margin-bottom: 14px;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.slot-row--selected {
+    border-color: rgb(224, 182, 90);
+    background-color: rgba(224, 182, 90, 0.14);
+}
+
+.slot-row__text {
+    flex-grow: 1;
+}
+
+.slot-row__title {
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: rgb(242, 230, 201);
+}
+
+.slot-row__detail {
+    font-size: 24px;
+    color: rgb(197, 190, 180);
+    margin-top: 4px;
+}
+
+.slot-row__saved {
+    font-size: 18px;
+    color: rgb(138, 130, 122);
+    margin-top: 4px;
+}
+
+.slot-row__erase {
+    font-size: 22px;
+    color: rgb(169, 120, 110);
+    padding: 6px 18px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 6px;
+}
+
+.slot-row__erase--selected {
+    color: rgb(255, 200, 190);
+    border-color: rgb(200, 90, 80);
+    background-color: rgba(200, 90, 80, 0.18);
+}
+
+.slot-row__erase--hidden {
+    display: none;
+}

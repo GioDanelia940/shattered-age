@@ -7,9 +7,11 @@ using UnityEngine.SceneManagement;
 namespace ShatteredAge.Core
 {
     /// <summary>
-    /// Moves the player between rooms (D6). On a request from <see cref="RoomTransitionChannel"/> it freezes the
-    /// player, fades out, swaps the room scene (unless it's the same room), puts the player on the spawn point,
-    /// keeps the camera inside the new room and fades back in. Lives in the Core scene.
+    /// Moves the player between rooms (D6). On a request from <see cref="RoomTransitionChannel"/> (or <see cref="Go"/>)
+    /// it freezes the player, fades out, swaps the room scene (unless it's the same room), puts the player on the spawn
+    /// point, keeps the camera inside the new room and fades back in. Lives in the Core scene. It doesn't start the game
+    /// by itself: <see cref="GameFlow"/> does, from the title (D25); only a room scene already open when Play is pressed
+    /// is entered at once (development). <see cref="LeaveRoom"/> unloads the room for the title.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class RoomLoader : MonoBehaviour
@@ -23,8 +25,6 @@ namespace ShatteredAge.Core
         [SerializeField] CinemachineConfiner2D confiner;
         [Tooltip("Optional. The fade between rooms.")]
         [SerializeField] ScreenFader fader;
-        [Tooltip("Room loaded when the game starts from the Core scene. Ignored when a room scene is already open.")]
-        [SerializeField] RoomTransitionRequest startRoom;
         [Tooltip("Seconds to fade to black before swapping rooms.")]
         [SerializeField, Min(0f)] float fadeOutSeconds = 0.2f;
         [Tooltip("Seconds to fade back in after the player is placed.")]
@@ -65,16 +65,42 @@ namespace ShatteredAge.Core
 
             // Pressing Play in a room scene: that room is already open, so start in it.
             Room open = FindOpenRoom();
-            if (open != null)
-                Enter(open, open.DefaultSpawn);
-            else if (startRoom.IsValid)
-                StartCoroutine(Transition(startRoom, fadeOut: false));
+            if (open != null) Enter(open, open.DefaultSpawn);
         }
 
-        void OnRequested(RoomTransitionRequest request)
+        void OnRequested(RoomTransitionRequest request) => Go(request);
+
+        /// <summary>Takes the player to <paramref name="request"/>'s room and spawn point (ignored mid-transition).</summary>
+        public void Go(RoomTransitionRequest request)
         {
             if (IsTransitioning || !request.IsValid || player == null) return;
             StartCoroutine(Transition(request, fadeOut: true));
+        }
+
+        /// <summary>
+        /// Leaves the room without entering another (back to the title, D25): fades out, unloads it, and clears the
+        /// fade, since what comes next (the title) covers the screen.
+        /// </summary>
+        public IEnumerator LeaveRoom()
+        {
+            while (IsTransitioning) yield return null;
+            IsTransitioning = true;
+            RigidbodyConstraints2D constraints = player != null ? player.constraints : RigidbodyConstraints2D.None;
+            if (player != null)
+            {
+                player.linearVelocity = Vector2.zero;
+                player.constraints = RigidbodyConstraints2D.FreezeAll;
+            }
+            if (fader != null) yield return fader.FadeTo(1f, fadeOutSeconds);
+            if (CurrentRoom != null)
+            {
+                Scene old = CurrentRoom.gameObject.scene;
+                CurrentRoom = null;
+                yield return SceneSource.Unload(old);
+            }
+            if (player != null) player.constraints = constraints;
+            if (fader != null) fader.Alpha = 0f;
+            IsTransitioning = false;
         }
 
         IEnumerator Transition(RoomTransitionRequest request, bool fadeOut)
@@ -161,7 +187,8 @@ namespace ShatteredAge.Core
             RoomEntered?.Invoke(room);
         }
 
-        static Room FindOpenRoom()
+        /// <summary>A room scene that's loaded, if any (one open when Play was pressed, in development).</summary>
+        public static Room FindOpenRoom()
         {
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {

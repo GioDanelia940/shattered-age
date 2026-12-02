@@ -1,0 +1,139 @@
+/* The HUD (D25). A placeholder look: her portrait in a frame, a health bar, a thinner guard bar and heal pips. */
+
+.hud {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.hud--hidden {
+    display: none;
+}
+
+.hud__top-left {
+    position: absolute;
+    left: 36px;
+    top: 30px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.hud__portrait-frame {
+    width: 124px;
+    height: 124px;
+    border-radius: 62px;
+    border-width: 4px;
+    border-color: rgb(196, 160, 96);
+    background-color: rgb(34, 28, 30);
+    overflow: hidden;
+}
+
+.hud__portrait {
+    flex-grow: 1;
+    background-image: url("PortraitPlaceholder.png");
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+.hud__bars {
+    margin-left: 18px;
+}
+
+.hud__bar {
+    width: 380px;
+    height: 26px;
+    margin-bottom: 8px;
+    border-width: 2px;
+    border-color: rgba(10, 8, 10, 0.9);
+    border-radius: 4px;
+    background-color: rgba(20, 16, 18, 0.78);
+    overflow: hidden;
+}
+
+.hud__bar--guard {
+    width: 300px;
+    height: 12px;
+}
+
+.hud__bar--absent {
+    display: none;
+}
+
+.hud__bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+}
+
+.hud__bar-fill--health {
+    background-color: rgb(176, 46, 52);
+}
+
+.hud__bar-trail {
+    background-color: rgb(236, 214, 196);
+}
+
+.hud__bar-fill--guard {
+    width: 0;
+    background-color: rgb(196, 160, 96);
+}
+
+.hud__bar--broken .hud__bar-fill--guard {
+    background-color: rgb(214, 70, 60);
+}
+
+.hud__bar-text {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: rgb(250, 240, 228);
+    -unity-text-align: middle-center;
+}
+
+.hud__pips {
+    flex-direction: row;
+    margin-top: 2px;
+}
+
+.hud__pip {
+    width: 18px;
+    height: 18px;
+    margin-right: 10px;
+    rotate: 45deg;
+    border-width: 2px;
+    border-color: rgb(140, 196, 200);
+    background-color: rgba(20, 16, 18, 0.6);
+}
+
+.hud__pip--full {
+    background-color: rgb(160, 222, 226);
+}
+
+.hud__top-right {
+    position: absolute;
+    right: 40px;
+    top: 36px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.hud__currency-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 14px;
+    rotate: 45deg;
+    background-color: rgb(224, 182, 90);
+}
+
+.hud__currency {
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: rgb(242, 230, 201);
+}

@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="PauseMenu.uss" />
+    <ui:VisualElement name="pauseMenu" class="pause-menu pause-menu--hidden">
+        <ui:VisualElement class="pause-menu__panel">
+            <ui:Label class="pause-menu__title" text="Paused" />
+            <ui:VisualElement name="pauseList" class="pause-menu__list" />
+            <ui:Label name="saveNote" class="pause-menu__note" text="" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

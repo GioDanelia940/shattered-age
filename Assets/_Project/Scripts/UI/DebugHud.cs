@@ -1,25 +1,20 @@
-using ShatteredAge.Combat;
 using ShatteredAge.Core;
-using ShatteredAge.Player;
 using UnityEngine;
 
 namespace ShatteredAge.UI
 {
     /// <summary>
-    /// Placeholder HUD drawn with IMGUI: health, heal charges, currency (and any dropped currency), the current room
-    /// and a controls hint. Read only. Hidden while a menu is open: IMGUI draws over UI Toolkit. Replace with real UI later.
+    /// Development notes drawn with IMGUI along the bottom of the screen: the current room, any dropped currency, the
+    /// unlocked abilities and a controls hint. The real HUD (<see cref="GameHud"/>) shows health, guard, heals and
+    /// currency. Only in the editor and development builds. Read only. Hidden while a menu is open: IMGUI draws over
+    /// UI Toolkit.
     /// </summary>
     public sealed class DebugHud : MonoBehaviour
     {
-        [SerializeField] Health playerHealth;
-        [SerializeField] PlayerHealing playerHealing;
-        [SerializeField] PlayerWeapons playerWeapons;
-        [SerializeField] PlayerGuard playerGuard;
         [SerializeField] bool showControls = true;
-        [Tooltip("Raised with true when a menu opens and false when it closes (D14). The HUD hides meanwhile.")]
+        [Tooltip("Raised with true when a menu opens and false when it closes (D14). The notes hide meanwhile.")]
         [SerializeField] BoolEventChannel menuOpen;
 
-        GUIStyle big;
         GUIStyle small;
         bool menuShowing;
 
@@ -38,46 +33,34 @@ namespace ShatteredAge.UI
 
         void OnGUI()
         {
-            if (menuShowing) return;
-            big ??= new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold };
+            if (menuShowing || !Debug.isDebugBuild) return;
             small ??= new GUIStyle(GUI.skin.label) { fontSize = 16 };
+            const float line = 22f;
+            float y = Screen.height - 16f - line * (showControls ? 4 : 2);
 
-            if (playerHealth != null)
-            {
-                string hp = playerHealth.IsDead ? "DEAD" : $"HP {playerHealth.Current} / {playerHealth.Max}";
-                if (playerHealing != null)
-                    hp += $"    Heals {playerHealing.Charges} / {playerHealing.MaxCharges}" + (playerHealing.IsHealing ? "  (healing...)" : "");
-                if (playerWeapons != null && playerWeapons.Equipped != null)
-                    hp += $"    Weapon: {playerWeapons.Equipped.displayName}";
-                if (playerGuard != null)
-                    hp += playerGuard.IsGuardBroken ? "    GUARD BROKEN" : $"    Guard {playerGuard.GuardMeter:0}/{playerGuard.GuardMax:0}";
-                GUI.Label(new Rect(24, 16, 900, 40), hp, big);
-            }
-
-            float y = 56f;
             GameSession session = GameSession.Current;
             if (session != null)
             {
-                string line = $"Currency {session.Currency}";
-                if (session.Dropped.Exists) line += $"   (dropped {session.Dropped.Amount} in {session.Dropped.Room})";
-                if (session.CurrentRoom.Length > 0) line += "   Room: " + session.CurrentRoom;
-                GUI.Label(new Rect(24, y, 1000, 24), line, small);
-                y += 24f;
+                string notes = session.CurrentRoom.Length > 0 ? "Room: " + session.CurrentRoom : "No room";
+                if (session.Dropped.Exists) notes += $"   (dropped {session.Dropped.Amount} in {session.Dropped.Room})";
+                notes += session.ActiveSlot >= 0 ? $"   Slot {session.ActiveSlot + 1}" : "   Development session (not saved)";
+                GUI.Label(new Rect(24, y, 1400, line), notes, small);
+                y += line;
 
                 string abilities = string.Empty;
                 foreach (AbilityId ability in System.Enum.GetValues(typeof(AbilityId)))
                     if (session.HasAbility(ability)) abilities += (abilities.Length > 0 ? ", " : "") + ability;
-                GUI.Label(new Rect(24, y, 1000, 24), "Abilities: " + (abilities.Length > 0 ? abilities : "none"), small);
-                y += 24f;
+                GUI.Label(new Rect(24, y, 1400, line), "Abilities: " + (abilities.Length > 0 ? abilities : "none"), small);
+                y += line;
             }
 
             if (showControls)
             {
                 // Two lines: one line ran off the 1280-wide screen and hid Interact.
-                GUI.Label(new Rect(24, y, 1200, 24),
+                GUI.Label(new Rect(24, y, 1400, line),
                     "Move: A/D or arrows (Ctrl walks)   Look: W/S standing (S running slides)   Jump: K or Space (Down + Jump drops through floors)   Interact: E   Heal: Q", small);
-                GUI.Label(new Rect(24, y + 24f, 1200, 24),
-                    "Attack: J (hold W/S to aim; hold J to charge)   Dash: Shift (+Down in the air: slam)   Parry: L (hold to block)",
+                GUI.Label(new Rect(24, y + line, 1400, line),
+                    "Attack: J (hold W/S to aim; hold J to charge)   Dash: Shift (+Down in the air: slam)   Parry: L (hold to block)   Pause: Esc",
                     small);
             }
         }

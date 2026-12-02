@@ -65,6 +65,10 @@ the cut shows.
 
 ## Also open
 
+- **Saving, menus and the HUD (built 2026-12-02, D25, `core-loop.md`):** a load puts her at her last rest point
+  (Claude's default; the user's call to change). The title, pause menu and HUD are placeholder looks, to refine (the
+  portrait is cut from her idle frame). Real keys and a gamepad in the new menus are still to try by hand.
+
 - The air up attack borrows the ground fan's clip, so it hits while she's still drawing. It needs its own clip (could
   come with the air combo).
 - The yard's haze is at 10% on trial (the user, 2026-12-01).

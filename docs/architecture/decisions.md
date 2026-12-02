@@ -336,6 +336,23 @@ D1–D5, D10 and D11 record how the code already works (as of 2026-11-21). D6–
 
 ---
 
+## D25. Three save slots, each a whole campaign, saved continuously; the game opens on a title menu
+**Status:** Accepted 2026-12-02 (the user: "menu with start -> load and 3 character saves, we won't have saves at any moment ... 1 save slot will be entire progression ... what you do is pretty much always latest on 1 save, another save could be used for new campaign"; the rest is Claude's, to change)
+
+**Context:** D8 said how progress is stored but nothing saved it yet, and the game started straight in a room. The user wants a title menu, three slots, each slot one campaign that always holds its latest state, and no quicksave or loading earlier moments.
+
+**Decision:**
+- **Slots:** `SaveStore` (Core) keeps three slots as `slot1.json` to `slot3.json` in `Application.persistentDataPath/saves`, written to a temporary file first and then swapped in, so a crash mid-write keeps the last good save. A file that can't be read shows as empty, with a warning. `JsonUtility`; `SaveData` holds plain fields, enums by name, and a version.
+- **Saved continuously by `GameSession`:** once `Begin(slot)` plays a slot, the session writes it by itself: at once on a rest (and so on a death), an unlock, a weapon change and a boss beaten; within 2 s for small changes (currency); and on quitting (and when the app is paused). No save or load in any menu.
+- **What's saved:** the last rest point, currency, dropped currency, abilities, weapons, bosses beaten, play time. Not saved: the room she's in, health, regular kills. **A load puts her at her last rest point**, refilled, with regular enemies back, as after a rest (Claude's default, as in Hollow Knight; the user can change it).
+- **The flow:** `GameFlow` (Core) shows the title when the game starts from Core. A slot request (the title menu, on the `SaveSlotRequests` channel) plays a slot (a new campaign at the session's start, or a saved one at its rest point) or erases it. Quit to title (the pause menu, the `QuitToTitle` channel) saves, unloads the room (`RoomLoader.LeaveRoom`) and shows the title. `RoomLoader` no longer starts the game by itself.
+- **Development:** pressing Play in a room scene skips the title; that session has no slot and never saves. Tests never save either, unless they give the session a store of their own.
+- **Menus:** the title menu (Start, then the three slots with Play and Erase, and a confirmation before erasing) and the pause menu (Resume, Quit to title, Quit game; Pause is Esc or Start) are UI Toolkit menus (D14). `MenuInputReader` drives whichever `IMenu` is open, and a menu takes no input in the frame it opens. A HUD (`GameHud`: portrait, health and guard bars, heal charges, currency) replaces the IMGUI one, which keeps only development notes.
+
+**Consequences:** `companyName` (still `DefaultCompany`) is part of the save path: set it before a public build, or saves move. New progress (doors, walls, the map) goes in `SaveData` with a default that suits older saves; a change that can't work that way bumps `SaveData.CurrentVersion` and migrates in `GameSession.Apply`. World objects whose state persists need a `PersistentId`. Options, the map and settings menus are still to come.
+
+---
+
 ## Template
 ```
 ## D<n>. <Decision in one line>

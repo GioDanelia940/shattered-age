@@ -1,0 +1,62 @@
+/* The pause menu (D25). A placeholder look, like the rest menu. */
+
+.pause-menu {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(5, 4, 6, 0.7);
+}
+
+.pause-menu--hidden {
+    display: none;
+}
+
+.pause-menu__panel {
+    width: 620px;
+    padding: 36px 40px;
+    align-items: center;
+    background-color: rgba(18, 15, 18, 0.96);
+    border-width: 2px;
+    border-color: rgb(96, 84, 78);
+    border-radius: 8px;
+}
+
+.pause-menu__title {
+    font-size: 56px;
+    -unity-font-style: bold;
+    color: rgb(242, 230, 201);
+    margin-bottom: 24px;
+}
+
+.pause-menu__list {
+    align-items: stretch;
+    width: 420px;
+}
+
+.pause-menu__note {
+    font-size: 19px;
+    color: rgb(138, 130, 122);
+    margin-top: 20px;
+    -unity-text-align: middle-center;
+}
+
+.menu-item {
+    font-size: 34px;
+    color: rgb(169, 160, 150);
+    padding: 8px 24px;
+    margin: 5px 0;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 6px;
+    -unity-text-align: middle-center;
+}
+
+.menu-item--selected {
+    color: rgb(242, 230, 201);
+    border-color: rgb(224, 182, 90);
+    background-color: rgba(224, 182, 90, 0.14);
+}

@@ -1,0 +1,25 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="GameHud.uss" />
+    <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+        <ui:VisualElement class="hud__top-left" picking-mode="Ignore">
+            <ui:VisualElement name="portraitFrame" class="hud__portrait-frame" picking-mode="Ignore">
+                <ui:VisualElement name="portrait" class="hud__portrait" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="hud__bars" picking-mode="Ignore">
+                <ui:VisualElement name="healthBar" class="hud__bar hud__bar--health" picking-mode="Ignore">
+                    <ui:VisualElement name="healthTrail" class="hud__bar-fill hud__bar-trail" picking-mode="Ignore" />
+                    <ui:VisualElement name="healthFill" class="hud__bar-fill hud__bar-fill--health" picking-mode="Ignore" />
+                    <ui:Label name="healthText" class="hud__bar-text" text="" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="guardBar" class="hud__bar hud__bar--guard" picking-mode="Ignore">
+                    <ui:VisualElement name="guardFill" class="hud__bar-fill hud__bar-fill--guard" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="healPips" class="hud__pips" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="hud__top-right" picking-mode="Ignore">
+            <ui:VisualElement class="hud__currency-icon" picking-mode="Ignore" />
+            <ui:Label name="currency" class="hud__currency" text="0" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

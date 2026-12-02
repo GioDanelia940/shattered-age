@@ -7,7 +7,8 @@ namespace ShatteredAge.Player
     /// <summary>
     /// Reads the "Gameplay" action map and passes it to PlayerController2D and the other player components (D1).
     /// Disable this component to take control away from the player (cutscenes, death). While a menu is open (the
-    /// menu channel, D14) the Gameplay map is off and the player's intent is cleared.
+    /// menu channel, D14) the Gameplay map is off and the player's intent is cleared. Pause (Esc, Start) raises the
+    /// pause channel, which opens the pause menu (D25).
     /// </summary>
     [RequireComponent(typeof(PlayerController2D))]
     [DisallowMultipleComponent]
@@ -18,6 +19,8 @@ namespace ShatteredAge.Player
         [SerializeField] string actionMapName = "Gameplay";
         [Tooltip("Raised with true when a menu opens and false when it closes (D14).")]
         [SerializeField] BoolEventChannel menuOpen;
+        [Tooltip("Raised when Pause is pressed: the pause menu opens (D25).")]
+        [SerializeField] EventChannel pauseRequested;
 
         /// <summary>True while a menu has taken the input.</summary>
         public bool MenuOpen { get; private set; }
@@ -27,6 +30,13 @@ namespace ShatteredAge.Player
         {
             get => menuOpen;
             set => menuOpen = value;
+        }
+
+        /// <summary>The pause channel (tests, builders).</summary>
+        public EventChannel PauseChannel
+        {
+            get => pauseRequested;
+            set => pauseRequested = value;
         }
 
         PlayerController2D controller;
@@ -46,6 +56,7 @@ namespace ShatteredAge.Player
         InputAction dashAction;
         InputAction parry;
         InputAction walk;
+        InputAction pause;
 
         void Awake()
         {
@@ -75,6 +86,7 @@ namespace ShatteredAge.Player
             dashAction = map.FindAction("Dash", throwIfNotFound: false);
             parry = map.FindAction("Parry", throwIfNotFound: false);
             walk = map.FindAction("Walk", throwIfNotFound: false);
+            pause = map.FindAction("Pause", throwIfNotFound: false);
         }
 
         /// <summary>The keyboard key bound to Interact, for prompts ("E"); empty if it has none.</summary>
@@ -140,6 +152,11 @@ namespace ShatteredAge.Player
         void Update()
         {
             if (MenuOpen) return;
+            if (pause != null && pauseRequested != null && pause.WasPressedThisFrame())
+            {
+                pauseRequested.Raise(); // the pause menu opens and takes the input (the menu channel)
+                return;
+            }
             controller.MoveInput = move.ReadValue<Vector2>();
             controller.WalkHeld = walk != null && walk.IsPressed();
             controller.JumpHeld = jump.IsPressed();

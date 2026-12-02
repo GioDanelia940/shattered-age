@@ -31,10 +31,19 @@ Built in the testing ground on 2026-11-26. Tune healing in `Settings/Player/Play
   - refills health and heal charges;
   - sets this rest point as the respawn;
   - brings back defeated regular enemies everywhere (bosses stay dead).
-- Saving to disk happens here once saving exists (D8).
+- Resting saves the campaign at once (D25), and a load puts her back here.
 
 ## Enemies coming back (decided: only when resting)
 
 - Defeated regular enemies stay dead when the player leaves and re-enters a room, until the player rests.
 - The game remembers defeated enemies per room by a stable id (D8's `PersistentId`).
 - Bosses never come back.
+
+## Saving (decided 2026-12-02, D25)
+
+The user: "3 character saves, we won't have saves at any moment ... 1 save slot will be entire progression ... what you do is pretty much always latest on 1 save, another save could be used for new campaign".
+- **Three slots,** each one whole campaign. The title menu: Start, then the slots; an empty slot starts a new campaign, a filled one continues it. A filled slot can be erased, after a confirmation.
+- **Always the latest:** the game saves by itself as she plays (rests, deaths, unlocks at once; currency within two seconds; on quitting). No quicksave, no loading an earlier moment.
+- **Loading puts her at her last rest point** (Claude's default, as in Hollow Knight): refilled, with regular enemies back, carrying what she carried. Open for the user to change.
+- **Pause menu:** Resume, Quit to title, Quit game.
+- **HUD** (placeholder look, to refine): her portrait, a health bar, a guard bar, heal charges and currency.

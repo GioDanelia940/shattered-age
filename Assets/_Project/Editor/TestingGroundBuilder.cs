@@ -76,6 +76,14 @@ namespace ShatteredAge.EditorTools
         const string RestMenuRequestedPath = Root + "/Settings/Events/RestMenuRequested.asset";
         const string MenuOpenPath = Root + "/Settings/Events/MenuOpen.asset";
         const string WeaponChosenPath = Root + "/Settings/Events/WeaponChosen.asset";
+        // D25: the title, the save slots and the pause menu
+        const string TitleRequestedPath = Root + "/Settings/Events/TitleRequested.asset";
+        const string SaveSlotsPath = Root + "/Settings/Events/SaveSlotRequests.asset";
+        const string QuitToTitlePath = Root + "/Settings/Events/QuitToTitle.asset";
+        const string PauseRequestedPath = Root + "/Settings/Events/PauseRequested.asset";
+        const string TitleMenuUxmlPath = Root + "/UI/TitleMenu/TitleMenu.uxml";
+        const string PauseMenuUxmlPath = Root + "/UI/PauseMenu/PauseMenu.uxml";
+        const string GameHudUxmlPath = Root + "/UI/GameHud/GameHud.uxml";
         const string ThemePath = Root + "/UI/Theme/ShatteredAgeTheme.tss";
         const string PanelSettingsPath = Root + "/UI/PanelSettings.asset";
         const string RestMenuUxmlPath = Root + "/UI/RestMenu/RestMenu.uxml";
@@ -159,7 +167,7 @@ namespace ShatteredAge.EditorTools
             AddMissingPlayerSlide(EnsureSlideSettings());
             EnsureAsset<EventChannel>(RestMenuRequestedPath);
             EnsureAsset<WeaponChannel>(WeaponChosenPath);
-            AddMissingPlayerWeapons(EnsureWeapons(), EnsureAsset<BoolEventChannel>(MenuOpenPath));
+            AddMissingPlayerWeapons(EnsureWeapons(), EnsureAsset<BoolEventChannel>(MenuOpenPath), EnsureAsset<EventChannel>(PauseRequestedPath));
             AddMissingPlayerArt();
             EnsureMovementOneWayFloors();
             EnsureAsset<DialogueChannel>(DialoguePath);
@@ -696,6 +704,13 @@ namespace ShatteredAge.EditorTools
             var promptUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(InteractPromptUxmlPath);
             PanelSettings panelSettings = EnsurePanelSettings();
             var restMenuUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(RestMenuUxmlPath);
+            var titleRequested = EnsureAsset<EventChannel>(TitleRequestedPath);
+            var saveSlots = EnsureAsset<SaveSlotChannel>(SaveSlotsPath);
+            var quitToTitle = EnsureAsset<EventChannel>(QuitToTitlePath);
+            var pauseRequested = EnsureAsset<EventChannel>(PauseRequestedPath);
+            var titleUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(TitleMenuUxmlPath);
+            var pauseUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(PauseMenuUxmlPath);
+            var hudUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(GameHudUxmlPath);
             playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SandboxBuilder.PlayerPrefabPath);
             var square = AssetDatabase.LoadAssetAtPath<Sprite>(SandboxBuilder.SquareSpritePath);
 
@@ -758,18 +773,61 @@ namespace ShatteredAge.EditorTools
             loaderSo.FindProperty("playerCamera").objectReferenceValue = cmCamera;
             loaderSo.FindProperty("confiner").objectReferenceValue = confiner;
             loaderSo.FindProperty("fader").objectReferenceValue = fader;
-            loaderSo.FindProperty("startRoom.room").stringValue = StartRoom;
-            loaderSo.FindProperty("startRoom.spawn").stringValue = "start";
             loaderSo.ApplyModifiedPropertiesWithoutUndo();
 
-            var hud = new GameObject("DebugHud").AddComponent<DebugHud>();
+            // D25: the game opens on the title; a save slot starts or continues a campaign (the session's start room is
+            // where a new one begins).
+            var flow = game.AddComponent<GameFlow>();
+            flow.Configure(session, loader, titleRequested, saveSlots, quitToTitle);
+            EditorUtility.SetDirty(flow);
+
+            var debugHud = new GameObject("DebugHud").AddComponent<DebugHud>();
+            var debugHudSo = new SerializedObject(debugHud);
+            debugHudSo.FindProperty("menuOpen").objectReferenceValue = menuOpen;
+            debugHudSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // The HUD (D25): portrait, health, guard, heals and currency, under every menu.
+            var hudObject = new GameObject("GameHud");
+            var hudDocument = hudObject.AddComponent<UIDocument>();
+            hudDocument.panelSettings = panelSettings;
+            hudDocument.visualTreeAsset = hudUxml;
+            hudDocument.sortingOrder = -10;
+            var hud = hudObject.AddComponent<GameHud>();
             var hudSo = new SerializedObject(hud);
+            hudSo.FindProperty("document").objectReferenceValue = hudDocument;
             hudSo.FindProperty("playerHealth").objectReferenceValue = health;
             hudSo.FindProperty("playerHealing").objectReferenceValue = player.GetComponent<PlayerHealing>();
-            hudSo.FindProperty("playerWeapons").objectReferenceValue = player.GetComponent<PlayerWeapons>();
             hudSo.FindProperty("playerGuard").objectReferenceValue = player.GetComponent<PlayerGuard>();
             hudSo.FindProperty("menuOpen").objectReferenceValue = menuOpen;
             hudSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // The title menu (D25): Start, then the three save slots; above everything.
+            var titleObject = new GameObject("TitleMenu");
+            var titleDocument = titleObject.AddComponent<UIDocument>();
+            titleDocument.panelSettings = panelSettings;
+            titleDocument.visualTreeAsset = titleUxml;
+            titleDocument.sortingOrder = 20;
+            var titleMenu = titleObject.AddComponent<TitleMenu>();
+            var titleSo = new SerializedObject(titleMenu);
+            titleSo.FindProperty("document").objectReferenceValue = titleDocument;
+            titleSo.FindProperty("titleRequested").objectReferenceValue = titleRequested;
+            titleSo.FindProperty("menuOpen").objectReferenceValue = menuOpen;
+            titleSo.FindProperty("slotRequests").objectReferenceValue = saveSlots;
+            titleSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // The pause menu (D25): Resume, Quit to title, Quit game.
+            var pauseMenuObject = new GameObject("PauseMenu");
+            var pauseDocument = pauseMenuObject.AddComponent<UIDocument>();
+            pauseDocument.panelSettings = panelSettings;
+            pauseDocument.visualTreeAsset = pauseUxml;
+            pauseDocument.sortingOrder = 10;
+            var pauseMenu = pauseMenuObject.AddComponent<PauseMenu>();
+            var pauseMenuSo = new SerializedObject(pauseMenu);
+            pauseMenuSo.FindProperty("document").objectReferenceValue = pauseDocument;
+            pauseMenuSo.FindProperty("pauseRequested").objectReferenceValue = pauseRequested;
+            pauseMenuSo.FindProperty("menuOpen").objectReferenceValue = menuOpen;
+            pauseMenuSo.FindProperty("quitToTitle").objectReferenceValue = quitToTitle;
+            pauseMenuSo.ApplyModifiedPropertiesWithoutUndo();
 
             // The rest menu (D14): a UI Toolkit document, and the reader for the UI action map.
             var restMenuObject = new GameObject("RestMenu");
@@ -809,7 +867,10 @@ namespace ShatteredAge.EditorTools
 
             var menuReader = restMenuObject.AddComponent<MenuInputReader>();
             var menuReaderSo = new SerializedObject(menuReader);
-            menuReaderSo.FindProperty("restMenu").objectReferenceValue = restMenu;
+            SerializedProperty menus = menuReaderSo.FindProperty("menus");
+            MonoBehaviour[] driven = { titleMenu, pauseMenu, restMenu };
+            menus.arraySize = driven.Length;
+            for (int i = 0; i < driven.Length; i++) menus.GetArrayElementAtIndex(i).objectReferenceValue = driven[i];
             menuReaderSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Dropped currency waits here; it lives in Core so it survives room loads.
@@ -1003,7 +1064,7 @@ namespace ShatteredAge.EditorTools
             EditorUtility.SetDirty(movement);
         }
 
-        static void AddMissingPlayerWeapons(List<WeaponDefinition> weapons, BoolEventChannel menuOpen)
+        static void AddMissingPlayerWeapons(List<WeaponDefinition> weapons, BoolEventChannel menuOpen, EventChannel pauseRequested)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(SandboxBuilder.PlayerPrefabPath);
             try
@@ -1015,8 +1076,11 @@ namespace ShatteredAge.EditorTools
                 for (int i = 0; i < weapons.Count; i++)
                     catalog.GetArrayElementAtIndex(i).objectReferenceValue = weapons[i];
                 so.ApplyModifiedPropertiesWithoutUndo();
-                if (root.TryGetComponent(out PlayerInputReader reader) && reader.MenuOpenChannel == null)
-                    reader.MenuOpenChannel = menuOpen;
+                if (root.TryGetComponent(out PlayerInputReader reader))
+                {
+                    if (reader.MenuOpenChannel == null) reader.MenuOpenChannel = menuOpen;
+                    reader.PauseChannel = pauseRequested; // Pause opens the pause menu (D25)
+                }
                 PrefabUtility.SaveAsPrefabAsset(root, SandboxBuilder.PlayerPrefabPath);
             }
             finally

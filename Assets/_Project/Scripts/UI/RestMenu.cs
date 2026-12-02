@@ -15,7 +15,7 @@ namespace ShatteredAge.UI
     /// <c>UI/RestMenu/RestMenu.uxml</c>; without one the menu still works, unseen (tests).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class RestMenu : MonoBehaviour
+    public sealed class RestMenu : MonoBehaviour, IMenu
     {
         const string HiddenClass = "rest-menu--hidden";
         const string RowClass = "weapon-row";
@@ -86,6 +86,15 @@ namespace ShatteredAge.UI
             if (menuOpen != null) menuOpen.Raise(true);
             Opened?.Invoke();
         }
+
+        /// <summary>The UI map's step (<see cref="IMenu"/>): up and down move through the weapons.</summary>
+        public void Navigate(int dx, int dy)
+        {
+            if (dy != 0) MoveSelection(dy);
+        }
+
+        /// <summary>Cancel: closes without changing anything.</summary>
+        public void Back() => Close();
 
         /// <summary>Moves the selection by <paramref name="delta"/> rows (+1 is down), wrapping around.</summary>
         public void MoveSelection(int delta)

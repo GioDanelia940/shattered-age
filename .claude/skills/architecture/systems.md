@@ -21,13 +21,15 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 
 ## Modules
 
-### Core (built: rooms, session, channels, persistent ids; planned: saving)
+### Core (built: rooms, session, saving, the game's flow, channels, persistent ids)
 `Scripts/Core/`, `ShatteredAge.Core`
-- `EventChannel` (no payload) and `EventChannel<T>` (base `EventChannelBase`): channel assets (D7). Event `Raised`, `Raise(...)`. All listeners are dropped at `SubsystemRegistration`. For a payload, make a sealed subclass per type. Assets: `Settings/Events/RoomTransitions.asset`, `Settings/Events/Rested.asset` (an `EventChannel` the session raises on every rest or death), `RestMenuRequested.asset` (rest points ask for the rest menu), `MenuOpen.asset` (a `BoolEventChannel`: a menu opened or closed, D14), `WeaponChosen.asset` (a `WeaponChannel`).
+- `EventChannel` (no payload) and `EventChannel<T>` (base `EventChannelBase`): channel assets (D7). Event `Raised`, `Raise(...)`. All listeners are dropped at `SubsystemRegistration`. For a payload, make a sealed subclass per type. Assets: `Settings/Events/RoomTransitions.asset`, `Settings/Events/Rested.asset` (an `EventChannel` the session raises on every rest or death), `RestMenuRequested.asset` (rest points ask for the rest menu), `MenuOpen.asset` (a `BoolEventChannel`: a menu opened or closed, D14), `WeaponChosen.asset` (a `WeaponChannel`), and for D25 `TitleRequested.asset`, `SaveSlotRequests.asset` (a `SaveSlotChannel`), `QuitToTitle.asset`, `PauseRequested.asset`.
 - `WeaponChannel` (`WeaponId` payload) and `BoolEventChannel`.
 - `MenuPause`: sets `Time.timeScale` to 0 while the menu channel says a menu is open (D14), and back to 1.
 - `RoomTransitionChannel` carrying `RoomTransitionRequest`: room scene name plus spawn id (an empty spawn means the room's default), plus `Reload` / `WithReload()` to load a room fresh even when the player is already in it (respawning). Raised by exits, doors, death and the debug menu.
-- `GameSession`: the one global accessor, `GameSession.Current` (D9). In memory only until saving (D8). It holds:
+- `GameFlow` (Core scene, D25): from Core it raises `titleRequested`; a `SaveSlotRequest` (Play or Erase, on the `SaveSlotChannel`) plays a slot (`session.Begin(slot)`, then `loader.Go(session.Respawn.WithReload())`) or erases it (not the active one); `quitToTitle` ends the session (saves), `loader.LeaveRoom()`, and shows the title again. With a room scene already open (Play pressed in a room) it does nothing: a development session. `OnTitle`, `Configure`.
+- `SaveStore` (D8, D25): `SlotCount` 3, `DefaultDirectory` (`persistentDataPath/saves`), `Exists`, `Load` (null if empty or unreadable, with a warning), `Save` (temporary file, then swapped in), `Delete`, `PathOf`, static `IsSlot`. `SaveData`: the saved fields (rest point, currency, dropped currency, abilities, weapons, bosses beaten, play time, `savedAt`, `version`).
+- `GameSession`: the one global accessor, `GameSession.Current` (D9). It saves itself (D25): `Begin(slot)` plays a slot (new or saved; refills through the rested channel), `End()` saves and stops, `SaveNow()`; rests, unlocks, weapon changes and bosses write at once, currency within `saveInterval`, and quitting writes the rest. `ActiveSlot` (-1: never saves), `PlaySeconds`, `Store` (tests set their own), `ToSaveData()`. It holds:
   - `CurrentRoom` and `Respawn` (the last rest point);
   - `Currency` (also exp) and `Dropped` (a `DroppedCurrency`: room, position, amount);
   - defeated ids, until the next rest or forever;
@@ -36,7 +38,7 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 
   Methods: `AddCurrency`, `RecoverDroppedCurrency`, `IsDefeated`/`MarkDefeated(id, forever)`, `Rest(at)` (sets the respawn, forgets regular kills, raises the rested channel), `HandlePlayerDeath(dropAt)` (drops currency, rests at the respawn, returns the respawn with a reload), `NotifyRoomEntered`, `Configure`.
 - `Room`: root of a room scene. `Id` (the scene name), `Bounds` (trigger on RoomBounds, used by the camera confiner), `DefaultSpawn`, `FindSpawn(id)`, and static `FindIn(scene)`. `RoomSpawnPoint`: `Id`, feet position.
-- `RoomLoader` (Core scene): handles transition requests. It freezes the player (Rigidbody2D constraints), fades out, unloads the old room, loads the new one additively and makes it the active scene, then places the player, re-targets `CinemachineConfiner2D` and snaps the camera, and fades in. A same-room request only moves the player. If loading fails, it goes back to the previous room. `CurrentRoom`, `IsTransitioning`, event `RoomEntered(Room)`, `SceneSource` (`IRoomSceneSource`; tests swap it). Pressing Play in a room scene starts in that room.
+- `RoomLoader` (Core scene): handles transition requests (the channel, or `Go(request)`); `LeaveRoom()` unloads the room for the title (D25). It freezes the player (Rigidbody2D constraints), fades out, unloads the old room, loads the new one additively and makes it the active scene, then places the player, re-targets `CinemachineConfiner2D` and snaps the camera, and fades in. A same-room request only moves the player. If loading fails, it goes back to the previous room. `CurrentRoom`, `IsTransitioning`, event `RoomEntered(Room)`, `SceneSource` (`IRoomSceneSource`; tests swap it). Pressing Play in a room scene starts in that room; otherwise `GameFlow` starts the game. `FindOpenRoom()` (static).
 - `ScreenFader`: IMGUI full-screen fade (placeholder), `Alpha`, `FadeTo(target, seconds)`.
 - `CoreSceneBootstrap`: when the first scene loaded is a room, loads `Core` additively.
 - `IInteractable`: `Prompt` (what Interact does there, shown above it: "Rest", "Talk", "Enter: Hub") and `Interact(GameObject interactor)`. Implemented by World objects; triggers sit on the Interactable layer.
@@ -172,14 +174,18 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 - `HitboxOverlay` (on the debug menu's object): with `ShowHitboxes`, outlines every collider in the camera's view on `bodyLayers` (found with `Physics2D.OverlapArea`; Ren green, enemies yellow or orange when their `ContactDamage` is on, shots and hazards red) and fills every attack box its owners report through `IHitboxSource` (Ren's cyan, enemies' red); with `ShowSenses`, each `Senses`' sight box, hearing and touch circles. Draws with GL quads (`lineWidth` pixels) in `RenderPipelineManager.endCameraRendering` for game cameras, so it shows in the Game view and builds, not in a camera rendered by hand; a legend at the bottom left.
 - Depends on: anything runtime. Nothing depends on it.
 
-### UI (built: the rest menu; placeholder HUD)
+### UI (built: the title, pause and rest menus, the HUD)
 `Scripts/UI/`, `ShatteredAge.UI`; UXML, USS, the theme and `PanelSettings` in `Assets/_Project/UI/` (D14).
 - `RestMenu`: opens on the `RestMenuRequested` channel (rest points), lists `PlayerWeapons.Owned()` with the equipped one selected, raises `MenuOpen` (true/false) and, on `Confirm`, `WeaponChosen`. Intent: `MoveSelection(delta)` (wraps), `Select(index)`, `Confirm()`, `Close()`. `IsOpen`, `Options`, `SelectedIndex`, `Selected`; events `Opened`, `Closed`. The view is a `UIDocument` with `UI/RestMenu/RestMenu.uxml` (elements `restMenu`, `weaponList`); rows are built in C# and styled only through USS classes. Works without a document (tests). Mouse: hover selects, click equips.
 - `DialogueBox`: shows lines from the dialogue channel at the bottom of the screen for `showSeconds`, a new line replacing the old one. It doesn't pause anything. `IsShowing`, `Current`, `Show`, `Hide`; UXML `UI/DialogueBox/DialogueBox.uxml`. Works without a document (tests).
 - `InteractPrompt`: above the player's `PlayerInteractor.Current`, shows the Interact key (`PlayerInputReader.InteractKeyName`) and the target's `Prompt`; hidden while a menu is open. Placed from viewport coordinates, so the pixel-perfect upscale doesn't shift it. `IsShowing`, `Key`, `Action`; UXML `UI/InteractPrompt/InteractPrompt.uxml`. Works without a document (tests).
-- `MenuInputReader`: the only reader of the UI map (D14): Navigate (with repeat), Submit (Enter, Space, E, south button), Cancel (Esc, east button), on unscaled time, into the open menu's intent.
-- `DebugHud`: IMGUI health, heals, shots, the equipped weapon, currency, room and controls hint. To be replaced by real UI Toolkit HUD.
-- Will own: HUD, map screen, pause and other menus.
+- `IMenu`: `IsOpen`, `Navigate(dx, dy)`, `Confirm()`, `Back()`. The title, pause and rest menus implement it.
+- `TitleMenu` (D25): opens on `TitleRequested`; screens `Main` (Start, Quit), `Slots` (three rows: Play, or Erase on a filled slot; it starts on the most recent save) and `ConfirmErase` (Keep it / Erase it). Raises `SaveSlotRequests` and `MenuOpen`. `Store` (tests), `Slots`, `SelectedSlot`, `EraseSelected`, `YesSelected`, static `PlaceName(room)` and `PlayTime(seconds)`. UXML `UI/TitleMenu/TitleMenu.uxml`. Works without a document (tests).
+- `PauseMenu` (D25): opens on `PauseRequested` (the player's input reader raises it on Pause); Resume, Quit to title (raises `QuitToTitle`), Quit game; Cancel resumes. A note says whether the session saves. UXML `UI/PauseMenu/PauseMenu.uxml`.
+- `GameHud` (D25, placeholder look): portrait (`UI/GameHud/PortraitPlaceholder.png`, cut from her idle frame), health bar with a draining trail, guard bar (red while broken), heal pips, currency. Reads the player and the session every frame; hidden while a menu is open. UXML `UI/GameHud/GameHud.uxml`.
+- `MenuInputReader`: the only reader of the UI map (D14): Navigate (with repeat, both axes), Submit (Enter, Space, E, south button), Cancel (Esc, east button), on unscaled time, into the open `IMenu` among its `menus`. A menu gets no input in the frame it opens.
+- `DebugHud`: IMGUI development notes along the bottom (room, slot, dropped currency, abilities, controls); editor and development builds only.
+- Will own: the map screen, options and other menus.
 - Depends on: anything runtime, read only.
 
 ### Audio (planned)
@@ -195,4 +201,4 @@ DebugTools (dev builds only), Editor tools, Tests ──▶ anything
 
 ### Tests (built)
 `Tests/PlayMode/`, `ShatteredAge.Tests` (assembly `ShatteredAge.Tests.PlayMode`)
-- `TestWorld` (shared builders and physics-step waits), `PlayerMovementTests`, `CombatTests`, `RoomTransitionTests` (rooms built as runtime scenes through a fake `IRoomSceneSource`). Conventions in D11 and the `playmode-test` skill.
+- `TestWorld` (shared builders and physics-step waits), `CodeRooms` (rooms built as runtime scenes, an `IRoomSceneSource`), `PlayerMovementTests`, `CombatTests`, `RoomTransitionTests`, `SaveTests`, `GameFlowTests`, `MenuTests` (save tests write to a temporary folder of their own). Conventions in D11 and the `playmode-test` skill.
