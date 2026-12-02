@@ -90,19 +90,6 @@ namespace ShatteredAge.Tests
         // ---------- Twin daggers ----------
 
         [UnityTest]
-        public IEnumerator TwinDaggers_SwingFast_AndTheirHitsFillTheMeterTwiceAsFast()
-        {
-            yield return PlayerWith(WeaponId.TwinDaggers);
-            Assert.That(player.Combat.Weapon.TotalDuration, Is.EqualTo(0.18f).Within(0.01f), "quick cuts");
-            world.CreateTarget(new Vector2(1f, 1f));
-
-            player.Combat.PressAttack();
-            yield return WaitSeconds(player.Combat.Weapon.TotalDuration + 0.05f);
-
-            Assert.That(player.Ranged.Meter, Is.EqualTo(2f * world.Ranged.meterPerHit).Within(0.001f), "one dagger hit fills twice the usual part");
-        }
-
-        [UnityTest]
         public IEnumerator TwinDaggers_DashStrike_CarriesThePlayer_AndHitsEverythingOnTheWay()
         {
             yield return PlayerWith(WeaponId.TwinDaggers);

@@ -18,8 +18,8 @@ namespace ShatteredAge.Player
     /// and while its hits swing she nearly hangs, drifting and sinking slowly (<see cref="IsHoldingInAir"/>,
     /// <see cref="WeaponDefinition.airComboMomentum"/>, <see cref="WeaponDefinition.airComboFallShare"/>); when it ends
     /// she carries on at most of the sideways speed she had (<see cref="WeaponDefinition.airComboExitMomentum"/>). She gets one
-    /// per time in the air (landing, a wall or a down-attack bounce gives it back; until then Attack in the air does
-    /// nothing, <see cref="AirComboUsed"/>).
+    /// per time in the air (landing, a wall, a double jump or a down-attack bounce gives it back; until then Attack in the
+    /// air does nothing, <see cref="AirComboUsed"/>).
     /// The up and crouch attacks on the ground are the weapon's ground
     /// moves (<see cref="WeaponDefinition.groundUp"/>, <see cref="WeaponDefinition.crouch"/>), each with its own
     /// timing, hit area and damage; the other swings use the weapon's single-swing numbers.
@@ -160,11 +160,19 @@ namespace ShatteredAge.Player
                 Debug.LogError($"{name}: PlayerCombat has no WeaponDefinition assigned.", this);
         }
 
+        void OnEnable()
+        {
+            if (controller != null) controller.AirJumped += OnAirJumped;
+        }
+
         void OnDisable()
         {
+            if (controller != null) controller.AirJumped -= OnAirJumped;
             AttackHeld = false;
             CancelAttack();
         }
+
+        void OnAirJumped() => airComboUsed = false; // a double jump gives the air combo back (the user, 2026-12-02)
 
         /// <summary>Stops the swing now (a dash cutting its recovery short). The combo starts over.</summary>
         public void Cancel() => CancelAttack();

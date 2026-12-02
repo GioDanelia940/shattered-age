@@ -148,6 +148,23 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
+        public IEnumerator ADoubleJump_GivesTheAirComboBack()
+        {
+            world.PlayerAbilities.Add(AbilityId.DoubleJump);
+            yield return SwordPlayerOnGround();
+            yield return Jump();
+            player.Combat.PressAttack();
+            yield return WaitUntil(() => player.Combat.ComboStep == 1, 0.2f, "the air combo");
+            yield return WaitUntil(() => !player.Combat.IsAttacking, Sword.airCombo[0].Duration + 0.3f, "hit 1 should end");
+            Assert.That(player.Combat.AirComboUsed, Is.True, "setup: used in this jump");
+            Assert.That(player.Controller.IsGrounded, Is.False, "setup: still in the air");
+
+            player.Controller.JumpHeld = true;
+            player.Controller.PressJump();
+            yield return WaitUntil(() => !player.Combat.AirComboUsed, 0.2f, "the double jump gives it back (the user, 2026-12-02)");
+        }
+
+        [UnityTest]
         public IEnumerator OnePerJump_AttackInTheAirThenDoesNothing_UntilSheLands()
         {
             SwordPlayerHigh(12f); // high enough that the combo's sink doesn't reach the ground

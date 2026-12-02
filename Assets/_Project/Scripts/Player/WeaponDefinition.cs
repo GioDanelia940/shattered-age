@@ -46,8 +46,7 @@ namespace ShatteredAge.Player
 
     /// <summary>
     /// One weapon (D13): its attack timings, hitboxes and damage, its charged attack, and its trait. The equipped
-    /// one drives <see cref="PlayerCombat"/>; <see cref="PlayerGuard"/> and <see cref="PlayerRanged"/> read its
-    /// trait values. Field defaults are a plain sword with no trait (the base attack the combat tests use);
+    /// one drives <see cref="PlayerCombat"/>; <see cref="PlayerGuard"/> reads its trait values. Field defaults are a plain sword with no trait (the base attack the combat tests use);
     /// <see cref="WeaponPresets"/> holds each weapon's starting numbers. Changes apply live in Play mode.
     /// </summary>
     [CreateAssetMenu(menuName = "Shattered Age/Player/Weapon", fileName = "Weapon")]
@@ -151,8 +150,6 @@ namespace ShatteredAge.Player
         [Range(0f, 1f)] public float swingMoveMultiplier = 1f;
         [Tooltip("Every hit counts as heavy, so normal swings break armour (two-handed sword).")]
         public bool allHitsHeavy;
-        [Tooltip("Multiplies the shot meter gained per hit (twin daggers: 2).")]
-        [Min(0f)] public float meterGainMultiplier = 1f;
         [Tooltip("Blocking stops all damage from the front (no weapon has it since the shield went, 2026-11-29).")]
         public bool blockStopsAllDamage;
         [Tooltip("Seconds added to the perfect-block window (the sword: 0.05).")]

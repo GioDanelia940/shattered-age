@@ -74,7 +74,9 @@ character and needs redrawing if it comes back. What follows is the parry as it 
 - **Opens:** armour (the Armoured's front) and breakable barriers; weak walls later.
 - **Feedback:** a glow that builds while charging, and a heavy impact.
 
-## Ranged attack: a projectile
+## Ranged attack: a projectile (dropped 2026-12-02)
+
+**Dropped** (the user, 2026-12-02: "we are dropping ranged attack"): the code, its input (I) and its HUD line are gone; git history has them (`PlayerRanged`; fa9bf01 is the last commit with it). Enemy shots stay. What it was:
 
 *Built 2026-11-26* (`PlayerRanged`, tuned in `Settings/Player/PlayerRangedSettings.asset`). Shoot is on I, or the right shoulder on a gamepad (user's choice). Shots are `Prefabs/Combat/PlayerShot.prefab`: cyan diamonds, 16 units/s for 0.75 s (about 12 units). The HUD shows "Shots n / 3", and the debug menu can fill the meter. Armour blocks shots from the front, because they aren't heavy.
 

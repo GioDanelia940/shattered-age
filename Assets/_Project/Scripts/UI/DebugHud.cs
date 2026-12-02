@@ -13,7 +13,6 @@ namespace ShatteredAge.UI
     {
         [SerializeField] Health playerHealth;
         [SerializeField] PlayerHealing playerHealing;
-        [SerializeField] PlayerRanged playerRanged;
         [SerializeField] PlayerWeapons playerWeapons;
         [SerializeField] PlayerGuard playerGuard;
         [SerializeField] bool showControls = true;
@@ -48,8 +47,6 @@ namespace ShatteredAge.UI
                 string hp = playerHealth.IsDead ? "DEAD" : $"HP {playerHealth.Current} / {playerHealth.Max}";
                 if (playerHealing != null)
                     hp += $"    Heals {playerHealing.Charges} / {playerHealing.MaxCharges}" + (playerHealing.IsHealing ? "  (healing...)" : "");
-                if (playerRanged != null)
-                    hp += $"    Shots {playerRanged.ShotsAvailable} / {playerRanged.ShotsMax}";
                 if (playerWeapons != null && playerWeapons.Equipped != null)
                     hp += $"    Weapon: {playerWeapons.Equipped.displayName}";
                 if (playerGuard != null)
@@ -80,7 +77,7 @@ namespace ShatteredAge.UI
                 GUI.Label(new Rect(24, y, 1200, 24),
                     "Move: A/D or arrows (Ctrl walks)   Look: W/S standing (S running slides)   Jump: K or Space (Down + Jump drops through floors)   Interact: E   Heal: Q", small);
                 GUI.Label(new Rect(24, y + 24f, 1200, 24),
-                    "Attack: J (hold W/S to aim; hold J to charge)   Dash: Shift (+Down in the air: slam)   Parry: L (hold to block)   Shoot: I",
+                    "Attack: J (hold W/S to aim; hold J to charge)   Dash: Shift (+Down in the air: slam)   Parry: L (hold to block)",
                     small);
             }
         }

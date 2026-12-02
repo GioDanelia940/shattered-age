@@ -291,7 +291,6 @@ namespace ShatteredAge.Player
             weapon.swingMoveMultiplier = 1f;
             weapon.rootWhileSwinging = id != WeaponId.TwinDaggers; // the daggers attack at full speed
             weapon.allHitsHeavy = false;
-            weapon.meterGainMultiplier = 1f;
             weapon.blockStopsAllDamage = false;
             weapon.parryWindowBonus = 0f;
             weapon.downHitBounces = false;
@@ -306,8 +305,7 @@ namespace ShatteredAge.Player
                     break;
                 case WeaponId.TwinDaggers:
                     weapon.displayName = "Twin daggers";
-                    weapon.description = "Quick, close cuts at full speed. Hits fill the shot meter twice as fast.";
-                    weapon.meterGainMultiplier = 2f;
+                    weapon.description = "Quick, close cuts at full speed.";
                     break;
                 case WeaponId.Spear:
                     weapon.displayName = "Spear";

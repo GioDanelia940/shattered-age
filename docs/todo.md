@@ -15,9 +15,9 @@ open, it says so. Move an item to its design doc when it's built.
 2. ~~**Two-hit air combo**~~ Built 2026-12-02 (`weapons.md`, Air 1 and 2): two slashes from take E. The combo cuts
    her jump; she nearly hangs while it swings (2% of her speed, 1% of her fall speed), then carries on at 90% of her speed;
    one per jump
-   (landing, a wall or a down-slash bounce gives it back; a bounce counts as a fresh jump and also gives back the
-   double jump and the air dash, the user, 2026-12-02). **Open: whether a double jump should also give it back (now
-   it doesn't).**
+   (landing, a wall, a double jump or a down-slash bounce gives it back; a bounce counts as a fresh jump and also gives
+   back the double jump and the air dash, the user, 2026-12-02). A double jump gives it back too (the user, 2026-12-02:
+   "it refreshes of course").
 3. **Air block: a short, tight parry instead of a held block.**
    - Now: she can jump while guarding, and the guard stays up in the air (`PlayerGuard` doesn't check the ground).
    - Jumping while guarding: either not allowed at all, or allowed but it drops the guard, which she raises again by

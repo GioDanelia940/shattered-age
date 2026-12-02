@@ -29,7 +29,6 @@ namespace ShatteredAge.Tests
         public PlayerSlide Slide;
         public PlayerDownSlam Slam;
         public PlayerGuard Guard;
-        public PlayerRanged Ranged;
         public PlayerWeapons Weapons;
         public Health Health;
         public Rigidbody2D Body;
@@ -61,7 +60,6 @@ namespace ShatteredAge.Tests
         public readonly PlayerSlideSettings Slide;
         public readonly PlayerDownSlamSettings Slam;
         public readonly PlayerGuardSettings Guard;
-        public readonly PlayerRangedSettings Ranged;
 
         /// <summary>
         /// Each weapon's preset (docs/design/weapons.md), with the test layers. Players' catalogs use these, except
@@ -101,9 +99,6 @@ namespace ShatteredAge.Tests
             Slam.targetLayers = (1 << EnemyLayer) | (1 << GroundLayer);
             Guard = Track(ScriptableObject.CreateInstance<PlayerGuardSettings>());
             Guard.perfectBlock = true; // off in the game for now (docs/todo.md); the parry tests keep it covered
-            Ranged = Track(ScriptableObject.CreateInstance<PlayerRangedSettings>());
-            Ranged.targetLayers = 1 << EnemyLayer;
-            Ranged.blockingLayers = 1 << GroundLayer;
             LayerMask bounceOff = (1 << EnemyLayer) | (1 << EnemyHitboxLayer) | (1 << HazardLayer);
             foreach (WeaponId id in Enum.GetValues(typeof(WeaponId)))
                 Weapons[id] = Track(WeaponPresets.Create(id, Attack.targetLayers, bounceOff));
@@ -198,10 +193,6 @@ namespace ShatteredAge.Tests
             slam.Settings = Slam;
             var guard = go.AddComponent<PlayerGuard>();
             guard.Settings = Guard;
-            var ranged = go.AddComponent<PlayerRanged>();
-            ranged.Settings = Ranged;
-            ranged.ShotPrefab = CreatePlayerShotTemplate();
-            ranged.Fired += shot => Track(shot.gameObject);
             var weapons = go.AddComponent<PlayerWeapons>();
             weapons.Configure(new[] { Attack, Weapons[WeaponId.Greatsword], Weapons[WeaponId.TwinDaggers], Weapons[WeaponId.Spear] });
             go.SetActive(true);
@@ -222,7 +213,6 @@ namespace ShatteredAge.Tests
                 Slide = slide,
                 Slam = slam,
                 Guard = guard,
-                Ranged = ranged,
                 Weapons = weapons,
                 Health = health,
                 Body = go.GetComponent<Rigidbody2D>(),
@@ -332,21 +322,6 @@ namespace ShatteredAge.Tests
             circle.radius = 0.25f;
             go.AddComponent<Health>().Configure(1, 0f);
             return go.AddComponent<Projectile>();
-        }
-
-        /// <summary>An inactive player-shot template (a trigger on PlayerHitbox, 0.75 s lifetime, about 12 units at default speed).</summary>
-        public Projectile CreatePlayerShotTemplate()
-        {
-            var go = Track(new GameObject("TestPlayerShot") { layer = LayerMask.NameToLayer("PlayerHitbox") });
-            go.SetActive(false);
-            go.AddComponent<Rigidbody2D>();
-            var circle = go.AddComponent<CircleCollider2D>();
-            circle.isTrigger = true;
-            circle.radius = 0.25f;
-            go.AddComponent<Health>().Configure(1, 0f);
-            var shot = go.AddComponent<Projectile>();
-            shot.Configure(1, 0.75f);
-            return shot;
         }
 
         /// <summary>A Shooter (3 HP) that fires clones of <paramref name="shot"/>; every shot it fires is tracked for cleanup.</summary>
