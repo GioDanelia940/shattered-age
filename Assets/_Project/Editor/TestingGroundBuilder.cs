@@ -714,12 +714,15 @@ namespace ShatteredAge.EditorTools
             // its near half (the left pillar, to the middle of the opening) in front of her, its far half behind her.
             r.Prop("Gate_Front", art + "GateFront.png", 10.5f + 10f / 48f, 0f, "Foreground", -1);
             r.Prop("Gate_Back", art + "GateBack.png", 10.5f + 10f / 48f, 0f, "Midground", PlayPlaneOrder - 1);
-            // The gate's top is one flat board (the user: "make collision only on top 1 flat, no need for middle arc part"):
-            // the lintel across both pillars, solid, so jumping in the opening doesn't put her inside it and she can stand on
-            // it. Measured in the gate's art (x in its crop, y from its top row; the crop's bottom centre, x 155, row 288, is
-            // the pivot). The pillars and the opening stay open.
+            // The gate's top is one board (the user: "make collision only on top 1 flat, no need for middle arc part"),
+            // solid, so jumping in the opening doesn't put her inside it and she can stand on it. It follows the lintel's
+            // drawn top, which falls from the left capital to the spire: a straight line fitted to it (row = 0.0833 x + 38.7
+            // in the gate's art, 4.8 degrees, within 3 px; the cornice overhanging at the far left left out), so she
+            // stands on the stone, not above it ("here we stand on air"). x in the gate's crop, y from its top row; the
+            // crop's bottom centre, x 155, row 288, is the pivot. The pillars and the opening stay open.
             Vector2 Gate(float x, float row) => new Vector2(10.5f + 10f / 48f + (x - 155f) / 48f, (288f - row) / 48f);
-            r.Solid(null, "Gate_Top", Gate(7f, 0f).x, Gate(265f, 0f).x, Gate(0f, 75f).y, Gate(0f, 48f).y);
+            float LintelTop(float x) => 0.0833f * x + 38.7f;
+            r.SolidBoard("Gate_Top", Gate(28f, LintelTop(28f)), Gate(265f, LintelTop(265f)), 27f / 48f);
             r.Prop("Balustrade_1", art + "Balustrade.png", 16.6f, 0f, "Midground", -4);
             r.Prop("Balustrade_2", art + "Balustrade.png", 21.4f, 0f, "Midground", -4);
             r.Prop("Crates_Terrace", art + "Crates2.png", 19f, 0f, "Midground", -3);
@@ -2233,6 +2236,18 @@ namespace ShatteredAge.EditorTools
                 sr.sprite = SandboxBuilder.EnsureWedgeSprite();
                 sr.color = color;
                 sr.sortingLayerName = "Midground";
+            }
+
+            /// <summary>
+            /// A solid board on the Ground layer whose top runs straight from <paramref name="from"/> to <paramref name="to"/>
+            /// (it may slope), <paramref name="thickness"/> units deep, with no sprite: the art draws it.
+            /// </summary>
+            public void SolidBoard(string name, Vector2 from, Vector2 to, float thickness)
+            {
+                var go = new GameObject(name) { layer = ground };
+                go.transform.SetParent(level, false);
+                var down = new Vector2(0f, thickness);
+                go.AddComponent<PolygonCollider2D>().points = new[] { from, to, to - down, from - down };
             }
 
             /// <summary>The room's level root, for helpers that take a parent.</summary>

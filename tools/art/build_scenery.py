@@ -12,7 +12,9 @@ Every entry in the manifest's "sprites" list makes one PNG under the manifest's 
      anywhere (pockets the flood can't reach), plus pinkish haze (smoke drawn over the background). "key": "edges"
      is for a near-black background, whose colour the image's own outlines share: it only clears solid dark areas
      reached from the border, plus a 2-pixel fringe;
-  4. "erase": rectangles [left, top, right, bottom] (after the crop) cleared to transparent; "erase_polygons": polygons
+  4. "patches": [{"polygon": [[x, y], ...], "from": [dx, dy]}, ...] (after the crop) paint over a shape with the
+     image's own pixels from (x + dx, y + dy), e.g. a post on a staircase painted out with the flight further down;
+     "erase": rectangles [left, top, right, bottom] (after the crop) cleared to transparent; "erase_polygons": polygons
      [[x, y], ...] (after the crop) cleared too, e.g. to cut a staircase's arch down to the stringer under its treads;
   5. "mask_from": another entry's output: this image keeps only the pixels where that one is opaque, so an
      interior can never show outside its building's front, and fills its own gaps inside that shape with that one's
@@ -234,6 +236,19 @@ def build(entry, out_dir, built):
             if taken:
                 print(f"  warning: {entry['name']}: the key took {taken} pixels that don't look like background")
     px = im.load()
+    if entry.get("patches"):
+        from PIL import ImageDraw
+        original = im.copy()
+        opx = original.load()
+        for patch_ in entry["patches"]:
+            shape = Image.new("L", im.size, 0)
+            ImageDraw.Draw(shape).polygon([tuple(v) for v in patch_["polygon"]], fill=255)
+            spx = shape.load()
+            dx, dy = patch_["from"]
+            for y in range(im.height):
+                for x in range(im.width):
+                    if spx[x, y] and 0 <= x + dx < im.width and 0 <= y + dy < im.height:
+                        px[x, y] = opx[x + dx, y + dy]
     for left, top, right, bottom in entry.get("erase", []):
         for y in range(max(0, top), min(im.height, bottom)):
             for x in range(max(0, left), min(im.width, right)):
