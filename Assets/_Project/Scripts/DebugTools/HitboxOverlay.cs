@@ -11,7 +11,9 @@ namespace ShatteredAge.DebugTools
     /// With <see cref="ShowHitboxes"/>: the outline of every body collider in view on the body layers (Ren green,
     /// enemies yellow, or orange when touching them hurts; shots and spikes red), and every attack box at the moment it's
     /// checking for hits (<see cref="IHitboxSource"/>: Ren's cyan, enemies' red, filled). With <see cref="ShowSenses"/>:
-    /// what enemies with <see cref="Senses"/> notice (sight box, hearing circle, touch circle). It finds what to draw
+    /// what enemies with <see cref="Senses"/> notice (sight box, hearing circle, touch circle). With
+    /// <see cref="ShowWorld"/> (the user, 2026-12-02): the world's collision, solid ground white, jump-through floors and
+    /// stairs blue, interactable triggers (doors, rest points, pickups) violet. It finds what to draw
     /// with a physics query over the camera's view, and draws with GL after each game camera renders, lines
     /// <c>lineWidth</c> pixels wide.
     /// Development builds only (D12).
@@ -25,11 +27,18 @@ namespace ShatteredAge.DebugTools
         [SerializeField] LayerMask playerLayers;
         [Tooltip("Which of those are shots and hazards (drawn red).")]
         [SerializeField] LayerMask dangerLayers;
+        [Tooltip("Layers of the world's collision it outlines with Show World: ground, jump-through floors, interactables.")]
+        [SerializeField] LayerMask worldLayers;
+        [Tooltip("Which of those are jump-through (drawn blue).")]
+        [SerializeField] LayerMask oneWayLayers;
+        [Tooltip("Which of those are interactable triggers (drawn violet).")]
+        [SerializeField] LayerMask interactableLayers;
         [Tooltip("Line width, screen pixels.")]
         [SerializeField, Min(1f)] float lineWidth = 2f;
 
         public bool ShowHitboxes { get; set; }
         public bool ShowSenses { get; set; }
+        public bool ShowWorld { get; set; }
 
         static readonly Color PlayerBody = new Color(0.35f, 1f, 0.45f);
         static readonly Color EnemyBody = new Color(1f, 0.85f, 0.2f);
@@ -40,9 +49,14 @@ namespace ShatteredAge.DebugTools
         static readonly Color Sight = new Color(1f, 0.95f, 0.4f, 0.6f);
         static readonly Color Hearing = new Color(0.35f, 0.7f, 1f, 0.7f);
         static readonly Color Touch = new Color(1f, 0.4f, 0.9f, 0.9f);
+        static readonly Color Solid = new Color(0.95f, 0.95f, 0.95f, 0.9f);
+        static readonly Color JumpThrough = new Color(0.45f, 0.75f, 1f, 0.95f);
+        static readonly Color Interactable = new Color(0.75f, 0.5f, 1f, 0.9f);
 
         Material lineMaterial;
         readonly List<Collider2D> found = new List<Collider2D>(64);
+        readonly List<Collider2D> world = new List<Collider2D>(64);
+        readonly List<Vector2> path = new List<Vector2>(16);
         readonly HashSet<GameObject> owners = new HashSet<GameObject>();
         readonly List<IHitboxSource> sources = new List<IHitboxSource>();
         readonly List<Rect> boxes = new List<Rect>();
@@ -53,6 +67,14 @@ namespace ShatteredAge.DebugTools
             bodyLayers = bodies;
             playerLayers = players;
             dangerLayers = dangers;
+        }
+
+        /// <summary>Set up the world's collision for <see cref="ShowWorld"/> from code (builders).</summary>
+        public void ConfigureWorld(LayerMask worldColliders, LayerMask oneWay, LayerMask interactables)
+        {
+            worldLayers = worldColliders;
+            oneWayLayers = oneWay;
+            interactableLayers = interactables;
         }
 
         void Awake()
@@ -81,7 +103,7 @@ namespace ShatteredAge.DebugTools
 
         void Draw(ScriptableRenderContext context, Camera cam)
         {
-            if ((!ShowHitboxes && !ShowSenses) || lineMaterial == null || cam.cameraType != CameraType.Game || !cam.orthographic) return;
+            if ((!ShowHitboxes && !ShowSenses && !ShowWorld) || lineMaterial == null || cam.cameraType != CameraType.Game || !cam.orthographic) return;
 
             Vector2 centre = cam.transform.position;
             Vector2 half = new Vector2(cam.orthographicSize * cam.aspect, cam.orthographicSize) + Vector2.one;
@@ -96,6 +118,7 @@ namespace ShatteredAge.DebugTools
             GL.LoadProjectionMatrix(cam.projectionMatrix);
             GL.modelview = cam.worldToCameraMatrix;
             GL.Begin(GL.QUADS);
+            if (ShowWorld) DrawWorld(centre, half);
             if (ShowSenses) DrawSenses();
             if (ShowHitboxes)
             {
@@ -126,6 +149,20 @@ namespace ShatteredAge.DebugTools
                     source.GetActiveHitboxes(boxes);
                     foreach (Rect box in boxes) attackBoxes.Add((box, isPlayer));
                 }
+            }
+        }
+
+        void DrawWorld(Vector2 centre, Vector2 half)
+        {
+            var filter = new ContactFilter2D { useTriggers = true };
+            filter.SetLayerMask(worldLayers);
+            world.Clear();
+            Physics2D.OverlapArea(centre - half, centre + half, filter, world);
+            foreach (Collider2D c in world)
+            {
+                if (!c.enabled) continue;
+                int layer = c.gameObject.layer;
+                Outline(c, InMask(interactableLayers, layer) ? Interactable : InMask(oneWayLayers, layer) ? JumpThrough : Solid);
             }
         }
 
@@ -171,6 +208,17 @@ namespace ShatteredAge.DebugTools
                 case CapsuleCollider2D capsule:
                     Capsule(capsule, colour);
                     break;
+                case PolygonCollider2D polygon:
+                    for (int i = 0; i < polygon.pathCount; i++)
+                    {
+                        polygon.GetPath(i, path);
+                        Path(polygon.transform, polygon.offset, closed: true, colour);
+                    }
+                    break;
+                case EdgeCollider2D edge:
+                    edge.GetPoints(path);
+                    Path(edge.transform, edge.offset, closed: false, colour);
+                    break;
                 default:
                     Bounds b = c.bounds;
                     Rectangle(new Rect(b.min, b.size), colour);
@@ -208,6 +256,14 @@ namespace ShatteredAge.DebugTools
             float start = upright ? 0f : -90f;
             Arc(a, r, start, start + 180f, colour);
             Arc(b, r, start + 180f, start + 360f, colour);
+        }
+
+        /// <summary>The points in <see cref="path"/>, local to <paramref name="t"/> plus <paramref name="offset"/>, joined up.</summary>
+        void Path(Transform t, Vector2 offset, bool closed, Color colour)
+        {
+            int count = path.Count;
+            for (int i = 0; i < count - (closed ? 0 : 1); i++)
+                Line(t.TransformPoint(path[i] + offset), t.TransformPoint(path[(i + 1) % count] + offset), colour);
         }
 
         static float MaxScale(Transform t) => Mathf.Max(Mathf.Abs(t.lossyScale.x), Mathf.Abs(t.lossyScale.y));
@@ -267,7 +323,7 @@ namespace ShatteredAge.DebugTools
 
         void OnGUI()
         {
-            if (!ShowHitboxes && !ShowSenses) return;
+            if (!ShowHitboxes && !ShowSenses && !ShowWorld) return;
             var style = new GUIStyle(GUI.skin.label) { richText = true, fontSize = 15, padding = new RectOffset(10, 10, 6, 6) };
             string legend = "";
             if (ShowHitboxes)
@@ -276,8 +332,12 @@ namespace ShatteredAge.DebugTools
             if (ShowSenses)
                 legend += (legend.Length > 0 ? "\n" : "") +
                           "<color=#fff266>sight</color>   <color=#59b3ff>hearing</color>   <color=#ff66e6>touch</color>";
+            if (ShowWorld)
+                legend += (legend.Length > 0 ? "\n" : "") +
+                          "<color=#f2f2f2>solid</color>   <color=#73bfff>jump-through</color>   <color=#bf80ff>interactable</color>";
             Vector2 size = style.CalcSize(new GUIContent(legend));
-            var panel = new Rect(16f, Screen.height - size.y - 16f, size.x, size.y);
+            // Bottom right: the bottom left holds the development notes (DebugHud).
+            var panel = new Rect(Screen.width - size.x - 16f, Screen.height - size.y - 16f, size.x, size.y);
             Color tint = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.65f);
             GUI.DrawTexture(panel, Texture2D.whiteTexture);

@@ -57,6 +57,7 @@ namespace ShatteredAge.DebugTools
             {
                 overlay.ShowHitboxes = GUILayout.Toggle(overlay.ShowHitboxes, " Show hitboxes");
                 overlay.ShowSenses = GUILayout.Toggle(overlay.ShowSenses, " Show enemy senses");
+                overlay.ShowWorld = GUILayout.Toggle(overlay.ShowWorld, " Show world collision");
             }
             if (playerHealth != null)
             {

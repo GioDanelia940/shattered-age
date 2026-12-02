@@ -1026,10 +1026,16 @@ namespace ShatteredAge.EditorTools
             menuSo.FindProperty("playerHealth").objectReferenceValue = health;
             menuSo.ApplyModifiedPropertiesWithoutUndo();
             // Hitboxes over the game view, switched on in the menu (the user, 2026-12-02)
-            menu.gameObject.AddComponent<HitboxOverlay>().Configure(
+            var overlay = menu.gameObject.AddComponent<HitboxOverlay>();
+            overlay.Configure(
                 LayerMask.GetMask("Player", "PlayerHitbox", "Enemy", "EnemyHitbox", "Hazard"),
                 LayerMask.GetMask("Player", "PlayerHitbox"),
                 LayerMask.GetMask("EnemyHitbox", "Hazard"));
+            // The world's collision too, from the menu's Show World Collision (the user, 2026-12-02)
+            overlay.ConfigureWorld(
+                LayerMask.GetMask("Ground", "OneWayPlatform", "Interactable"),
+                LayerMask.GetMask("OneWayPlatform"),
+                LayerMask.GetMask("Interactable"));
 
             EditorSceneManager.SaveScene(scene);
         }
