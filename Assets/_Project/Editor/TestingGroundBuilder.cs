@@ -697,7 +697,9 @@ namespace ShatteredAge.EditorTools
 
             // Heights and places, from the art (see tools/art/w01_scenery.json for each crop).
             const float stairsFoot = 41f;              // the lower flight's treads start here, 0.125 under the floor
-            const float run = 210f / 48f, rise = 176f / 48f; // treads from (52, 256) to (262, 80)
+            const float run = 210f / 48f, rise = 176f / 48f; // tread tops from (52, 248) to (262, 72) of the stairs' art
+            const float treadTop = 52f / 48f; // the art's bottom (row 300) below its tread tops' start (row 248): the user,
+                                              // "collision is off", when it sat 8 px lower, on the steps' inner corners
             float stairsTopX = stairsFoot + run;
             float landing = rise - 0.125f;             // 3.54
             float landingEnd = stairsTopX + 248f / 48f; // the slab runs from x 50 to 298 of the landing's art
@@ -752,13 +754,13 @@ namespace ShatteredAge.EditorTools
             r.JumpThroughStairs("Stairs_Lower", stairsFoot + 0.125f * run / rise, 0f, stairsTopX, landing, Color.clear, art: false);
             // The stairs, the landing and the viaduct stand behind the walkway's coping, so it runs on unbroken in front of
             // their feet (drawn in front, the stairs' base covered it).
-            r.Prop("Stairs", art + "Stairs.png", stairsFoot + 118.5f / 48f, -0.125f - 44f / 48f, "Midground", PlayPlaneOrder);
+            r.Prop("Stairs", art + "Stairs.png", stairsFoot + 118.5f / 48f, -0.125f - treadTop, "Midground", PlayPlaneOrder);
             r.OneWayFloor("Stairs_Landing", r.Level, stairsTopX, landingEnd, landing, null);
             r.Prop("Landing", art + "Landing.png", stairsTopX + 130f / 48f, landing - 174f / 48f, "Midground", PlayPlaneOrder - 1);
             // Jump-through, so she can drop off it anywhere (the user: "at any point you should be able to drop down"); the
             // landing ends at its foot, so it's the only way on and she takes it.
             r.JumpThroughStairs("Stairs_Upper", landingEnd, landing, upperX, upper, Color.clear, art: false);
-            r.Prop("StairsUpper", art + "StairsUpper.png", landingEnd + 118.5f / 48f, landing - 44f / 48f, "Midground", PlayPlaneOrder + 1);
+            r.Prop("StairsUpper", art + "StairsUpper.png", landingEnd + 118.5f / 48f, landing - treadTop, "Midground", PlayPlaneOrder + 1);
             // The viaduct: its deck's left end (x 33 of its art) a little under the stairs' top, its piers on the floor.
             float deckLeft = upperX - 0.1f;
             r.Prop("Viaduct", art + "Viaduct.png", deckLeft + (198f - 6f) / 48f, 0f, "Midground", PlayPlaneOrder - 1);
