@@ -229,6 +229,7 @@ namespace ShatteredAge.EditorTools
 
         // The combat wing as a training yard among ruins (the user's concept, drawn by PixelLab: tools/art/yard_scenery.json).
         const string YardArtFolder = Root + "/Art/Environment/TrainingYard";
+        const string WesternEntranceArt = Root + "/Art/Environment/HubCity/WesternEntrance";
         const string DummyArtFolder = CharactersFolder + "/TrainingDummy";
         const string DummyManifestPath = DummyArtFolder + "/TrainingDummy.clips.json";
         static readonly Color YardSkyTop = new Color32(51, 47, 74, 255);     // the far view's top rows, carried on above it
@@ -237,6 +238,8 @@ namespace ShatteredAge.EditorTools
         // Haze over everything behind the play plane, so she and what she fights stand out (the user picked it from a
         // comparison, 2026-12-01; an outline on her looked horrible): a pale violet at 10% (25% washed the yard out).
         static readonly Color YardHaze = new Color32(150, 142, 175, 26);
+        static readonly Color WalkwayEarth = new Color32(60, 56, 72, 255);   // the Western Entrance walkway's bottom rows
+        static readonly Color NpcMarkerColor = new Color(0.85f, 0.4f, 0.72f, 0.45f);
 
         // Midground sorting orders: the scenery behind her sits below HazeOrder; the play plane (the ground she walks
         // on, hazards on it) above it, so the haze lies between them. Characters are on their own layer, above all.
@@ -674,44 +677,74 @@ namespace ShatteredAge.EditorTools
         }
 
         /// <summary>
-        /// The hub city's Western Entrance (HUB_W01), grayboxed from the user's blueprint (2026-12-02, docs/design/hub.md)
-        /// at the game's scale: the blueprint's tile is half a unit (Ren is 4 tiles), so the room is 64 x 18. From the left:
-        /// the city gate on a terrace a unit up; steps down to the market floor; the market under a canopy (jump-through,
-        /// optional in the blueprint); then jump-through stairs up to a landing and a solid flight to the upper floor (to the
-        /// Residences), while the floor carries on under them (to the Central Plaza): she keeps to the floor and jumps onto
-        /// the stairs to take them. Exits aren't wired yet: the walls are closed and the exits marked in red.
+        /// The hub city's Western Entrance (HUB_W01), from the user's blueprint (2026-12-02, docs/design/hub.md) at the
+        /// game's scale (the blueprint's tile is half a unit), drawn by PixelLab in the style of its conversion of the
+        /// blueprint (tools/art/w01_scenery.json). The colliders follow the art, measured in its pixels (48 per unit, pivots
+        /// at the bottom centre of each crop): from the left, the city gate on a terrace two thirds of a unit up; steps down
+        /// to the market floor; the market; jump-through stairs (40 degrees) up to a jump-through landing at 3.54 and a
+        /// solid flight on to the upper floor at 7.21 (to the Residences), while the floor carries on under them (to the
+        /// Central Plaza). Exits aren't wired yet: the walls are closed.
         /// </summary>
         static void BuildWesternEntrance(RoomBuild r)
         {
+            string art = WesternEntranceArt + "/";
+            r.DrawShell = false;
             r.Shell(leftOpen: false, rightOpen: false);
-            Color c = SandboxBuilder.PlatformColor;
-            var behind = new Color(0.16f, 0.17f, 0.22f);
-            var exit = new Color(0.85f, 0.32f, 0.3f, 0.55f);
-            var npc = new Color(0.85f, 0.4f, 0.72f);
+            r.Haze(YardHaze);
+            r.Parallax("Backdrop", art + "Backdrop.png", 2f, new Vector2(0.95f, 0.7f), 6f, -100,
+                new Color32(155, 158, 212, 255), new Color32(144, 137, 179, 255));
+            r.Parallax("MidRuins", art + "MidRuins.png", 2f, new Vector2(0.82f, 0.6f), 5.5f, -90);
 
-            // The terrace and the city gate.
-            const float terrace = 1f;
-            r.Block("Terrace", 1f, 25f, 0f, terrace, c);
+            // Heights and places, from the art (see tools/art/w01_scenery.json for each crop).
+            const float terrace = 32f / 48f;           // the steps drop 32 px
+            const float stepsTop = 25f;                // where the terrace ends and the steps go down
+            const float stepsFoot = stepsTop + 34f / 48f;
+            const float stairsFoot = 41f;              // the lower flight's treads start here, 0.125 under the floor
+            const float run = 210f / 48f, rise = 176f / 48f; // treads from (52, 256) to (262, 80)
+            float stairsTopX = stairsFoot + run;
+            float landing = rise - 0.125f;             // 3.54
+            float landingEnd = stairsTopX + 248f / 48f; // the slab runs from x 50 to 298 of the landing's art
+            float upperX = landingEnd + run;
+            float upper = landing + rise;              // 7.21
+
+            // The walkway: the terrace, then the floor on past the stairs to the right wall; the upper floor over it.
+            r.WalkwayArt("Walkway_Terrace", art + "Walkway.png", 0f, stepsTop + 0.5f, terrace);
+            r.WalkwayArt("Walkway_Floor", art + "Walkway.png", stepsTop + 0.5f, r.Width, 0f);
+            r.WalkwayArt("Walkway_Upper", art + "Walkway.png", upperX, r.Width, upper, earth: false);
+            r.Solid(null, "Terrace", 1f, stepsTop, 0f, terrace);
+            r.Slope("Steps_DownToMarket", stepsTop, terrace, stepsFoot, 0f, Color.clear, art: false); // the only way down: solid
+            r.Prop("Steps", art + "Steps.png", stepsTop + 6f / 48f, terrace - 59f / 48f, "Midground", PlayPlaneOrder + 1);
+
+            // The gate and the terrace.
             r.Spawn("from-outside", 3f, terrace, isDefault: true);
-            r.Decor("Exit_FromOutside", 1f, 1.6f, terrace, terrace + 4f, exit);
-            r.Decor("Gate_PillarLeft", 6.7f, 8f, terrace, terrace + 7.8f, behind);
-            r.Decor("Gate_PillarRight", 12.4f, 14.4f, terrace, terrace + 7.8f, behind);
-            r.Decor("Gate_Arch", 8f, 12.4f, terrace + 6.2f, terrace + 7.8f, behind);
-            r.Decor("Npc_Terrace", 22.4f, 23.2f, terrace, terrace + 1.9f, npc);
-            r.Slope("Steps_DownToMarket", 25f, terrace, 26.2f, 0f, c); // the only way down: solid
+            r.Prop("Gate", art + "Gate.png", 10.5f + 10f / 48f, terrace, "Midground", -6);
+            r.Prop("Balustrade_1", art + "Balustrade.png", 16.6f, terrace, "Midground", -4);
+            r.Prop("Balustrade_2", art + "Balustrade.png", 21.4f, terrace, "Midground", -4);
+            r.Prop("Crates_Terrace", art + "Crates2.png", 19f, terrace, "Midground", -3);
+            r.Prop("Lantern_Terrace", art + "Lantern.png", 24.3f, terrace, "Midground", -2);
+            r.NpcMarker("Npc_Terrace", 22.8f, terrace);
+            r.Prop("Bush_Gate", art + "Bush.png", 5.5f, terrace - 0.45f, "Foreground", 0);
 
-            // The market.
-            r.JumpThroughFloor("Market_Canopy", 33.9f, 42f, 4.5f, c);
-            r.Decor("Npc_Merchant", 37.6f, 38.4f, 0f, 1.9f, npc);
+            // The market, under the tree.
+            r.Prop("Tree", art + "Tree.png", 29f, 0f, "Midground", -8, scale: 2f);
+            r.Prop("Lantern_Market", art + "Lantern.png", 31.2f, 0f, "Midground", -2);
+            r.Prop("Market", art + "Market.png", 36.5f, 0f, "Midground", -3);
+            r.NpcMarker("Npc_Merchant", 38f, 0f);
 
             // Up to the Residences; the floor carries on under the stairs to the Central Plaza.
-            r.JumpThroughStairs("Stairs_Lower", 41f, 0f, 47.3f, 6.3f, c);
-            r.JumpThroughFloor("Stairs_Landing", 47.3f, 54.2f, 6.3f, c);
-            r.Decor("Landing_Column", 51.4f, 52.6f, 0f, 6.3f, behind);
-            r.Slope("Stairs_Upper", 54.2f, 6.3f, 57f, 8.6f, c); // from the landing it's the only way on: solid
-            r.Block("Upper_Floor", 57f, 63f, 8.1f, 8.6f, c);
-            r.Decor("Exit_ToResidences", 62.4f, 63f, 8.6f, 12.6f, exit);
-            r.Decor("Exit_ToCentralPlaza", 62.4f, 63f, 0f, 4f, exit);
+            r.Prop("Arcade", art + "Arcade.png", 47.5f, 0f, "Midground", -9, scale: 1.4f);
+            r.JumpThroughStairs("Stairs_Lower", stairsFoot + 0.125f * run / rise, 0f, stairsTopX, landing, Color.clear, art: false);
+            r.Prop("Stairs", art + "Stairs.png", stairsFoot + 118.5f / 48f, -0.125f - 44f / 48f, "Midground", PlayPlaneOrder + 1);
+            r.OneWayFloor("Stairs_Landing", r.Level, stairsTopX, landingEnd, landing, null);
+            r.Prop("Landing", art + "Landing.png", stairsTopX + 130f / 48f, landing - 174f / 48f, "Midground", PlayPlaneOrder);
+            r.Slope("Stairs_Upper", landingEnd, landing, upperX, upper, Color.clear, art: false); // from the landing it's the only way on
+            r.Prop("StairsUpper", art + "StairsUpper.png", landingEnd + 118.5f / 48f, landing - 44f / 48f, "Midground", PlayPlaneOrder + 1);
+            r.Solid(null, "Upper_Floor", upperX, r.Width - 1f, upper - 0.5f, upper);
+            r.Prop("Banner_Upper", art + "Banner.png", 58.8f, upper - 0.3f - 199f / 48f, "Midground", -2);
+            r.Prop("Lantern_Upper", art + "Lantern.png", 57.2f, upper, "Midground", -2);
+            r.Prop("Lantern_Floor", art + "Lantern.png", 61.8f, 0f, "Midground", -2);
+            r.Prop("Crates_Floor", art + "Crates.png", 52.3f, 0f, "Midground", -3);
+            r.Prop("Bush_Stairs", art + "Bush2.png", 47f, -0.5f, "Foreground", 0);
         }
 
         /// <summary>
@@ -2067,7 +2100,7 @@ namespace ShatteredAge.EditorTools
             /// (<paramref name="x1"/>, <paramref name="y1"/>), left to right, solid below it down to a unit under its
             /// lower end (stand it on a floor or a block). Graybox art: a wedge.
             /// </summary>
-            public void Slope(string name, float x0, float y0, float x1, float y1, Color color)
+            public void Slope(string name, float x0, float y0, float x1, float y1, Color color, bool art = true)
             {
                 float low = Mathf.Min(y0, y1);
                 var go = new GameObject(name) { layer = ground };
@@ -2077,16 +2110,36 @@ namespace ShatteredAge.EditorTools
                     new Vector2(x0, y0), new Vector2(x1, y1), new Vector2(x1, low - 1f), new Vector2(x0, low - 1f),
                 };
 
-                var art = new GameObject("Art");
-                art.transform.SetParent(go.transform, false);
+                if (!art) return; // the room's art draws it
+                var wedge = new GameObject("Art");
+                wedge.transform.SetParent(go.transform, false);
                 bool rising = y1 > y0;
-                art.transform.localPosition = new Vector3(rising ? x0 : x1, low, 0f);
-                art.transform.localScale = new Vector3(rising ? x1 - x0 : x0 - x1, Mathf.Abs(y1 - y0), 1f);
-                var sr = art.AddComponent<SpriteRenderer>();
+                wedge.transform.localPosition = new Vector3(rising ? x0 : x1, low, 0f);
+                wedge.transform.localScale = new Vector3(rising ? x1 - x0 : x0 - x1, Mathf.Abs(y1 - y0), 1f);
+                var sr = wedge.AddComponent<SpriteRenderer>();
                 sr.sprite = SandboxBuilder.EnsureWedgeSprite();
                 sr.color = color;
                 sr.sortingLayerName = "Midground";
             }
+
+            /// <summary>The room's level root, for helpers that take a parent.</summary>
+            public Transform Level => level;
+
+            /// <summary>
+            /// A walkway drawn by tiling <paramref name="path"/> (its top edge is the floor) from <paramref name="xMin"/> to
+            /// <paramref name="xMax"/> with its top at <paramref name="top"/>, on the play plane; with <paramref name="earth"/>,
+            /// a panel of its bottom colour fills the room below it. Art only: the colliders are separate.
+            /// </summary>
+            public void WalkwayArt(string name, string path, float xMin, float xMax, float top, bool earth = true)
+            {
+                float bottom = top - SpriteHeight(path, 1.75f);
+                TiledArt(name, level, path, xMin, xMax, bottom, top, "Midground", PlayPlaneOrder);
+                if (earth) Panel(name + "_Earth", level, xMin, xMax, bottom - 12f, bottom, WalkwayEarth, "Midground", PlayPlaneOrder - 1);
+            }
+
+            /// <summary>Where an NPC will stand: a placeholder figure, on the play plane's side of the haze.</summary>
+            public void NpcMarker(string name, float x, float feet) =>
+                Panel(name, level, x - 0.4f, x + 0.4f, feet, feet + 1.9f, NpcMarkerColor, "Midground", HazeOrder + 1);
 
             /// <summary>
             /// Jump-through stairs (OneWayPlatform layer): a one-way edge from (<paramref name="x0"/>, <paramref name="y0"/>)
@@ -2094,7 +2147,7 @@ namespace ShatteredAge.EditorTools
             /// to the floor and jumps onto them (docs/design/world-elements.md). Where stairs are the only way, use a solid
             /// <see cref="Slope"/>. Graybox art: a plank along the surface.
             /// </summary>
-            public void JumpThroughStairs(string name, float x0, float y0, float x1, float y1, Color color)
+            public void JumpThroughStairs(string name, float x0, float y0, float x1, float y1, Color color, bool art = true)
             {
                 var go = new GameObject(name) { layer = LayerMask.NameToLayer("OneWayPlatform") };
                 go.transform.SetParent(level, false);
@@ -2109,6 +2162,7 @@ namespace ShatteredAge.EditorTools
                 effector.useColliderMask = false; // the layer matrix decides who it holds up (D22), as for jump-through floors
                 effector.useSideFriction = false;
                 effector.useSideBounce = false;
+                if (!art) return; // the room's art draws it
 
                 Vector2 along = to - from;
                 Vector2 normal = new Vector2(-along.y, along.x).normalized;
@@ -2134,7 +2188,7 @@ namespace ShatteredAge.EditorTools
             public void Solid(Transform parent, string name, float xMin, float xMax, float yMin, float yMax)
             {
                 var go = new GameObject(name) { layer = ground };
-                go.transform.SetParent(parent, false);
+                go.transform.SetParent(parent != null ? parent : level, false);
                 go.transform.position = new Vector3((xMin + xMax) * 0.5f, (yMin + yMax) * 0.5f, 0f);
                 go.AddComponent<BoxCollider2D>().size = new Vector2(xMax - xMin, yMax - yMin);
             }

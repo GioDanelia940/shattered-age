@@ -100,6 +100,13 @@ ChatGPT art is concept art only; none of it goes in the game. The user: "give it
 
 **First room: the training yard** (`tools/art/yard_scenery.json`, concept `story/concept/training-yard-concept.png`): a paved yard among ruins (an arch, a broken pillar, low walls), the red-leaved tree with its banner, red shrubs, and beyond them misty mountains and the castle on its cliff under the moon. The dummy is the concept's practice post, with a wooden sword added to its arm for strike mode (`tools/art/dummy.json`).
 
+**Second room: the Western Entrance** (2026-12-02, `tools/art/w01_scenery.json`, the user's blueprint `story/concept/hub-city-western-entrance-v1.png`), the same recipe:
+- **The style anchor** is two conversions of the blueprint's painting (left and right halves, `tools/art/keys/w01/`). The blueprint lays a faint tile grid over its painting, and the converter took the grid for the pixel size (the first try came out 119 px wide). Converting a softened copy fixed it and dropped the blueprint's guide lines and the white figure too.
+- **Pieces:** Pro, with a crop of the anchor as the style image and the matching crop of the blueprint as a reference for content. The play plane (walkway, gate, stairs, landing, steps, market) is at 48 px per unit; the tree and the two far layers at 2x; the arcade behind at 1.4x.
+- **The colliders follow the art,** measured in its pixels: the drawn stairs rise 3.67 units at 40 degrees, so the landing is at 3.54 and the upper floor at 7.21 (the blueprint had 6.3 and 8.6). The upper flight reuses the stairs drawing, cut down to a stringer (`erase_polygons`), so it flies from the landing instead of standing on a pier in mid-air.
+- **The middle-distance layer is faded** a third of the way toward the sky (`fade`): at full strength its dark cliffs sat level with the play plane and read as part of it.
+- **Steps:** candidates show their treads' tops about as much as the main stairs do; the user's rule is about floors with depth to walk into, not treads.
+
 ## Superseded: pixel art first, hand-drawn at the end (the user's, 2026-11-29)
 
 *Superseded on 2026-11-30 by D19: one style, designed in ChatGPT and animated by PixelLab, a little pixelated, which the user likes. No redraw, no second style. Kept for the record.*

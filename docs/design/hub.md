@@ -115,14 +115,14 @@ Claude's notes, for the user and the team:
 
 `story/concept/hub-city-western-entrance-v1.png`: the user's in-game blueprint for the hub city's first room (ChatGPT), "more of a blueprint": its sizes are matched to the game's. Its tile is half a unit (Ren is 4 tiles), so the room is 64 x 18 units; its jump numbers (5 tiles up, 6 across) are within hers (2.5 is comfortable, 4.8 across). Six parallax layers: sky, far architecture, mid ruins, city walls, the play plane, foreground foliage.
 
-Grayboxed as `HubCity_WesternEntrance` (debug menu), from the blueprint's layout diagram:
+Built as `HubCity_WesternEntrance` (debug menu): grayboxed from the blueprint's layout diagram, then drawn by PixelLab (the user: "start pixellab", "go on"; `art-direction.md`, `tools/art/w01_scenery.json`). The heights now follow the art: the terrace is 0.67 up, the stairs rise at 40 degrees to a landing at 3.54, and the upper floor is at 7.21. The graybox's layout:
 - **The terrace and the city gate** (x 1 to 25, a unit up): the way in from Outside on the left; an NPC; steps down (solid) to the market floor.
-- **The market** (x 26 to 41): a merchant under a canopy whose top is a jump-through floor at 4.5 (optional in the blueprint).
+- **The market** (x 26 to 41): a merchant under the canopies. The canopy isn't a floor any more: the art draws it as sagging cloth.
 - **Up to the Residences (Lower):** jump-through stairs from the market floor at x 41 up to a jump-through landing at 6.3, then a solid flight to the upper floor at 8.6, exit at the top right.
 - **On to the Central Plaza:** the floor carries on under the stairs to the exit at the bottom right. Per the stairs rule (`world-elements.md`), she keeps to the floor and jumps onto the stairs to take them.
 - **Changed from the blueprint:** the stairs start on the market floor and the column under the landing is scenery, so the plaza path stays open; the canopy ends before the stairs; the gate's small dip is flat; no ladders (none were used).
-- **Not yet:** the exits aren't wired (walls closed, exits marked in red), no art, the NPCs are markers.
-- **Next:** the user plays it and changes what they want; then PixelLab converts a crop of the blueprint's painting to set the style and draws the pieces layer by layer.
+- **Not yet:** the exits aren't wired (the walls are closed), the NPCs are translucent markers, no lights (the lanterns don't glow onto anything), no foreground parallax (the bushes in front are fixed).
+- **Next:** the user plays it and says what to change.
 
 ## Concept: the Threshold City (2026-11-30, the user's ChatGPT concept, pending the team)
 

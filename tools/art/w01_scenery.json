@@ -1,0 +1,124 @@
+{
+  "about": "The hub city's Western Entrance (HUB_W01), from the user's blueprint (docs/design/story/concept/hub-city-western-entrance-v1.png, ChatGPT, 2026-12-02). The blueprint is not used in the game: PixelLab converted its painting to pixel art (image_to_pixelart_pro_flash on a softened copy, so the blueprint's tile grid doesn't read as the pixel size: left half 4e8ee752-a08d-40a3-aaa7-31bf4301d8e7, right half 44a51365-cafc-4901-a436-6df856ad6546; kept in tools/art/keys/w01/) and drew every piece below with Pro in that conversion's style (crops of it as the style image, crops of the blueprint as references). Play-plane pieces are at 48 px per unit. Crops are fixed (no trim) where the builder lines the art up with colliders: see BuildWesternEntrance. Run python tools/art/build_scenery.py tools/art/w01_scenery.json, then rebuild the testing ground.",
+  "out_dir": "Assets/_Project/Art/Environment/HubCity/WesternEntrance",
+  "sprites": [
+    {
+      "name": "Far view: violet sky, a ruined city of aqueducts and spires on cliffs in the haze (Pro 792x336; shown at twice its size)",
+      "job": "5d377b58-8d3f-42ad-8751-f8f2a3ccdcde",
+      "out": "Backdrop.png"
+    },
+    {
+      "name": "Middle distance: ruined aqueducts and towers on cliffs, crimson trees (Pro 792x336, transparent sky; a parallax layer at twice its size)",
+      "job": "16b1705e-adf8-466b-b8dd-727b4a663f89",
+      "crop": [0, 63, 792, 336],
+      "fade": {"to": [150, 146, 196], "amount": 0.35},
+      "out": "MidRuins.png"
+    },
+    {
+      "name": "Bridge walkway in side view (Pro 396x168): the coping's straight top edge is the floor, arches below; cut where its edge columns match (125 and 379), so it repeats without a seam",
+      "job": "e2be19aa-7d21-497c-8630-8258047d90b3",
+      "crop": [125, 84, 379, 168],
+      "out": "Walkway.png"
+    },
+    {
+      "name": "City gate (Pro 341x341): the paving under it cropped off (it stands on the walkway), a stray piece of a far arch inside the opening erased",
+      "job": "2bb6ad55-53cc-4c2c-8b8f-53ee5e3512fe",
+      "crop": [20, 0, 330, 288],
+      "erase": [[113, 118, 179, 192]],
+      "out": "Gate.png"
+    },
+    {
+      "name": "Stairs, lower flight (Pro 341x341): treads from (52, 256) to (262, 80), 40 degrees, 3.67 units up",
+      "job": "e4c17217-807a-4766-98b2-4cbfeab7adf5",
+      "crop": [0, 0, 341, 300],
+      "out": "Stairs.png"
+    },
+    {
+      "name": "Stairs, upper flight: the same drawing cut down to a stringer under the treads, so it flies from the landing instead of standing on a pier in mid-air",
+      "job": "e4c17217-807a-4766-98b2-4cbfeab7adf5",
+      "crop": [0, 0, 341, 300],
+      "erase_polygons": [[[40, 300], [268, 109], [341, 109], [341, 300]]],
+      "out": "StairsUpper.png"
+    },
+    {
+      "name": "Stair landing on two piers (Pro 344x248): its walking surface is row 48 from x 50 to 298",
+      "job": "4dbad525-3819-4845-948a-86f4baf9fa15",
+      "crop": [30, 0, 330, 222],
+      "out": "Landing.png"
+    },
+    {
+      "name": "Steps from the terrace down to the market (Pro 128x96, candidate 2): the upper level is row 19 to x 58, the lower row 51 from x 92; the light lines down its sides (x 7 and 120) cropped off",
+      "job": "29886be9-d6ca-4603-bb45-56f93b27afb1",
+      "index": 2,
+      "crop": [8, 19, 120, 78],
+      "out": "Steps.png"
+    },
+    {
+      "name": "Market stall with crimson canopies (Pro 458x256): its own strip of ground cropped off",
+      "job": "b5dea992-9361-4793-a5a2-836ff076decf",
+      "crop": [14, 53, 442, 217],
+      "out": "Market.png"
+    },
+    {
+      "name": "Arcade building behind the market and stairs (Pro 688x384): its own strip of ground cropped off",
+      "job": "e2470c67-56ad-4928-a24e-be10134c1806",
+      "crop": [104, 66, 584, 312],
+      "out": "Arcade.png"
+    },
+    {
+      "name": "Crimson tree (Pro 256x256): the leaf patch at its foot cropped off",
+      "job": "f9b92e22-ff6f-4ff3-901a-2a25dec77ccc",
+      "crop": [0, 0, 256, 218],
+      "trim": true,
+      "out": "Tree.png"
+    },
+    {
+      "name": "Stone balustrade section",
+      "job": "ac04167e-a0fb-4b39-b252-4114ed57fb50",
+      "trim": true,
+      "out": "Balustrade.png"
+    },
+    {
+      "name": "Hanging banner, crimson with a white cross",
+      "job": "56731157-cb9a-4dbb-9e03-f42a9c2f764b",
+      "trim": true,
+      "out": "Banner.png"
+    },
+    {
+      "name": "Street lantern (candidate 2)",
+      "job": "91ecbb09-4672-41bc-8865-44e935d2d522",
+      "index": 2,
+      "trim": true,
+      "out": "Lantern.png"
+    },
+    {
+      "name": "Crates, a barrel and a sack (candidate 0)",
+      "job": "fc743a34-f9a2-43a9-a00b-9f3b499e43e2",
+      "index": 0,
+      "trim": true,
+      "out": "Crates.png"
+    },
+    {
+      "name": "Crates and a barrel (candidate 3)",
+      "job": "fc743a34-f9a2-43a9-a00b-9f3b499e43e2",
+      "index": 3,
+      "trim": true,
+      "out": "Crates2.png"
+    },
+    {
+      "name": "Foreground bush of crimson leaves (candidate 0)",
+      "job": "9cd37704-e291-4762-add7-335648630d41",
+      "index": 0,
+      "trim": true,
+      "out": "Bush.png"
+    },
+    {
+      "name": "Foreground bush of crimson leaves (candidate 2)",
+      "job": "9cd37704-e291-4762-add7-335648630d41",
+      "index": 2,
+      "trim": true,
+      "out": "Bush2.png"
+    }
+  ],
+  "unused": "Steps candidate 3 (darker stone than the walkway) and 0-1. Lantern candidates 0, 1, 3; bush 1, 3; crates 1, 2. The exact-size conversion of the right half (b8770544-7ede-4283-8972-1c79c378a302) kept the blueprint's grid and guide lines; the first conversion of the whole painting (3ecdede9-66f8-4894-9646-1ed2028d08be) came out 119x40 because the converter took the grid for the pixel size."
+}

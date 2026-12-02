@@ -12,12 +12,14 @@ Every entry in the manifest's "sprites" list makes one PNG under the manifest's 
      anywhere (pockets the flood can't reach), plus pinkish haze (smoke drawn over the background). "key": "edges"
      is for a near-black background, whose colour the image's own outlines share: it only clears solid dark areas
      reached from the border, plus a 2-pixel fringe;
-  4. "erase": rectangles [left, top, right, bottom] (after the crop) cleared to transparent;
+  4. "erase": rectangles [left, top, right, bottom] (after the crop) cleared to transparent; "erase_polygons": polygons
+     [[x, y], ...] (after the crop) cleared too, e.g. to cut a staircase's arch down to the stringer under its treads;
   5. "mask_from": another entry's output: this image keeps only the pixels where that one is opaque, so an
      interior can never show outside its building's front, and fills its own gaps inside that shape with that one's
      pixels, so it never shows the sky through the building either;
   6. "saturation" (0 grey .. 1 unchanged) and "darken" (multiplies the colours, 0..1) tone an image down, e.g. ground
-     that should recede behind what stands on it;
+     that should recede behind what stands on it; "fade": {"to": [r, g, b], "amount": 0..1} blends it toward a colour
+     (a distant layer toward the sky, so it sits back in the haze);
   7. alpha is made fully on or off, and specks smaller than "min_speck" pixels (default 6) not touching the rest
      are removed;
   8. "trim": true crops to the opaque pixels (props, so they stand on their bottom-centre pivot).
@@ -215,6 +217,16 @@ def build(entry, out_dir, built):
         for y in range(max(0, top), min(im.height, bottom)):
             for x in range(max(0, left), min(im.width, right)):
                 px[x, y] = (0, 0, 0, 0)
+    if entry.get("erase_polygons"):
+        from PIL import ImageDraw
+        cut = Image.new("L", im.size, 0)
+        for polygon in entry["erase_polygons"]:
+            ImageDraw.Draw(cut).polygon([tuple(point) for point in polygon], fill=255)
+        cpx = cut.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                if cpx[x, y]:
+                    px[x, y] = (0, 0, 0, 0)
     if "mask_from" in entry:
         mask = built[entry["mask_from"]]
         if mask.size != im.size:
@@ -237,6 +249,12 @@ def build(entry, out_dir, built):
                 grey = 0.299 * r + 0.587 * g + 0.114 * b
                 r, g, b = (grey + (c - grey) * s for c in (r, g, b))
                 px[x, y] = (int(r * k), int(g * k), int(b * k), a)
+    if "fade" in entry:
+        to, amount = entry["fade"]["to"], entry["fade"]["amount"]
+        for y in range(im.height):
+            for x in range(im.width):
+                r, g, b, a = px[x, y]
+                px[x, y] = (round(r + (to[0] - r) * amount), round(g + (to[1] - g) * amount), round(b + (to[2] - b) * amount), a)
     binary_alpha(im)
     remove_specks(im, entry.get("min_speck", 6))
     if entry.get("trim"):
