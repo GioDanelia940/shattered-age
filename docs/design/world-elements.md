@@ -9,7 +9,8 @@ Platforms, hazards and secrets: the pieces rooms are built from. The user decide
 - **Stairs** are drawn steps over one straight ramp collider, so she walks them like a slope.
 - **Where stairs meet a floor, she keeps to the floor** (the user, 2026-12-02: "it should be basically rule to take flat surface if stairs meet, but if it's only stairs take stairs, in this case we will need to jump up for stairs"). So there are two kinds:
   - **Jump-through stairs,** where a floor carries on past their foot: walking along the floor she passes the foot and goes under them; she jumps onto them to take them, walks up and down them, and drops through them with Down + Jump. Their landings are jump-through floors. At their top, walking off a landing onto them takes her down them; where the landing carries on, she stays on it.
-  - **Solid stairs,** where they're the only way on (no floor carries on past their foot): she just walks up them, as on any slope.
+  - **Where the floor ends at their foot** (a landing that ends at the next flight), jump-through stairs are the way on: she walks up them instead of past them. The controller looks for ground at her feet's height just beyond her, toward the stairs (2026-12-02).
+  - **Solid stairs** still work where they're the only way on, but jump-through ones are better wherever she should be able to drop off them (the user, 2026-12-02: "at any point you should be able to drop down"); a solid slope is filled underneath, which blocks jumps from below.
   - Builders: `RoomBuild.JumpThroughStairs` and `RoomBuild.Slope`; tests: `StairsTests`, `SlopeTests`.
 - **Small steps down** (up to 0.35 units) keep her on the ground; bigger drops are ledges.
 - **Her feet:** she stands upright with her standing pose; on a slope she stands on the surface at her centre, so on steep ones (45 degrees) the uphill boot dips in a little and the downhill one hangs a little. Slope poses could come later if it shows.

@@ -714,16 +714,12 @@ namespace ShatteredAge.EditorTools
             // its near half (the left pillar, to the middle of the opening) in front of her, its far half behind her.
             r.Prop("Gate_Front", art + "GateFront.png", 10.5f + 10f / 48f, 0f, "Foreground", -1);
             r.Prop("Gate_Back", art + "GateBack.png", 10.5f + 10f / 48f, 0f, "Midground", PlayPlaneOrder - 1);
-            // The gate's top is solid (the user: "add collision at the middle top, to not get clipped inside"): the lintel
-            // across both pillars is a ledge to stand on, and the arch's underside a ceiling. Measured in the gate's art
-            // (x in its crop, y from its top row; the crop's bottom centre, x 155, row 288, is the pivot); the arch stops
-            // 2.4 up by the pillars, so walking through the opening never touches it. The pillars stay open.
+            // The gate's top is one flat board (the user: "make collision only on top 1 flat, no need for middle arc part"):
+            // the lintel across both pillars, solid, so jumping in the opening doesn't put her inside it and she can stand on
+            // it. Measured in the gate's art (x in its crop, y from its top row; the crop's bottom centre, x 155, row 288, is
+            // the pivot). The pillars and the opening stay open.
             Vector2 Gate(float x, float row) => new Vector2(10.5f + 10f / 48f + (x - 155f) / 48f, (288f - row) / 48f);
-            const float archFoot = 288f - 2.4f * 48f;
-            r.SolidShape("Gate_Top",
-                Gate(7f, 48f), Gate(265f, 48f), Gate(265f, 75f), Gate(185f, 75f), Gate(185f, archFoot),
-                Gate(180f, 130f), Gate(168f, 105f), Gate(145f, 95f), Gate(122f, 105f), Gate(110f, 130f),
-                Gate(105f, archFoot), Gate(105f, 75f), Gate(7f, 75f));
+            r.Solid(null, "Gate_Top", Gate(7f, 0f).x, Gate(265f, 0f).x, Gate(0f, 75f).y, Gate(0f, 48f).y);
             r.Prop("Balustrade_1", art + "Balustrade.png", 16.6f, 0f, "Midground", -4);
             r.Prop("Balustrade_2", art + "Balustrade.png", 21.4f, 0f, "Midground", -4);
             r.Prop("Crates_Terrace", art + "Crates2.png", 19f, 0f, "Midground", -3);
@@ -756,12 +752,14 @@ namespace ShatteredAge.EditorTools
             r.Prop("Stairs", art + "Stairs.png", stairsFoot + 118.5f / 48f, -0.125f - 44f / 48f, "Midground", PlayPlaneOrder);
             r.OneWayFloor("Stairs_Landing", r.Level, stairsTopX, landingEnd, landing, null);
             r.Prop("Landing", art + "Landing.png", stairsTopX + 130f / 48f, landing - 174f / 48f, "Midground", PlayPlaneOrder - 1);
-            r.Slope("Stairs_Upper", landingEnd, landing, upperX, upper, Color.clear, art: false); // from the landing it's the only way on
+            // Jump-through, so she can drop off it anywhere (the user: "at any point you should be able to drop down"); the
+            // landing ends at its foot, so it's the only way on and she takes it.
+            r.JumpThroughStairs("Stairs_Upper", landingEnd, landing, upperX, upper, Color.clear, art: false);
             r.Prop("StairsUpper", art + "StairsUpper.png", landingEnd + 118.5f / 48f, landing - 44f / 48f, "Midground", PlayPlaneOrder + 1);
             // The viaduct: its deck's left end (x 33 of its art) a little under the stairs' top, its piers on the floor.
             float deckLeft = upperX - 0.1f;
             r.Prop("Viaduct", art + "Viaduct.png", deckLeft + (198f - 6f) / 48f, 0f, "Midground", PlayPlaneOrder - 1);
-            r.Solid(null, "Upper_Floor", upperX, r.Width - 1f, upper - 0.5f, upper);
+            r.OneWayFloor("Upper_Floor", r.Level, upperX, r.Width - 1f, upper, null); // the deck: jump-through, to drop off too
             r.Prop("Banner_Viaduct", art + "Banner.png", deckLeft + (150f - 33f) / 48f, upper - 70f / 48f - 199f / 48f, "Midground", -1);
             r.Prop("Lantern_Upper", art + "Lantern.png", deckLeft + 4.4f, upper, "Midground", PlayPlaneOrder); // on the deck, before its balustrade
             r.Prop("Crates_Floor", art + "Crates.png", 52.3f, 0f, "Midground", -3);
@@ -2235,14 +2233,6 @@ namespace ShatteredAge.EditorTools
                 sr.sprite = SandboxBuilder.EnsureWedgeSprite();
                 sr.color = color;
                 sr.sortingLayerName = "Midground";
-            }
-
-            /// <summary>A solid shape on the Ground layer, its outline in room coordinates, with no sprite: the art draws it.</summary>
-            public void SolidShape(string name, params Vector2[] outline)
-            {
-                var go = new GameObject(name) { layer = ground };
-                go.transform.SetParent(level, false);
-                go.AddComponent<PolygonCollider2D>().points = outline;
             }
 
             /// <summary>The room's level root, for helpers that take a parent.</summary>

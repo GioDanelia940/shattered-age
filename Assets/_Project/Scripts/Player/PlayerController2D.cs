@@ -642,8 +642,9 @@ namespace ShatteredAge.Player
             int count = bodyCollider.Cast(Vector2.down, filter, groundHits, distance);
 
             // A one-way floor only counts when her feet are on top of it: not while rising, dropping or walking past it.
-            // One that rises above her feet (jump-through stairs) counts only when she stands on its surface, and not when
-            // other ground is underfoot too: where stairs meet a floor, the floor wins.
+            // One that rises above her feet (jump-through stairs) counts only when she stands on its surface where she
+            // touches it, and not when other ground that carries on past its foot is underfoot too: where stairs meet a floor
+            // that goes on, the floor wins; where the floor ends at their foot, they're the way on.
             float feet = bodyCollider.bounds.min.y;
             int kept = 0;
             bool otherGround = false;
@@ -653,7 +654,7 @@ namespace ShatteredAge.Player
                 bool stairs = RisesAboveFeet(floor, feet);
                 if (IsOneWay(floor) && (droppingThrough.Contains(floor) || passingBy.Contains(floor)))
                     continue;
-                if (stairs && !OnSurfaceOf(floor, feet))
+                if (stairs && !OnSurfaceOf(floor, feet, groundHits[i].point.x, ContactTolerance))
                     continue;
                 if (!stairs) otherGround = true;
                 groundHits[kept++] = groundHits[i];
@@ -661,8 +662,12 @@ namespace ShatteredAge.Player
             if (otherGround)
             {
                 int floors = 0;
+                Bounds body = bodyCollider.bounds;
                 for (int i = 0; i < kept; i++)
-                    if (!RisesAboveFeet(groundHits[i].collider, feet)) groundHits[floors++] = groundHits[i];
+                {
+                    Collider2D floor = groundHits[i].collider;
+                    if (!RisesAboveFeet(floor, feet) || !FloorCarriesOnPast(floor, body, feet)) groundHits[floors++] = groundHits[i];
+                }
                 kept = floors;
             }
             for (int i = 0; i < kept; i++)
@@ -690,16 +695,26 @@ namespace ShatteredAge.Player
         /// Her feet are on (or above) <paramref name="surface"/> straight under her centre: a ray down from inside her body
         /// meets its top no higher than her feet. False while she's below it or partway through it.
         /// </summary>
-        bool OnSurfaceOf(Collider2D surface, float feet)
+        bool OnSurfaceOf(Collider2D surface, float feet) => OnSurfaceOf(surface, feet, bodyCollider.bounds.center.x, SurfaceTolerance);
+
+        /// <summary>
+        /// Her rounded bottom touches a slope off her centre, a little above her feet: up to r(1 - cos a) at the steepest
+        /// ground angle, plus <see cref="SurfaceTolerance"/>. Measured where she touches stairs, so at their foot (her centre
+        /// still over the floor) she counts as on them.
+        /// </summary>
+        float ContactTolerance => bodyCollider.size.x * 0.5f * (1f - Mathf.Cos(settings.maxGroundAngle * Mathf.Deg2Rad)) + SurfaceTolerance;
+
+        /// <summary>Her feet are on (or above) <paramref name="surface"/> at <paramref name="x"/>, within <paramref name="tolerance"/>.</summary>
+        bool OnSurfaceOf(Collider2D surface, float feet, float x, float tolerance)
         {
             float radius = bodyCollider.size.x * 0.5f;
-            var origin = new Vector2(bodyCollider.bounds.center.x, feet + radius);
+            var origin = new Vector2(x, feet + radius);
             var filter = new ContactFilter2D { useTriggers = false };
             filter.SetLayerMask(settings.oneWayLayers);
             int count = Physics2D.Raycast(origin, Vector2.down, filter, surfaceHits, radius + 1f);
             for (int i = 0; i < count; i++)
                 if (surfaceHits[i].collider == surface)
-                    return surfaceHits[i].point.y <= feet + SurfaceTolerance;
+                    return surfaceHits[i].point.y <= feet + tolerance;
             return false;
         }
 
@@ -731,8 +746,9 @@ namespace ShatteredAge.Player
             {
                 Collider2D stairs = nearOneWay[i];
                 if (!RisesAboveFeet(stairs, feet) || passingBy.Contains(stairs) || droppingThrough.Contains(stairs) || IsUnderfoot(stairs)
-                    || !IsSloped(stairs, b.center))
-                    continue; // a level jump-through floor above her (a landing) is left alone: she walks onto it from stairs
+                    || !IsSloped(stairs, b.center) || !FloorCarriesOnPast(stairs, b, feet))
+                    continue; // a level jump-through floor above her (a landing) is left alone: she walks onto it from stairs;
+                              // and where her floor ends at the stairs' foot, they're the only way on: she takes them
                 Physics2D.IgnoreCollision(bodyCollider, stairs, true);
                 passingBy.Add(stairs);
             }
@@ -748,6 +764,24 @@ namespace ShatteredAge.Player
             int count = Physics2D.Raycast(new Vector2(p.x, p.y + 0.5f), Vector2.down, filter, surfaceHits, 1f);
             for (int i = 0; i < count; i++)
                 if (surfaceHits[i].collider == c) return surfaceHits[i].normal.y < FlatGroundNormalY;
+            return false;
+        }
+
+        /// <summary>
+        /// The ground she's on carries on past <paramref name="stairs"/>' foot: there's ground at her feet's height a little
+        /// beyond her, toward the stairs (the floor under a flight). Where it ends there (a landing that ends at the next
+        /// flight), the stairs are the only way on, so she takes them (the user, 2026-12-02: "if it's only stairs take stairs").
+        /// </summary>
+        bool FloorCarriesOnPast(Collider2D stairs, Bounds body, float feet)
+        {
+            float toward = Mathf.Sign(stairs.bounds.center.x - body.center.x);
+            if (toward == 0f) toward = FacingDirection;
+            var origin = new Vector2(body.center.x + toward * (body.extents.x + 0.5f), feet + 0.1f);
+            var filter = new ContactFilter2D { useTriggers = false };
+            filter.SetLayerMask(settings.groundLayers);
+            int count = Physics2D.Raycast(origin, Vector2.down, filter, surfaceHits, 0.3f);
+            for (int i = 0; i < count; i++)
+                if (surfaceHits[i].collider != stairs && !RisesAboveFeet(surfaceHits[i].collider, feet)) return true;
             return false;
         }
 

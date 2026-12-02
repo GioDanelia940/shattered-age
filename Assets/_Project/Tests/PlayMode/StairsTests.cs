@@ -115,6 +115,19 @@ namespace ShatteredAge.Tests
         }
 
         [UnityTest]
+        public IEnumerator WhereHerFloorEndsAtTheirFoot_SheTakesTheStairs()
+        {
+            // A floor that ends where a flight starts (a landing and the next flight), away from the set-up's stairs.
+            world.CreateGround(90f, 100f, 0f);
+            world.CreateJumpThroughStairs(new Vector2(100f, 0f), new Vector2(106f, 6f));
+            yield return Spawn(new Vector2(95f, 0f));
+            controller.MoveInput = Vector2.right;
+            yield return WaitUntil(() => Feet.x > 103f || Feet.y < -0.5f, 3f, "she should get to the stairs");
+            Assert.That(Feet.y, Is.EqualTo(Feet.x - 100f).Within(0.3f), "on the stairs, going up them, not off the floor's end");
+            Assert.That(controller.IsGrounded, Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator AJumpThroughFloorLevelWithHerFeet_StillCarriesHer()
         {
             world.CreateOneWayPlatform(new Vector2(-25f, -0.25f), new Vector2(10f, 0.5f)); // a bridge off the floor's left end
