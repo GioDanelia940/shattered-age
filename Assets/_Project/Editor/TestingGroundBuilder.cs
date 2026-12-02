@@ -239,7 +239,6 @@ namespace ShatteredAge.EditorTools
         // comparison, 2026-12-01; an outline on her looked horrible): a pale violet at 10% (25% washed the yard out).
         static readonly Color YardHaze = new Color32(150, 142, 175, 26);
         static readonly Color WalkwayEarth = new Color32(60, 56, 72, 255);   // the Western Entrance walkway's bottom rows
-        static readonly Color NpcMarkerColor = new Color(0.85f, 0.4f, 0.72f, 0.45f);
 
         // Midground sorting orders: the scenery behind her sits below HazeOrder; the play plane (the ground she walks
         // on, hazards on it) above it, so the haze lies between them. Characters are on their own layer, above all.
@@ -718,7 +717,6 @@ namespace ShatteredAge.EditorTools
             r.Prop("Balustrade_2", art + "Balustrade.png", 21.4f, 0f, "Midground", -4);
             r.Prop("Crates_Terrace", art + "Crates2.png", 19f, 0f, "Midground", -3);
             r.Prop("Lantern_Terrace", art + "Lantern.png", 24.3f, 0f, "Midground", -2);
-            r.NpcMarker("Npc_Terrace", 22.8f, 0f);
             // Overgrowth on the walkway's edge, its vines hanging over the bridge (row 51 of its art is the edge).
             const float vineDrop = (128f - 51f) / 48f;
             r.Prop("Vines_Gate", art + "VineBush.png", 4.5f, -vineDrop, "Midground", PlayPlaneOrder + 2);
@@ -728,7 +726,6 @@ namespace ShatteredAge.EditorTools
             r.Prop("Tree", art + "Tree.png", 29f, 0f, "Midground", -8, scale: 2f);
             r.Prop("Lantern_Market", art + "Lantern.png", 31.2f, 0f, "Midground", -2);
             r.Prop("Market", art + "Market.png", 36.5f, 0f, "Midground", -3);
-            r.NpcMarker("Npc_Merchant", 38f, 0f);
 
             // Up to the Residences; the floor carries on under the stairs and the viaduct to the Central Plaza.
             r.Prop("Arcade", art + "Arcade.png", 47.5f, 0f, "Midground", -9, scale: 1.4f);
@@ -2139,10 +2136,6 @@ namespace ShatteredAge.EditorTools
                 TiledArt(name, level, path, xMin, xMax, bottom, top, "Midground", order);
                 if (earth) Panel(name + "_Earth", level, xMin, xMax, bottom - 12f, bottom, WalkwayEarth, "Midground", order - 1);
             }
-
-            /// <summary>Where an NPC will stand: a placeholder figure, on the play plane's side of the haze.</summary>
-            public void NpcMarker(string name, float x, float feet) =>
-                Panel(name, level, x - 0.4f, x + 0.4f, feet, feet + 1.9f, NpcMarkerColor, "Midground", HazeOrder + 1);
 
             /// <summary>
             /// Jump-through stairs (OneWayPlatform layer): a one-way edge from (<paramref name="x0"/>, <paramref name="y0"/>)

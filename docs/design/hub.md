@@ -121,7 +121,7 @@ Built as `HubCity_WesternEntrance` (debug menu): grayboxed from the blueprint's 
 - **Up to the Residences (Lower):** jump-through stairs from the market floor at x 41 up to a jump-through landing at 6.3, then a solid flight to the upper floor at 8.6, exit at the top right.
 - **On to the Central Plaza:** the floor carries on under the stairs to the exit at the bottom right. Per the stairs rule (`world-elements.md`), she keeps to the floor and jumps onto the stairs to take them.
 - **Changed from the blueprint:** the stairs start on the market floor and the column under the landing is scenery, so the plaza path stays open; the canopy ends before the stairs; the gate's small dip is flat; no ladders (none were used).
-- **Not yet:** the exits aren't wired (the walls are closed), the NPCs are translucent markers, no lights (the lanterns don't glow onto anything), no foreground parallax (the bushes in front are fixed).
+- **Not yet:** the exits aren't wired (the walls are closed), no NPCs (the markers were removed, the user, 2026-12-02; the blueprint puts one on the terrace by the gate, around x 23, and the merchant at the stall, around x 38), no lights (the lanterns don't glow onto anything), no foreground parallax (the bushes in front are fixed).
 - **Next:** the user plays it and says what to change.
 
 ## Concept: the Threshold City (2026-11-30, the user's ChatGPT concept, pending the team)
