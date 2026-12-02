@@ -93,6 +93,24 @@ One room about 100 units wide (about four screens), read left to right. Reach nu
     - A 12-unit view makes her about a sixth of the screen (about 180 px at 1080p), closer to what Blasphemous and Tevi seem to use; Hollow Knight frames its hero smaller (by eye, not measured).
     - The cost: less of the level on screen, so less warning of enemies and drops. Her reach (3 up, 4.8 across) still fits comfortably.
 
+## Layout sheet: Hub City room layout v1 (2026-12-02, the user's ChatGPT sheet, pending the team)
+
+`story/concept/hub-city-layout-v1.png`: a side-view cross-section of the whole hub, three layers deep (upper, main, lower), about 95 by 30 units at Ren's scale (5 to 6 screens across, 3 high).
+- **Main floor:** Western Entrance, Residences (Lower), the Central Plaza (a red tree and a statue: the landmark), the Market, the Eastern Gate.
+- **Upper:** Residences (Upper), the Wellspring (the safe room: rest point) above the plaza, the Archives.
+- **Lower:** Storage / Logistics, the Training Courtyard (today's training yard), a Workshop (in the sheet's diagram only).
+- **Spare space:** Upper East, Deep Lower and West Outer, for later.
+
+What's decided about it so far (the user, 2026-12-02):
+- **Stairs are walkable** (slopes, `world-elements.md`).
+- **No ladders:** the climbs between layers are zig-zags of jump-through platforms (`world-elements.md`, numbers there).
+
+Claude's notes, for the user and the team:
+- **Contradictions:** the sheet's drawing and its diagram disagree (the Workshop isn't drawn; the Forge from the areas list is missing; Storage and the courtyard sit at opposite ends but are linked in the diagram), so it gets redrawn as a map in units rather than traced.
+- **Mood:** it's darker and emptier than the Last Hearth notes ask (wooden shelters among the stone, lanterns, plants, people).
+- **Growth:** the arc fits it. The first visits open only the main floor; the upper and lower layers open as survivors arrive, and later abilities open shortcuts through the spare space.
+- **Suggested first slice:** the main floor from gate to gate, the Wellspring above the plaza, and the courtyard below, grayboxed with real jump numbers before any art.
+
 ## Concept: the Threshold City (2026-11-30, the user's ChatGPT concept, pending the team)
 
 `story/concept/hub-city-threshold-concept.png` ("Hub City — Concept I"). The user was stunned by it.

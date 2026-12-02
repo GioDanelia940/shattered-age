@@ -16,6 +16,10 @@ Platforms, hazards and secrets: the pieces rooms are built from. The user decide
 
 - One-way platforms: you jump up through them from below and land on top. Down + Jump drops you through.
 - Used for building floors and basement hatches, and reusable anywhere in the world.
+- **Climbs instead of ladders** (the user, 2026-12-02: "we won't have ladders we might have jumpable platforms, like left right left right so you go up"). The game has no ladders and no climbing. To go up a level, she jumps up a zig-zag of jump-through platforms, alternating left and right; to go down, she drops through them (Down + Jump) or falls past them. Numbers from today's jump (apex about 3.0):
+  - **2.5 units between platform tops** (comfortable). Up to about 3 needs an almost full jump; avoid it on the main path.
+  - **About 3 to 4 units wide each,** alternating sides of a shaft about 7 to 8 units wide. Being one-way, a platform can overhang the one below: she jumps up through it.
+  - **A storey of about 9.5 units** (the hub sheet's layers) takes four platforms. A 10-unit-tall view shows about four at once, so a whole climb fits on screen.
 
 ## Moving platforms (built 2026-11-27)
 
