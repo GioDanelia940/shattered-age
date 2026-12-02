@@ -38,7 +38,6 @@
       "out": "Walkway.png"
     },
     {
-      "name": "City gate (Pro 341x341): the paving under it cropped off (it stands on the walkway), a stray piece of a far arch inside the opening erased",
       "job": "2bb6ad55-53cc-4c2c-8b8f-53ee5e3512fe",
       "crop": [
         20,
@@ -46,15 +45,47 @@
         330,
         288
       ],
+      "name": "City gate, its near half (Pro 341x341): the left pillar and the arch up to the middle of the opening (x 145 of the crop), drawn in front of her; the paving cropped off, a stray piece of a far arch erased",
       "erase": [
         [
           113,
           118,
           179,
           192
+        ],
+        [
+          145,
+          0,
+          310,
+          288
         ]
       ],
-      "out": "Gate.png"
+      "out": "GateFront.png"
+    },
+    {
+      "job": "2bb6ad55-53cc-4c2c-8b8f-53ee5e3512fe",
+      "crop": [
+        20,
+        0,
+        330,
+        288
+      ],
+      "name": "City gate, its far half: the right pillar and the rest of the arch, drawn behind her, so she walks behind the first pillar, through the opening and past the second (the user's idea, 2026-12-02)",
+      "erase": [
+        [
+          113,
+          118,
+          179,
+          192
+        ],
+        [
+          0,
+          0,
+          145,
+          288
+        ]
+      ],
+      "out": "GateBack.png"
     },
     {
       "name": "Stairs, lower flight (Pro 341x341): treads from (52, 256) to (262, 80), 40 degrees, 3.67 units up",
@@ -234,5 +265,5 @@
       "out": "VineBush3.png"
     }
   ],
-  "unused": "The first walkway (e2be19aa-7d21-497c-8630-8258047d90b3): its coping stepped up and down by up to 7 px, so the floor line wandered; the seed-11 retry (4c9ac07f-ecac-4b0a-ba19-afe307425100) had no coping. The steps (29886be9-d6ca-4603-bb45-56f93b27afb1) and the terrace: dropped, the entrance is level (two heights of the walkway made its arches jump). Lantern candidates 0, 1, 3; bush 1, 3; crates 1, 2. The exact-size conversion of the right half (b8770544-7ede-4283-8972-1c79c378a302) kept the blueprint's grid and guide lines; the first conversion of the whole painting (3ecdede9-66f8-4894-9646-1ed2028d08be) came out 119x40 because the converter took the grid for the pixel size. The first bushes (9cd37704-e291-4762-add7-335648630d41) sat on the walkway like pasted clumps (the user: \"it could maybe extend as vine towards the end\"); vine overgrowth candidate 1."
+  "unused": "The first walkway (e2be19aa-7d21-497c-8630-8258047d90b3): its coping stepped up and down by up to 7 px, so the floor line wandered; the seed-11 retry (4c9ac07f-ecac-4b0a-ba19-afe307425100) had no coping. The steps (29886be9-d6ca-4603-bb45-56f93b27afb1) and the terrace: dropped, the entrance is level (two heights of the walkway made its arches jump). Lantern candidates 0, 1, 3; bush 1, 3; crates 1, 2. The exact-size conversion of the right half (b8770544-7ede-4283-8972-1c79c378a302) kept the blueprint's grid and guide lines; the first conversion of the whole painting (3ecdede9-66f8-4894-9646-1ed2028d08be) came out 119x40 because the converter took the grid for the pixel size. The first bushes (9cd37704-e291-4762-add7-335648630d41) sat on the walkway like pasted clumps (the user: \"it could maybe extend as vine towards the end\"); vine overgrowth candidate 1. Side-view gatehouses with a passage through them (ce1f9985-5216-4317-8bca-bcbed70d133e, 68c7f0dc-0981-4268-bb75-1ffdb92d5da9): drawn to walk through, kept as options; the user preferred splitting the gate between front and back."
 }

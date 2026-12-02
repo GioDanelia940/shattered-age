@@ -710,9 +710,10 @@ namespace ShatteredAge.EditorTools
 
             // The gate.
             r.Spawn("from-outside", 3f, isDefault: true);
-            // The gate stands in front of her (the user: "add pass-through arch instead of it being background"): she
-            // walks behind its pillars and shows through its opening.
-            r.Prop("Gate", art + "Gate.png", 10.5f + 10f / 48f, 0f, "Foreground", -1);
+            // The gate, to walk through (the user: "second pillar should be behind while you pass through first pillar"):
+            // its near half (the left pillar, to the middle of the opening) in front of her, its far half behind her.
+            r.Prop("Gate_Front", art + "GateFront.png", 10.5f + 10f / 48f, 0f, "Foreground", -1);
+            r.Prop("Gate_Back", art + "GateBack.png", 10.5f + 10f / 48f, 0f, "Midground", PlayPlaneOrder - 1);
             r.Prop("Balustrade_1", art + "Balustrade.png", 16.6f, 0f, "Midground", -4);
             r.Prop("Balustrade_2", art + "Balustrade.png", 21.4f, 0f, "Midground", -4);
             r.Prop("Crates_Terrace", art + "Crates2.png", 19f, 0f, "Midground", -3);
