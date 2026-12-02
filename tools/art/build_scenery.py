@@ -14,6 +14,7 @@ Every entry in the manifest's "sprites" list makes one PNG under the manifest's 
      reached from the border, plus a 2-pixel fringe;
   4. "patches": [{"polygon": [[x, y], ...], "from": [dx, dy]}, ...] (after the crop) paint over a shape with the
      image's own pixels from (x + dx, y + dy), e.g. a post on a staircase painted out with the flight further down;
+     they apply in order, each copying from the image as the ones before it left it;
      "erase": rectangles [left, top, right, bottom] (after the crop) cleared to transparent; "erase_polygons": polygons
      [[x, y], ...] (after the crop) cleared too, e.g. to cut a staircase's arch down to the stringer under its treads;
   5. "mask_from": another entry's output: this image keeps only the pixels where that one is opaque, so an
@@ -238,9 +239,9 @@ def build(entry, out_dir, built):
     px = im.load()
     if entry.get("patches"):
         from PIL import ImageDraw
-        original = im.copy()
-        opx = original.load()
         for patch_ in entry["patches"]:
+            original = im.copy()
+            opx = original.load()
             shape = Image.new("L", im.size, 0)
             ImageDraw.Draw(shape).polygon([tuple(v) for v in patch_["polygon"]], fill=255)
             spx = shape.load()

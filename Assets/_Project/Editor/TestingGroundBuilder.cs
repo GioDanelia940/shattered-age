@@ -696,15 +696,18 @@ namespace ShatteredAge.EditorTools
             r.Parallax("MidRuins", art + "MidRuins.png", 2f, new Vector2(0.82f, 0.6f), 5.5f, -90);
 
             // Heights and places, from the art (see tools/art/w01_scenery.json for each crop).
-            const float stairsFoot = 41f;              // the lower flight's treads start here, 0.125 under the floor
-            const float run = 210f / 48f, rise = 176f / 48f; // tread tops from (52, 248) to (262, 72) of the stairs' art
-            const float treadTop = 52f / 48f; // the art's bottom (row 300) below its tread tops' start (row 248): the user,
-                                              // "collision is off", when it sat 8 px lower, on the steps' inner corners
+            // The stairs' art, once its kink is straightened (tools/art/w01_scenery.json): tread tops run straight from
+            // (52, 254) to (262, 74), 3.75 units up a 4.375 run. Heights are worked down from the viaduct's deck: each
+            // flight rises 3.75, so the landing is at 3.44 and the lower flight's foot 0.31 under the walkway's coping.
+            const float stairsFoot = 41f;              // where the lower flight's tread line starts, under the floor
+            const float run = 210f / 48f, rise = 180f / 48f;
+            const float treadFoot = 46f / 48f;         // the art's bottom (row 300) below its tread tops' start (row 254)
+            const float upper = 345f / 48f;            // 7.19: the viaduct's deck (row 40) over its piers' feet (row 385)
+            const float landing = upper - rise;        // 3.44
+            const float foot = landing - rise;         // -0.31
             float stairsTopX = stairsFoot + run;
-            float landing = rise - 0.125f;             // 3.54
             float landingEnd = stairsTopX + 248f / 48f; // the slab runs from x 50 to 298 of the landing's art
             float upperX = landingEnd + run;
-            const float upper = 345f / 48f;            // 7.19: the viaduct's deck (row 40) over its piers' feet (row 385)
 
             // One level bridge from wall to wall: the walkway's coping is the floor.
             // Front to back on the play plane: the walkway, the lower stairs, then the landing and the viaduct.
@@ -751,16 +754,16 @@ namespace ShatteredAge.EditorTools
 
             // Up to the Residences; the floor carries on under the stairs and the viaduct to the Central Plaza.
             r.Prop("Arcade", art + "Arcade.png", 47.5f, 0f, "Midground", -9, scale: 1.4f);
-            r.JumpThroughStairs("Stairs_Lower", stairsFoot + 0.125f * run / rise, 0f, stairsTopX, landing, Color.clear, art: false);
+            r.JumpThroughStairs("Stairs_Lower", stairsFoot - foot * run / rise, 0f, stairsTopX, landing, Color.clear, art: false);
             // The stairs, the landing and the viaduct stand behind the walkway's coping, so it runs on unbroken in front of
             // their feet (drawn in front, the stairs' base covered it).
-            r.Prop("Stairs", art + "Stairs.png", stairsFoot + 118.5f / 48f, -0.125f - treadTop, "Midground", PlayPlaneOrder);
+            r.Prop("Stairs", art + "Stairs.png", stairsFoot + 118.5f / 48f, foot - treadFoot, "Midground", PlayPlaneOrder);
             r.OneWayFloor("Stairs_Landing", r.Level, stairsTopX, landingEnd, landing, null);
             r.Prop("Landing", art + "Landing.png", stairsTopX + 130f / 48f, landing - 174f / 48f, "Midground", PlayPlaneOrder - 1);
             // Jump-through, so she can drop off it anywhere (the user: "at any point you should be able to drop down"); the
             // landing ends at its foot, so it's the only way on and she takes it.
             r.JumpThroughStairs("Stairs_Upper", landingEnd, landing, upperX, upper, Color.clear, art: false);
-            r.Prop("StairsUpper", art + "StairsUpper.png", landingEnd + 118.5f / 48f, landing - treadTop, "Midground", PlayPlaneOrder + 1);
+            r.Prop("StairsUpper", art + "StairsUpper.png", landingEnd + 118.5f / 48f, landing - treadFoot, "Midground", PlayPlaneOrder + 1);
             // The viaduct: its deck's left end (x 33 of its art) a little under the stairs' top, its piers on the floor.
             float deckLeft = upperX - 0.1f;
             r.Prop("Viaduct", art + "Viaduct.png", deckLeft + (198f - 6f) / 48f, 0f, "Midground", PlayPlaneOrder - 1);
