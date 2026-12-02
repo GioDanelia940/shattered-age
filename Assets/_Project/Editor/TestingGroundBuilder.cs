@@ -1979,7 +1979,8 @@ namespace ShatteredAge.EditorTools
         /// falling leaves"): a particle system that starts inside the canopy (<paramref name="canopy"/>, its centre and
         /// size in room units), drifts and flutters down, and passes behind the walkway's coping, which hides it from there
         /// on. Prewarmed, so the stream is already falling when the room loads; scaled time, so a pause stops it. Its
-        /// sprites are three leaves in one sheet (<paramref name="sheetPath"/>, cells of 8 px), drawn at the tree's 2x.
+        /// sheet (<paramref name="sheetPath"/>) holds a row of 8 tumbling frames per leaf in 32 px cells: each particle takes
+        /// a leaf at random and tumbles through its row; the quad itself never rotates, so the pixels stay crisp.
         /// </summary>
         static void AddFallingLeaves(Transform parent, string sheetPath, Vector2 canopy, Vector2 size)
         {
@@ -1995,8 +1996,7 @@ namespace ShatteredAge.EditorTools
             main.duration = 8f;
             main.startLifetime = 16f;                      // long enough to reach the walkway from anywhere in the canopy
             main.startSpeed = 0f;
-            main.startSize = 2f * 8f / PixelArtImporter.PixelsPerUnit; // an 8 px cell at the tree's 2x
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, 2f * Mathf.PI);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.36f, 0.5f); // a 32 px cell: the leaf about a third of a unit
             main.gravityModifier = 0f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = 48;
@@ -2018,10 +2018,6 @@ namespace ShatteredAge.EditorTools
             flutter.strength = 0.35f;
             flutter.frequency = 0.4f;
             flutter.scrollSpeed = 0.3f;
-            var spin = ps.rotationOverLifetime;
-            spin.enabled = true;
-            spin.z = new ParticleSystem.MinMaxCurve(-0.7f, 0.7f); // radians a second
-
             var appear = ps.colorOverLifetime; // fade in, so a leaf doesn't pop into being
             appear.enabled = true;
             var gradient = new Gradient();
@@ -2032,18 +2028,20 @@ namespace ShatteredAge.EditorTools
             var sheet = ps.textureSheetAnimation;
             sheet.enabled = true;
             sheet.mode = ParticleSystemAnimationMode.Grid;
-            sheet.numTilesX = 3;
-            sheet.numTilesY = 1;
-            sheet.animation = ParticleSystemAnimationType.WholeSheet;
-            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f); // each keeps its leaf
-            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 2.99f);
-            sheet.cycleCount = 1;
+            sheet.numTilesX = 8;
+            sheet.numTilesY = 2;
+            sheet.animation = ParticleSystemAnimationType.SingleRow;
+            sheet.rowMode = ParticleSystemAnimationRowMode.Random; // each leaf picks one of the two
+            sheet.timeMode = ParticleSystemAnimationTimeMode.FPS;
+            sheet.fps = 6f;                                          // a tumble in about 1.3 s
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 7.99f);
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.sharedMaterial = EnsureSheetMaterial(sheetPath, Path.ChangeExtension(sheetPath, ".mat"));
             renderer.sortingLayerName = "Midground";
             renderer.sortingOrder = -7; // in front of the tree, behind the haze and the walkway
+            renderer.flip = new Vector3(0.5f, 0f, 0f);              // half of them mirrored
             ps.Play();
         }
 

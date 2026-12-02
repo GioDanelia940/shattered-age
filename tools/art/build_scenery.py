@@ -24,7 +24,8 @@ Every entry in the manifest's "sprites" list makes one PNG under the manifest's 
      are removed;
   8. "trim": true crops to the opaque pixels (props, so they stand on their bottom-centre pivot).
 A "cells" entry instead packs small crops into one sheet, left to right, each centred in a "cell" of [width, height]
-pixels: [{"job", "index", "crop"}, ...] (a particle system's sprites, which must share one texture).
+pixels: [{"job", "index", "crop"}, ...] (a particle system's sprites, which must share one texture); with "columns", it
+wraps into rows of that many cells (one row per animated sprite). A cell without "crop" takes the whole image.
 Opaque images (cellars, the sky) skip "key" and keep every pixel.
 It also writes a preview sheet of everything in Logs/art-preview/<manifest name>/.
 
@@ -200,10 +201,15 @@ def trim(im):
 def build(entry, out_dir, built):
     if "cells" in entry:
         cw, ch = entry["cell"]
-        im = Image.new("RGBA", (cw * len(entry["cells"]), ch), (0, 0, 0, 0))
+        columns = entry.get("columns", len(entry["cells"]))
+        rows = (len(entry["cells"]) + columns - 1) // columns
+        im = Image.new("RGBA", (cw * columns, ch * rows), (0, 0, 0, 0))
         for k, cell in enumerate(entry["cells"]):
-            piece = source(cell).crop(tuple(cell["crop"]))
-            im.alpha_composite(piece, (k * cw + (cw - piece.width) // 2, (ch - piece.height) // 2))
+            piece = source(cell)
+            if "crop" in cell:
+                piece = piece.crop(tuple(cell["crop"]))
+            col, row = k % columns, k // columns
+            im.alpha_composite(piece, (col * cw + (cw - piece.width) // 2, row * ch + (ch - piece.height) // 2))
         binary_alpha(im)
         path = os.path.join(out_dir, entry["out"])
         os.makedirs(os.path.dirname(path), exist_ok=True)
