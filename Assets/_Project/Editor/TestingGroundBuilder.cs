@@ -714,6 +714,16 @@ namespace ShatteredAge.EditorTools
             // its near half (the left pillar, to the middle of the opening) in front of her, its far half behind her.
             r.Prop("Gate_Front", art + "GateFront.png", 10.5f + 10f / 48f, 0f, "Foreground", -1);
             r.Prop("Gate_Back", art + "GateBack.png", 10.5f + 10f / 48f, 0f, "Midground", PlayPlaneOrder - 1);
+            // The gate's top is solid (the user: "add collision at the middle top, to not get clipped inside"): the lintel
+            // across both pillars is a ledge to stand on, and the arch's underside a ceiling. Measured in the gate's art
+            // (x in its crop, y from its top row; the crop's bottom centre, x 155, row 288, is the pivot); the arch stops
+            // 2.4 up by the pillars, so walking through the opening never touches it. The pillars stay open.
+            Vector2 Gate(float x, float row) => new Vector2(10.5f + 10f / 48f + (x - 155f) / 48f, (288f - row) / 48f);
+            const float archFoot = 288f - 2.4f * 48f;
+            r.SolidShape("Gate_Top",
+                Gate(7f, 48f), Gate(265f, 48f), Gate(265f, 75f), Gate(185f, 75f), Gate(185f, archFoot),
+                Gate(180f, 130f), Gate(168f, 105f), Gate(145f, 95f), Gate(122f, 105f), Gate(110f, 130f),
+                Gate(105f, archFoot), Gate(105f, 75f), Gate(7f, 75f));
             r.Prop("Balustrade_1", art + "Balustrade.png", 16.6f, 0f, "Midground", -4);
             r.Prop("Balustrade_2", art + "Balustrade.png", 21.4f, 0f, "Midground", -4);
             r.Prop("Crates_Terrace", art + "Crates2.png", 19f, 0f, "Midground", -3);
@@ -2121,6 +2131,14 @@ namespace ShatteredAge.EditorTools
                 sr.sprite = SandboxBuilder.EnsureWedgeSprite();
                 sr.color = color;
                 sr.sortingLayerName = "Midground";
+            }
+
+            /// <summary>A solid shape on the Ground layer, its outline in room coordinates, with no sprite: the art draws it.</summary>
+            public void SolidShape(string name, params Vector2[] outline)
+            {
+                var go = new GameObject(name) { layer = ground };
+                go.transform.SetParent(level, false);
+                go.AddComponent<PolygonCollider2D>().points = outline;
             }
 
             /// <summary>The room's level root, for helpers that take a parent.</summary>
