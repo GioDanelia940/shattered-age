@@ -905,7 +905,11 @@ def prepare_job_frame_shape(im, clip, cfg, ccfg, key=None):
     # her (dust the colour of her boots)
     for box in clip.get("erase_boxes", {}).get(key, []) if key is not None else []:
         im.paste((0, 0, 0, 0), tuple(box))
-    if clip.get("warm_smear"):  # an orange smear, recoloured like the other hits' (before the spark filters see it)
+    # "warm_smear": true, or a list of the job's frame indices it applies to (when the same cleanup would wipe a thin
+    # smear on the clip's other frames)
+    warm = clip.get("warm_smear")
+    warm = warm is True or (isinstance(warm, list) and key is not None and key in [str(i) for i in warm])
+    if warm:  # an orange smear, recoloured like the other hits' (before the spark filters see it)
         im = warm_smear(im)
     if "erase_columns" in clip:  # a solid wall the animator drew: trim it, and set the wall line at the new edge
         x0, x1 = clip["erase_columns"]
@@ -920,7 +924,7 @@ def prepare_job_frame_shape(im, clip, cfg, ccfg, key=None):
         im = erase_thin_columns(im, clip["erase_thin_columns"])  # before the effects pass, so loose bits come apart
     if clip.get("drop_effects", cfg.get("drop_effects", False)):
         im = drop_effects(im, ccfg["source_ground_row"], dust_band=clip.get("dust_band", 24))
-    if clip.get("warm_smear"):
+    if warm:
         im = clear_warm_dust(im, ccfg["source_ground_row"], clip.get("warm_dust_rows", 30))
     if "floor_dust" in clip:  # {"rows": n, "max_px": n}: dust and specks at her feet (see clear_floor_dust)
         im = clear_floor_dust(im, ccfg["source_ground_row"], **clip["floor_dust"])

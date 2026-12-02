@@ -42,6 +42,13 @@ open, it says so. Move an item to its design doc when it's built.
      it, from her approved drawing, if parry or the counter comes back.
    - Item 3 (the air parry) waits on this.
 
+## The charged attack's numbers (2026-12-02)
+
+The charged attack is the overhead slash now, and the crouch attack is slower (both in `docs/design/weapons.md`). Open,
+**the user's call after playing it**: whether the charged attack's numbers change too (3 damage, 3 posture, the 0.6 s
+charge). Its clip ends in a deep lunge and cuts to standing; a short recovery back to her stance would smooth it, if
+the cut shows.
+
 ## Balance later
 
 - **The down slash is overpowered** (the user, 2026-12-02: "beyond overpowered", it feels broken so far; keep it for

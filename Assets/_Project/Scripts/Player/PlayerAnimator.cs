@@ -13,7 +13,8 @@ namespace ShatteredAge.Player
     /// Attacks play the equipped weapon's clips: its <see cref="WeaponDefinition.animationPrefix"/> plus _combo1,
     /// _combo2, _combo3 (the ground combo's hits), _air_combo1, _air_combo2 (the air combo's), _forward (a single
     /// forward swing, in the air), _up, _down, _crouch
-    /// (the crouch attack), _heavy (a charged release) or _charge (holding a charge), such as sword_combo1. A missing combo clip shows _forward; a
+    /// (the crouch attack), _heavy (a charged release) or _charge_raise into _charge (holding a charge: the sword lifted
+    /// once, then held), such as sword_combo1. A missing combo clip shows _forward; a
     /// weapon without its own clips shows the sword's. Each new swing restarts its clip. A clip drawn facing the camera
     /// (the up attack) has a _left variant (sword_up_left) played when she faces left, so the mirrored visual still shows
     /// the sword in her right hand.
@@ -31,7 +32,7 @@ namespace ShatteredAge.Player
         {
             Idle, RunStart, Run, JumpRise, Fall, Land, Dash, Hurt, Death, Heal, WallSlide, Sprint, Walk, Crouch, LookUp, Slide, Crawl,
             AttackForward, AttackUp, AttackDown, AttackHeavy, Charge, Combo1, Combo2, Combo3, AttackCrouch, AirCombo1, AirCombo2,
-            GuardRaise, Guard, Block, Parry, GuardBreak, GuardWalk, GuardWalkBack,
+            GuardRaise, Guard, Block, Parry, GuardBreak, GuardWalk, GuardWalkBack, ChargeRaise,
         }
 
         static readonly string[] StateNames =
@@ -39,7 +40,7 @@ namespace ShatteredAge.Player
             "idle", "run_start", "run", "jump_rise", "fall", "land", "dash", "hurt", "death", "heal", "wall_slide", "sprint", "walk",
             "crouch", "look_up", "slide", "crawl",
             "forward", "up", "down", "heavy", "charge", "combo1", "combo2", "combo3", "crouch", "air_combo1", "air_combo2",
-            "guard_raise", "guard", "block", "parry", "guard_break", "guard_walk", "guard_walk_back",
+            "guard_raise", "guard", "block", "parry", "guard_break", "guard_walk", "guard_walk_back", "charge_raise",
         };
 
         /// <summary>The prefix of the clips every weapon falls back to.</summary>
@@ -66,6 +67,8 @@ namespace ShatteredAge.Player
         [SerializeField, Min(0f)] float parrySeconds = 0.3f;
         [Tooltip("Seconds of guard raise before the held guard, used when the Animator can't report the clip's end.")]
         [SerializeField, Min(0f)] float guardRaiseFallbackSeconds = 0.25f;
+        [Tooltip("Seconds of lifting the sword before the held charge, used when the Animator can't report the clip's end.")]
+        [SerializeField, Min(0f)] float chargeRaiseFallbackSeconds = 0.33f;
 
         /// <summary>The state being shown.</summary>
         public State Current { get; private set; } = State.Idle;
@@ -233,7 +236,14 @@ namespace ShatteredAge.Player
                     _ => State.AttackForward,
                 };
             }
-            if (combat != null && combat.IsCharging) return State.Charge;
+            if (combat != null && combat.IsCharging)
+            {
+                // the sword lifted over her head once, then held while the charge builds
+                if (Current == State.Charge) return State.Charge;
+                if (Current == State.ChargeRaise)
+                    return ClipFinished(State.ChargeRaise, chargeRaiseFallbackSeconds) ? State.Charge : State.ChargeRaise;
+                return HasClip(State.ChargeRaise) ? State.ChargeRaise : State.Charge;
+            }
             if (guard != null && guard.IsBlocking)
             {
                 // Raised once (after a block, a perfect block or a step she's already in guard), then held or walked.
@@ -367,6 +377,7 @@ namespace ShatteredAge.Player
             State.AttackDown => State.AttackForward,
             State.AttackHeavy => State.AttackForward,
             State.Charge => State.Idle,
+            State.ChargeRaise => State.Charge,
             State.Combo1 => State.AttackForward,
             State.Combo2 => State.AttackForward,
             State.Combo3 => State.AttackForward,

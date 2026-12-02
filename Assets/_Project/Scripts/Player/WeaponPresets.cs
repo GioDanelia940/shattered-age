@@ -18,8 +18,10 @@ namespace ShatteredAge.Player
         /// Version 9 (2026-11-30): the finisher steps further in and reaches further. Version 10 (2026-11-30): the crouch
         /// attack 20% faster. Version 20 (2026-12-02): hits cut from the frames (D23), so the combo's first hit and the
         /// single air swing start their hits on their slash frames, not while the sword is still drawn behind her.
+        /// Version 21 (2026-12-02): the crouch attack slower (0.37 s to 0.63 s); the sword's charged attack is the overhead
+        /// slash, its hit out from the release through the crescent's three frames.
         /// </summary>
-        public const int CurrentVersion = 20;
+        public const int CurrentVersion = 21;
 
         /// <summary>A new weapon definition with <paramref name="id"/>'s starting numbers (the caller owns it).</summary>
         public static WeaponDefinition Create(WeaponId id, LayerMask targets, LayerMask bounceOff)
@@ -85,7 +87,7 @@ namespace ShatteredAge.Player
                         up: (new Vector2(0.4f, 2.2f), new Vector2(2.4f, 2f)),
                         down: (new Vector2(0f, -0.55f), new Vector2(1.6f, 1.4f)));
                     Charged(weapon, ChargedAttackKind.HeavySwing, seconds: 0.6f, damage: 3, reach: SwordHeavyReach, height: SwordHeavyHeight,
-                        startup: 0.08f, active: 0.12f, recovery: 0.3f, travel: 0f);
+                        startup: SwordHeavyStartup, active: SwordHeavyActive, recovery: SwordHeavyRecovery, travel: 0f);
                     weapon.combo = SwordCombo();
                     weapon.airCombo = SwordAirCombo();
                     break;
@@ -116,8 +118,16 @@ namespace ShatteredAge.Player
         // what it hits"), measured on the frames of each active window (units from her feet, x toward where she faces).
         // The single swing in the air: its slash reaches about 1.1 in front.
         static readonly (Vector2 offset, Vector2 size) SwordAirForward = (new Vector2(0.6f, 1.05f), new Vector2(1.3f, 1.5f));
-        // The charged release: the air swing's box, no longer (its slash reaches the same), a little taller.
+        // The charged release: the air swing's box, no longer (its slash reaches the same), a little taller. Only for a
+        // weapon without its own cut-out areas: the sword's overhead slash hits where its crescent is drawn (D23).
         const float SwordHeavyReach = 1f, SwordHeavyHeight = 1.2f;
+
+        // The sword's charged attack (the user, 2026-12-02: the old one paid too little for its wait): an overhead
+        // vertical slash. While she charges, she lifts the sword over her head and holds it (sword_charge_raise,
+        // sword_charge); on release it comes down at once in one huge crescent from over her head to the floor in front
+        // (sword_heavy, 30 fps: three frames of crescent, 9 ticks, then 12 of follow-through in a deep lunge). So the
+        // hit starts on the release and lasts while the crescent is drawn.
+        const float SwordHeavyStartup = 0f, SwordHeavyActive = 0.3f, SwordHeavyRecovery = 0.4f;
 
         /// <summary>
         /// The sword's up attack on the ground (docs/design/weapons.md): she faces the camera, legs wide, and the sword
@@ -141,11 +151,14 @@ namespace ShatteredAge.Player
         /// <summary>
         /// The sword's crouch attack (the user, 2026-12-02): from her crouch she flips the sword into a reverse grip in her
         /// right hand, blade pointing back and down from her fist, and sweeps it flat along the ground from behind her to in
-        /// front. The hit is out while the sweep is drawn (sword_crouch, 0.07 to 0.17 s); the box is the drawn sweep: a trail on
+        /// front. The hit is out while the sweep is drawn (sword_crouch, 0.2 to 0.3 s); the box is the drawn sweep: a trail on
         /// the floor from 1 behind her, a crescent in front up to her shin, the blade's tip at 1.6.
+        /// It was 0.37 s from start to finish, with its hit 0.067 s in; the user found it "very fast and basically op"
+        /// (2026-12-02), so it takes as long as a combo hit now: 0.2 s of windup (the blade swinging back, four frames),
+        /// 0.1 s of hit, 0.33 s of recovery.
         /// </summary>
         public static ComboHit SwordCrouch() => new ComboHit { name = "reverse-grip sweep", damage = 1, posture = 1f,
-            startup = 0.067f, active = 0.1f, recovery = 0.2f,
+            startup = 0.2f, active = 0.1f, recovery = 0.3333f,
             offset = new Vector2(0.3f, 0.3f), size = new Vector2(2.6f, 0.6f) };
 
         /// <summary>
@@ -255,6 +268,14 @@ namespace ShatteredAge.Player
                 weapon.startup = 0.1f;
                 weapon.active = 0.1f;
                 weapon.recovery = 0.12f;
+            }
+            if (weapon.presetVersion < 21 && weapon.id == WeaponId.Sword)
+            {
+                // v21: the crouch attack slower; the charged attack's overhead slash
+                weapon.crouch = SwordCrouch();
+                weapon.heavyStartup = SwordHeavyStartup;
+                weapon.heavyActive = SwordHeavyActive;
+                weapon.heavyRecovery = SwordHeavyRecovery;
             }
             weapon.presetVersion = CurrentVersion;
             return true;

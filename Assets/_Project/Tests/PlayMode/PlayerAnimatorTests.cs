@@ -158,8 +158,9 @@ namespace ShatteredAge.Tests
             yield return PlayerWithView();
             player.Combat.AttackHeld = true;
             player.Combat.PressAttack();
-            yield return WaitUntil(() => view.Current == PlayerAnimator.State.Charge, world.Attack.TotalDuration + 0.3f,
-                "holding after the swing should show the charge");
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.ChargeRaise, world.Attack.TotalDuration + 0.3f,
+                "holding after the swing should lift the sword");
+            yield return WaitUntil(() => view.Current == PlayerAnimator.State.Charge, 0.6f, "then hold it while the charge builds");
             yield return WaitUntil(() => player.Combat.IsCharged, world.Attack.chargeSeconds + 0.2f, "it should charge fully");
 
             player.Combat.AttackHeld = false;

@@ -70,7 +70,7 @@ character and needs redrawing if it comes back. What follows is the parry as it 
   - Pressing Attack swings normally at once, so attacks stay responsive.
   - Keep holding and a charge builds (0.6 s); releasing a full charge swings a heavy hit.
   - Releasing early does nothing extra.
-- **Numbers:** 3 damage, about 1.5 times the reach of a normal swing; the player moves at half speed while charging.
+- **Numbers:** 3 damage; the player moves at half speed while charging. The sword's is an overhead slash whose crescent reaches from over her head to the floor in front (2026-12-02, `weapons.md`).
 - **Opens:** armour (the Armoured's front) and breakable barriers; weak walls later.
 - **Feedback:** a glow that builds while charging, and a heavy impact.
 
