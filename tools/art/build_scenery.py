@@ -23,6 +23,8 @@ Every entry in the manifest's "sprites" list makes one PNG under the manifest's 
   7. alpha is made fully on or off, and specks smaller than "min_speck" pixels (default 6) not touching the rest
      are removed;
   8. "trim": true crops to the opaque pixels (props, so they stand on their bottom-centre pivot).
+A "cells" entry instead packs small crops into one sheet, left to right, each centred in a "cell" of [width, height]
+pixels: [{"job", "index", "crop"}, ...] (a particle system's sprites, which must share one texture).
 Opaque images (cellars, the sky) skip "key" and keep every pixel.
 It also writes a preview sheet of everything in Logs/art-preview/<manifest name>/.
 
@@ -196,6 +198,19 @@ def trim(im):
 
 
 def build(entry, out_dir, built):
+    if "cells" in entry:
+        cw, ch = entry["cell"]
+        im = Image.new("RGBA", (cw * len(entry["cells"]), ch), (0, 0, 0, 0))
+        for k, cell in enumerate(entry["cells"]):
+            piece = source(cell).crop(tuple(cell["crop"]))
+            im.alpha_composite(piece, (k * cw + (cw - piece.width) // 2, (ch - piece.height) // 2))
+        binary_alpha(im)
+        path = os.path.join(out_dir, entry["out"])
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        im.save(path)
+        built[entry["out"]] = im
+        print(f"{entry['name']}: {im.width}x{im.height} -> {path}")
+        return im
     im = source(entry)
     if "crop" in entry:
         im = im.crop(tuple(entry["crop"]))

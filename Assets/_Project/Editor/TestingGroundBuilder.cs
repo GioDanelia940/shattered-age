@@ -734,15 +734,17 @@ namespace ShatteredAge.EditorTools
             r.Prop("Vines_Tree", art + "VineBush3.png", 25.5f, -vineDrop, "Midground", PlayPlaneOrder + 2);
 
             // The market, under the tree.
-            // The tree sways in the wind (the user: "can we animate tree?"; PixelLab take A, 8 frames looping).
+            // The tree sways in the wind (the user: "can we animate tree?"; PixelLab take A, 8 frames looping at 3 a
+            // second: "it should be 2x slower"), and leaves fall from it in an endless stream, down to the walkway.
             SpriteRenderer tree = r.Prop("Tree", art + "TreeSway/Tree_00.png", 29f, 0f, "Midground", -8, scale: 2f);
             if (tree != null)
             {
                 var sway = new Sprite[8];
                 for (int i = 0; i < sway.Length; i++)
                     sway[i] = AssetDatabase.LoadAssetAtPath<Sprite>($"{art}TreeSway/Tree_{i:00}.png");
-                tree.gameObject.AddComponent<SpriteLoop>().Configure(sway, 6f, startAtRandom: true);
+                tree.gameObject.AddComponent<SpriteLoop>().Configure(sway, 3f, startAtRandom: true);
             }
+            AddFallingLeaves(r.Level, art + "Leaves.png", new Vector2(29f, 5f), new Vector2(8f, 3f));
             r.Prop("Lantern_Market", art + "Lantern.png", 31.2f, 0f, "Midground", -2);
             r.Prop("Market", art + "Market.png", 36.5f, 0f, "Midground", -3);
 
@@ -1972,6 +1974,95 @@ namespace ShatteredAge.EditorTools
         /// porcelain cut from his own art (tools/art/husk_shards.py, a 4x2 sheet), lit like sprites, falling,
         /// bouncing off the ground and fading. A child of his root, not of the mirrored visual.
         /// </summary>
+        /// <summary>
+        /// Leaves falling from a tree in an endless stream (the user, 2026-12-02: "it seems that it's endless stream of
+        /// falling leaves"): a particle system that starts inside the canopy (<paramref name="canopy"/>, its centre and
+        /// size in room units), drifts and flutters down, and passes behind the walkway's coping, which hides it from there
+        /// on. Prewarmed, so the stream is already falling when the room loads; scaled time, so a pause stops it. Its
+        /// sprites are three leaves in one sheet (<paramref name="sheetPath"/>, cells of 8 px), drawn at the tree's 2x.
+        /// </summary>
+        static void AddFallingLeaves(Transform parent, string sheetPath, Vector2 canopy, Vector2 size)
+        {
+            var go = new GameObject("FallingLeaves");
+            go.transform.SetParent(parent, false);
+            go.transform.position = canopy;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.loop = true;
+            main.prewarm = true;
+            main.duration = 8f;
+            main.startLifetime = 16f;                      // long enough to reach the walkway from anywhere in the canopy
+            main.startSpeed = 0f;
+            main.startSize = 2f * 8f / PixelArtImporter.PixelsPerUnit; // an 8 px cell at the tree's 2x
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, 2f * Mathf.PI);
+            main.gravityModifier = 0f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 48;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 1.4f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(size.x, size.y, 0f);
+
+            var fall = ps.velocityOverLifetime;
+            fall.enabled = true;
+            fall.space = ParticleSystemSimulationSpace.World;
+            fall.x = new ParticleSystem.MinMaxCurve(-0.1f, 0.35f); // drifting a little with the wind
+            fall.y = new ParticleSystem.MinMaxCurve(-0.85f, -0.55f);
+            fall.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+            var flutter = ps.noise;
+            flutter.enabled = true;
+            flutter.strength = 0.35f;
+            flutter.frequency = 0.4f;
+            flutter.scrollSpeed = 0.3f;
+            var spin = ps.rotationOverLifetime;
+            spin.enabled = true;
+            spin.z = new ParticleSystem.MinMaxCurve(-0.7f, 0.7f); // radians a second
+
+            var appear = ps.colorOverLifetime; // fade in, so a leaf doesn't pop into being
+            appear.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.03f), new GradientAlphaKey(1f, 1f) });
+            appear.color = gradient;
+
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = 3;
+            sheet.numTilesY = 1;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f); // each keeps its leaf
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 2.99f);
+            sheet.cycleCount = 1;
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sharedMaterial = EnsureSheetMaterial(sheetPath, Path.ChangeExtension(sheetPath, ".mat"));
+            renderer.sortingLayerName = "Midground";
+            renderer.sortingOrder = -7; // in front of the tree, behind the haze and the walkway
+            ps.Play();
+        }
+
+        /// <summary>A lit sprite material showing the sheet at <paramref name="texturePath"/>, for a particle system's leaves.</summary>
+        static Material EnsureSheetMaterial(string texturePath, string materialPath)
+        {
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+            if (texture == null) Debug.LogError("Missing " + texturePath + ": run tools/art/build_scenery.py");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default"));
+                AssetDatabase.CreateAsset(material, materialPath);
+            }
+            material.mainTexture = texture;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         static ParticleSystem AddHuskShards(Transform parent)
         {
             var go = new GameObject("Shards");
